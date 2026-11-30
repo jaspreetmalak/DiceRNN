@@ -43,6 +43,7 @@ from hip_kernels import (
     titans_momentum_hip,
     ttt_mlp_hip,
 )
+from models.chunked_gendelta import chunked_gendelta_wy
 from models.pure_rnn import DocIsolatedCausalConv1d, SwiGLUFFN, sample_logits
 from models.neural_alu import CalcExpert
 from models.vm_expert import VMExpert
@@ -82,6 +83,9 @@ class FrontierPureConfig:
     loop_bptt_iters: int = 0           # Truncated BPTT across depth loops (0 = full BPTT; k>0 = grads on last k loops)
     loop_inject_mode: str = "gated"    # "gated" (bounded norm + prelude anchor) | "adapter" (Huginn concat) | "none"
     loop_max_iters: int = 0            # Step-embedding capacity (0 => max(loop_iters, 8)) for test-time loop scaling
+    # --- Tensor-Core Chunked WY GenDelta ---
+    use_chunked_wy: bool = False       # True => batched Tensor-Core Chunked WY scan (exact parity to gendelta_hip!)
+    wy_chunk_size: int = 16            # Chunk size C for chunked_gendelta_wy (16 or 32)
 
 
 def _l2_norm(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
@@ -189,10 +193,21 @@ class GenDeltaVFirstCell(nn.Module):
       - Cross-layer value residual (`v_first`) from Layer 0 for lossless deep token fidelity
     """
 
-    def __init__(self, d_model: int, n_heads: int, layer_idx: int, conv_kernel: int = 4, dropout: float = 0.0):
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        layer_idx: int,
+        conv_kernel: int = 4,
+        dropout: float = 0.0,
+        use_chunked_wy: bool = False,
+        wy_chunk_size: int = 16,
+    ):
         super().__init__()
         self.d_model, self.n_heads, self.head_dim = d_model, n_heads, d_model // n_heads
         self.layer_idx = layer_idx
+        self.use_chunked_wy = bool(use_chunked_wy)
+        self.wy_chunk_size = int(wy_chunk_size)
 
         self.q_proj = nn.Linear(d_model, d_model, bias=False)
         self.k_proj = nn.Linear(d_model, d_model, bias=False)
@@ -264,7 +279,9 @@ class GenDeltaVFirstCell(nn.Module):
         be = (2.0 * torch.sigmoid(self.beta_e_proj(x))).transpose(1, 2)
         bw = (2.0 * torch.sigmoid(self.beta_w_proj(x))).transpose(1, 2)
 
-        if x.is_cuda and has_native_gpu_kernels():
+        if self.use_chunked_wy:
+            y = chunked_gendelta_wy(q, k, a, v, gamma, be, bw, reset_mask, chunk_size=self.wy_chunk_size)
+        elif x.is_cuda and has_native_gpu_kernels():
             y = gendelta_hip(q, k, a, v, gamma, be, bw, reset_mask)
         else:
             S = torch.zeros(B, H, Dh, Dh, device=x.device, dtype=torch.float32)
@@ -338,10 +355,21 @@ class TitansMomentumCell(nn.Module):
       y_t = q_t^T S_t
     """
 
-    def __init__(self, d_model: int, n_heads: int, layer_idx: int, conv_kernel: int = 4, dropout: float = 0.0):
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        layer_idx: int,
+        conv_kernel: int = 4,
+        dropout: float = 0.0,
+        use_chunked_wy: bool = False,
+        wy_chunk_size: int = 16,
+    ):
         super().__init__()
         self.d_model, self.n_heads, self.head_dim = d_model, n_heads, d_model // n_heads
         self.layer_idx = layer_idx
+        self.use_chunked_wy = bool(use_chunked_wy)
+        self.wy_chunk_size = int(wy_chunk_size)
 
         self.q_proj = nn.Linear(d_model, d_model, bias=False)
         self.k_proj = nn.Linear(d_model, d_model, bias=False)
@@ -1089,7 +1117,10 @@ class FrontierPureBlock(nn.Module):
         if cfg.cell_kind == "kda":
             self.cell: nn.Module = KDACell(cfg.d_model, cfg.n_heads, cfg.conv_kernel, cfg.dropout)
         elif cfg.cell_kind == "gendelta_vfirst":
-            self.cell = GenDeltaVFirstCell(cfg.d_model, cfg.n_heads, layer_idx, cfg.conv_kernel, cfg.dropout)
+            self.cell = GenDeltaVFirstCell(
+                cfg.d_model, cfg.n_heads, layer_idx, cfg.conv_kernel, cfg.dropout,
+                use_chunked_wy=cfg.use_chunked_wy, wy_chunk_size=cfg.wy_chunk_size,
+            )
         elif cfg.cell_kind == "titans_momentum":
             self.cell = TitansMomentumCell(cfg.d_model, cfg.n_heads, layer_idx, cfg.conv_kernel, cfg.dropout)
         elif cfg.cell_kind == "ttt_mlp":
@@ -1313,6 +1344,7 @@ class FrontierPureRNN(nn.Module):
         return_router_loss: bool = False,
         num_loops: int | None = None,
         return_loop_logits: bool = False,
+        return_hidden: bool = False,
     ):
         doc_ids, reset_mask = self._doc_signals(idx) if isolate_docs else (None, None)
         x = self.tok_emb(idx)
@@ -1366,7 +1398,8 @@ class FrontierPureRNN(nn.Module):
                         if blk_aux is not None and r >= grad_start_r:
                             router_loss = router_loss + blk_aux
                     if return_loop_logits:
-                        loop_logits.append(self.lm_head(self.norm_f(x)))
+                        h_r = self.norm_f(x)
+                        loop_logits.append(h_r if return_hidden else self.lm_head(h_r))
 
             # 3. Coda (runs once after all R latent thinking loops; canonical home for CalcExpert / VMExpert)
             for i in range(self._c_start, self.cfg.n_layers):
@@ -1377,7 +1410,11 @@ class FrontierPureRNN(nn.Module):
                 if blk_aux is not None:
                     router_loss = router_loss + blk_aux
 
-        logits = self.lm_head(self.norm_f(x))
+        h_norm = self.norm_f(x)
+        if return_hidden:
+            return x, h_norm, router_loss, loop_logits
+
+        logits = self.lm_head(h_norm)
         loss = None
         if targets is not None:
             loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=ignore_index)

@@ -67,6 +67,7 @@ from training.expert_convergence import (
     compute_expert_batch_counts,
     frozen_backbone_expert_converge,
 )
+from training.optim_stack import MTPHead, build_muon_or_adamw_optimizer, chunked_linear_ce_zloss
 from training.train_flagship_multi_expert import ZeroDropVMPacker, make_vm_nop_targets, print_vm_eval
 from training.train_flagship_neural_alu import (
     ZeroDropNALUPacker,
@@ -212,6 +213,12 @@ def main():
     parser.add_argument("--loop-inject-mode", type=str, default="gated", choices=["gated", "adapter", "none"])
     parser.add_argument("--loop-stochastic", action="store_true", help="Sample R ~ Uniform(max(1, loop_iters-1), loop_iters+1) during training for test-time loop scaling.")
     parser.add_argument("--loop-deep-sup", type=float, default=0.0, help="Ouro-style auxiliary CE weight on intermediate loop logits (e.g. 0.15).")
+    parser.add_argument("--optimizer", type=str, default="adamw", choices=["adamw", "muon"], help="adamw | muon (HybridMuonAdamW: 5-step NS5 orthogonalized 2D momentum).")
+    parser.add_argument("--muon-lr-mult", type=float, default=3.0, help="Muon LR multiplier over base --lr (Kimi-K2 RMS-matched, typical 2.5-4.0).")
+    parser.add_argument("--mtp-weight", type=float, default=0.0, help="DeepSeek-V3 2-token Multi-Token Prediction loss weight (e.g. 0.25; 0=off).")
+    parser.add_argument("--chunked-ce", action="store_true", help="Memory-efficient chunked linear CE + z-loss (4x-8x lower logit VRAM).")
+    parser.add_argument("--chunked-wy", action="store_true", help="Tensor-Core Chunked WY GenDelta scan (for cell_kind=gendelta_vfirst).")
+    parser.add_argument("--wy-chunk-size", type=int, default=16, help="Chunk size C for chunked_gendelta_wy (16 or 32).")
     parser.add_argument("--lr", type=float, default=5.0e-4, help="Peak cosine LR (5.0e-4 + long_stable proven un-explodable on long docs).")
     parser.add_argument("--gate-mode", type=str, default="long_stable", choices=["long_stable", "legacy"])
     parser.add_argument("--no-detach-router", action="store_true", help="Allow Layer-5 router_loss gradients into shared Layers 0-5 (ablation).")
@@ -301,11 +308,19 @@ def main():
         loop_coda_layers=loop_coda,
         loop_bptt_iters=loop_bptt,
         loop_inject_mode=args.loop_inject_mode,
+        use_chunked_wy=bool(args.chunked_wy),
+        wy_chunk_size=int(args.wy_chunk_size),
     )
     torch.manual_seed(args.seed)
     model = FrontierPureRNN(FrontierPureConfig(**kw)).to(dev).train()
     vm_ex = model.blocks[expert_layer].vm_expert
     assert vm_ex is not None
+    mtp_head = (
+        MTPHead(args.d_model, args.d_ff, rms_norm_eps=1e-6).to(dev).train()
+        if args.mtp_weight > 0.0
+        else None
+    )
+    all_train_params = list(model.parameters()) + (list(mtp_head.parameters()) if mtp_head is not None else [])
 
     n_params = sum(p.numel() for p in model.parameters())
     train_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -328,6 +343,8 @@ def main():
     print(
         f"Unified Step-0 Native Multi-Expert Flagship (`{args.cell_kind}` + Layer-{expert_layer} CalcExpert + VMExpert)\n"
         f"{loop_banner}"
+        f"  Optim  : {args.optimizer.upper()} (muon_mult={args.muon_lr_mult}x) | MTP={args.mtp_weight} | "
+        f"chunked_ce={args.chunked_ce or (mtp_head is not None)} | chunked_wy={args.chunked_wy} (C={args.wy_chunk_size})\n"
         f"  Corpus : {dmeta.get('corpus', args.corpus)} ({args.fineweb_mb:.0f} MB, {prose_lbl}={dmeta['fineweb_train_tokens']/1e6:.1f}M + "
         f"{chat_lbl}={dmeta['dolly_train_tokens']/1e6:.1f}M tok) | vocab={tok.vocab_size:,} ({cpt:.2f} chars/tok)\n"
         f"  Params : {n_params:,} total ({train_params:,} trainable) | O(1) state: {state_kb/1024:.2f} MB | AMP: {amp_dtype}\n"
@@ -337,37 +354,14 @@ def main():
         f"= {total_toks/1e6:.1f}M tokens | lr={args.lr:.1e}"
     )
 
-    # Differential AdamW groups: steady backbone, gentle TTT/Titans meta-dynamics, fast Layer-k routers,
-    # and zero-WD high-LR readout/ctx projections (prevents chat-boundary norm starvation & bare-digit replies!)
-    exp_d, exp_nd, exp_out, meta_p, bb_d, bb_nd = [], [], [], [], [], []
-    meta_keys = ("W1_init", "W2_init", "lr_proj", "wd_proj", "mom_proj", "fast_beta", "fast_eta", "fast_gamma", "mem_mix_proj")
-    for n, p in model.named_parameters():
-        if not p.requires_grad:
-            continue
-        if "calc_expert" in n or "vm_expert" in n:
-            if "read_out_proj" in n or "ctx_out_proj" in n:
-                exp_out.append(p)
-            else:
-                (exp_d if p.ndim >= 2 else exp_nd).append(p)
-        elif any(k in n for k in meta_keys):
-            meta_p.append(p)
-        elif "loop_step_emb" in n or p.ndim < 2:
-            bb_nd.append(p)
-        else:
-            bb_d.append(p)
-
     router_lr_scale = 2.5 if (not args.no_detach_router) else 1.0
-    opt = torch.optim.AdamW(
-        [
-            {"params": bb_d, "weight_decay": 0.10, "lr_scale": 1.0},
-            {"params": bb_nd, "weight_decay": 0.0, "lr_scale": 1.0},
-            {"params": meta_p, "weight_decay": 0.01, "lr_scale": 0.15},
-            {"params": exp_d, "weight_decay": 0.01, "lr_scale": router_lr_scale},
-            {"params": exp_nd, "weight_decay": 0.0, "lr_scale": router_lr_scale},
-            {"params": exp_out, "weight_decay": 0.0, "lr_scale": router_lr_scale * 2.0},
-        ],
+    opt = build_muon_or_adamw_optimizer(
+        model,
+        extra_modules=([mtp_head] if mtp_head is not None else ()),
+        optimizer_kind=args.optimizer,
         lr=args.lr,
-        betas=(0.9, 0.95),
+        muon_lr_mult=args.muon_lr_mult,
+        router_lr_scale=router_lr_scale,
     )
 
     rng_lm = np.random.default_rng(args.seed + 1)
@@ -561,43 +555,74 @@ def main():
                 probs_r = probs_r / probs_r.sum()
                 cur_loops = int(rng_lm.choice(choices_r, p=probs_r))
             want_deep_sup = bool(is_looped and args.loop_deep_sup > 0.0)
-
-            with torch.amp.autocast(dev.type, dtype=amp_dtype, enabled=(dev.type == "cuda")):
-                if want_deep_sup:
-                    logits, _, router_loss, loop_lg_list = model(
-                        x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
-                        return_router_loss=True, num_loops=cur_loops, return_loop_logits=True,
-                    )
-                else:
-                    logits, _, router_loss = model(
-                        x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
-                        return_router_loss=True, num_loops=cur_loops,
-                    )
-                    loop_lg_list = []
+            use_fast_hidden = bool(args.chunked_ce or (mtp_head is not None))
 
             i1 = n_lm
             i2 = i1 + n_calc
             i3 = i2 + n_vm
-            V = logits.size(-1)
-            lm_lg = logits[:i1].float().reshape(-1, V)
-            l_lm = F.cross_entropy(lm_lg, yl.reshape(-1), ignore_index=-100)
-            # Ouro-style deep supervision on active intermediate loop outputs (respects truncated BPTT!)
-            if want_deep_sup and len(loop_lg_list) > 1:
-                ds_terms = [
-                    F.cross_entropy(lg_r[:i1].float().reshape(-1, V), yl.reshape(-1), ignore_index=-100)
-                    for lg_r in loop_lg_list[:-1]
-                    if lg_r.requires_grad
-                ]
-                if ds_terms:
-                    l_lm = l_lm + float(args.loop_deep_sup) * (sum(ds_terms) / float(len(ds_terms)))
-            # PaLM / Gemma logit z-loss prevents late-training logit drift & FP16 explosions!
-            z_loss = 1.0e-4 * torch.logsumexp(lm_lg, dim=-1).square().mean()
-            l_ca = F.cross_entropy(logits[i1:i2].float().reshape(-1, V), yc.reshape(-1), ignore_index=-100)
-            l_vm = F.cross_entropy(logits[i2:i3].float().reshape(-1, V), yv.reshape(-1), ignore_index=-100)
-            if n_rsi > 0 and yr is not None:
-                l_rs = F.cross_entropy(logits[i3:].float().reshape(-1, V), yr.reshape(-1), ignore_index=-100)
+            if use_fast_hidden:
+                with torch.amp.autocast(dev.type, dtype=amp_dtype, enabled=(dev.type == "cuda")):
+                    h_final, h_norm, router_loss, loop_h_list = model(
+                        x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
+                        return_router_loss=True, num_loops=cur_loops,
+                        return_loop_logits=want_deep_sup, return_hidden=True,
+                    )
+                    lm_w = model.lm_head.weight
+                    l_lm, z_loss = chunked_linear_ce_zloss(h_norm[:i1], lm_w, yl, ignore_index=-100, z_loss_weight=1.0e-4)
+                    if want_deep_sup and len(loop_h_list) > 1:
+                        ds_terms = [
+                            chunked_linear_ce_zloss(hr[:i1], lm_w, yl, ignore_index=-100, z_loss_weight=0.0)[0]
+                            for hr in loop_h_list[:-1]
+                            if hr.requires_grad
+                        ]
+                        if ds_terms:
+                            l_lm = l_lm + float(args.loop_deep_sup) * (sum(ds_terms) / float(len(ds_terms)))
+                    if mtp_head is not None:
+                        l_mtp = mtp_head.compute_loss(h_final[:i1], yl, model.tok_emb, lm_w, eos_id=tok.eos_id)
+                        l_lm = l_lm + float(args.mtp_weight) * l_mtp
+                    l_ca, _ = chunked_linear_ce_zloss(h_norm[i1:i2], lm_w, yc, ignore_index=-100, z_loss_weight=0.0)
+                    l_vm, _ = chunked_linear_ce_zloss(h_norm[i2:i3], lm_w, yv, ignore_index=-100, z_loss_weight=0.0)
+                    if n_rsi > 0 and yr is not None:
+                        l_rs, _ = chunked_linear_ce_zloss(h_norm[i3:], lm_w, yr, ignore_index=-100, z_loss_weight=0.0)
+                    else:
+                        l_rs = torch.zeros((), device=dev, dtype=torch.float32)
+                logits = lm_lg = None
+                loop_lg_list = loop_h_list
+                del h_final, h_norm
             else:
-                l_rs = torch.zeros((), device=dev, dtype=torch.float32)
+                with torch.amp.autocast(dev.type, dtype=amp_dtype, enabled=(dev.type == "cuda")):
+                    if want_deep_sup:
+                        logits, _, router_loss, loop_lg_list = model(
+                            x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
+                            return_router_loss=True, num_loops=cur_loops, return_loop_logits=True,
+                        )
+                    else:
+                        logits, _, router_loss = model(
+                            x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
+                            return_router_loss=True, num_loops=cur_loops,
+                        )
+                        loop_lg_list = []
+
+                V = logits.size(-1)
+                lm_lg = logits[:i1].float().reshape(-1, V)
+                l_lm = F.cross_entropy(lm_lg, yl.reshape(-1), ignore_index=-100)
+                # Ouro-style deep supervision on active intermediate loop outputs (respects truncated BPTT!)
+                if want_deep_sup and len(loop_lg_list) > 1:
+                    ds_terms = [
+                        F.cross_entropy(lg_r[:i1].float().reshape(-1, V), yl.reshape(-1), ignore_index=-100)
+                        for lg_r in loop_lg_list[:-1]
+                        if lg_r.requires_grad
+                    ]
+                    if ds_terms:
+                        l_lm = l_lm + float(args.loop_deep_sup) * (sum(ds_terms) / float(len(ds_terms)))
+                # PaLM / Gemma logit z-loss prevents late-training logit drift & FP16 explosions!
+                z_loss = 1.0e-4 * torch.logsumexp(lm_lg, dim=-1).square().mean()
+                l_ca = F.cross_entropy(logits[i1:i2].float().reshape(-1, V), yc.reshape(-1), ignore_index=-100)
+                l_vm = F.cross_entropy(logits[i2:i3].float().reshape(-1, V), yv.reshape(-1), ignore_index=-100)
+                if n_rsi > 0 and yr is not None:
+                    l_rs = F.cross_entropy(logits[i3:].float().reshape(-1, V), yr.reshape(-1), ignore_index=-100)
+                else:
+                    l_rs = torch.zeros((), device=dev, dtype=torch.float32)
 
             if phase == 1:
                 r_w = 0.05 + 0.10 * min(1.0, step / max(1.0, 0.15 * args.steps))
@@ -646,12 +671,12 @@ def main():
 
         if use_scaler:
             scaler.unscale_(opt)
-            gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            gnorm = torch.nn.utils.clip_grad_norm_(all_train_params, 1.0)
             if torch.isfinite(gnorm):
                 scaler.step(opt)
             scaler.update()
         else:
-            gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            gnorm = torch.nn.utils.clip_grad_norm_(all_train_params, 1.0)
             if not torch.isfinite(gnorm):
                 continue
             opt.step()
