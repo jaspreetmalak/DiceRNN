@@ -55,6 +55,7 @@ from data_utils.vm_code_data import sample_vm_ood_suite, verify_vm_data
 from discovery.pretrain_rsi import PretrainRSIEngine, eval_mystery_laws_swarm_free
 from hip_kernels import has_native_gpu_kernels
 from models.pure_rnn_frontier import FrontierPureConfig, FrontierPureRNN
+from models.sparse_moe import count_active_parameters, update_moe_load_balance
 from training.antidoom_ftpo import (
     eval_doom_loops_greedy,
     ftpo_step_cached,
@@ -219,6 +220,11 @@ def main():
     parser.add_argument("--chunked-ce", action="store_true", help="Memory-efficient chunked linear CE + z-loss (4x-8x lower logit VRAM).")
     parser.add_argument("--chunked-wy", action="store_true", help="Tensor-Core Chunked WY GenDelta scan (for cell_kind=gendelta_vfirst).")
     parser.add_argument("--wy-chunk-size", type=int, default=16, help="Chunk size C for chunked_gendelta_wy (16 or 32).")
+    parser.add_argument("--moe-experts", type=int, default=0, help="DeepSeek-V3 routed SwiGLU experts per block (e.g. 8; 0=dense).")
+    parser.add_argument("--moe-top-k", type=int, default=2, help="Active routed experts per token.")
+    parser.add_argument("--moe-shared-dff", type=int, default=0, help="Shared expert FFN width (0=auto ~40% of d_ff).")
+    parser.add_argument("--moe-routed-dff", type=int, default=0, help="Per-routed-expert FFN width (0=auto iso-FLOP).")
+    parser.add_argument("--moe-bias-gamma", type=float, default=0.001, help="DeepSeek-V3 aux-loss-free router bias update rate.")
     parser.add_argument("--lr", type=float, default=5.0e-4, help="Peak cosine LR (5.0e-4 + long_stable proven un-explodable on long docs).")
     parser.add_argument("--gate-mode", type=str, default="long_stable", choices=["long_stable", "legacy"])
     parser.add_argument("--no-detach-router", action="store_true", help="Allow Layer-5 router_loss gradients into shared Layers 0-5 (ablation).")
@@ -310,6 +316,10 @@ def main():
         loop_inject_mode=args.loop_inject_mode,
         use_chunked_wy=bool(args.chunked_wy),
         wy_chunk_size=int(args.wy_chunk_size),
+        moe_num_experts=int(args.moe_experts),
+        moe_top_k=int(args.moe_top_k),
+        moe_shared_d_ff=int(args.moe_shared_dff),
+        moe_routed_d_ff=int(args.moe_routed_dff),
     )
     torch.manual_seed(args.seed)
     model = FrontierPureRNN(FrontierPureConfig(**kw)).to(dev).train()
@@ -323,7 +333,7 @@ def main():
     all_train_params = list(model.parameters()) + (list(mtp_head.parameters()) if mtp_head is not None else [])
 
     n_params = sum(p.numel() for p in model.parameters())
-    train_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    train_params, active_params = count_active_parameters(model)
     state_kb = model.state_memory_kb()
     toks_per_micro = args.batch_size * args.seq_len
     toks_per_step = toks_per_micro * args.grad_accum
@@ -340,14 +350,20 @@ def main():
         f"stochastic={args.loop_stochastic} | deep_sup={args.loop_deep_sup}\n"
         if is_looped else ""
     )
+    moe_banner = (
+        f"  MoE-V3 : 1 shared + {args.moe_experts} routed (top-{args.moe_top_k}) | "
+        f"active={active_params/1e6:.2f}M / total={train_params/1e6:.2f}M ({train_params/max(1,active_params):.2f}x capacity!)\n"
+        if args.moe_experts >= 2 else ""
+    )
     print(
         f"Unified Step-0 Native Multi-Expert Flagship (`{args.cell_kind}` + Layer-{expert_layer} CalcExpert + VMExpert)\n"
         f"{loop_banner}"
+        f"{moe_banner}"
         f"  Optim  : {args.optimizer.upper()} (muon_mult={args.muon_lr_mult}x) | MTP={args.mtp_weight} | "
         f"chunked_ce={args.chunked_ce or (mtp_head is not None)} | chunked_wy={args.chunked_wy} (C={args.wy_chunk_size})\n"
         f"  Corpus : {dmeta.get('corpus', args.corpus)} ({args.fineweb_mb:.0f} MB, {prose_lbl}={dmeta['fineweb_train_tokens']/1e6:.1f}M + "
         f"{chat_lbl}={dmeta['dolly_train_tokens']/1e6:.1f}M tok) | vocab={tok.vocab_size:,} ({cpt:.2f} chars/tok)\n"
-        f"  Params : {n_params:,} total ({train_params:,} trainable) | O(1) state: {state_kb/1024:.2f} MB | AMP: {amp_dtype}\n"
+        f"  Params : {n_params:,} total ({train_params:,} trainable, {active_params:,} active/tok) | O(1) state: {state_kb/1024:.2f} MB | AMP: {amp_dtype}\n"
         f"  Fixes  : gate_mode={args.gate_mode} | detach_router={not args.no_detach_router} | sparse_experts=1/16 | "
         f"Pretrain RSI: {'ON (<=3.1% domain-tagged, Phase 2/3)' if not args.no_rsi else 'OFF'}\n"
         f"  Budget : {args.steps:,} steps x ({args.batch_size}x{args.grad_accum}x{args.seq_len} = {toks_per_step:,} tok/step) "
@@ -681,6 +697,11 @@ def main():
                 continue
             opt.step()
 
+        if args.moe_experts >= 2:
+            moe_stat = update_moe_load_balance(model, gamma=float(args.moe_bias_gamma))
+        else:
+            moe_stat = {}
+
         lm_s += m_lm
         ca_s += m_ca
         vm_s += m_vm
@@ -878,6 +899,7 @@ def main():
     result = {
         **meta_common,
         "params": n_params,
+        "active_params": active_params,
         "state_kb": state_kb,
         "total_tokens_trained": total_toks,
         "total_train_seconds": wall_s,

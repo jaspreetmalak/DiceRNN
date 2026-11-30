@@ -181,10 +181,10 @@ def build_muon_or_adamw_optimizer(
         "W1_init", "W2_init", "lr_proj", "wd_proj", "mom_proj",
         "fast_beta", "fast_eta", "fast_gamma", "mem_mix_proj",
     )
-    # Recurrent decay/beta/mix gate projections need smooth coordinate-wise AdamW (never orthogonalized!)
+    # Recurrent decay/beta/mix gate projections & MoE routers need smooth coordinate-wise AdamW!
     gate_keys = (
         "gamma_down", "gamma_up", "beta_proj", "beta_e_proj", "beta_w_proj",
-        "eta_proj", "vres_gate", "loop_inject_gate",
+        "eta_proj", "vres_gate", "loop_inject_gate", "ffn.router",
     )
     emb_keys = ("tok_emb", "lm_head", "loop_step_emb")
 

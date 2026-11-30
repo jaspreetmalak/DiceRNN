@@ -45,6 +45,7 @@ from hip_kernels import (
 )
 from models.chunked_gendelta import chunked_gendelta_wy
 from models.pure_rnn import DocIsolatedCausalConv1d, SwiGLUFFN, sample_logits
+from models.sparse_moe import SparseMoEFFN
 from models.neural_alu import CalcExpert
 from models.vm_expert import VMExpert
 
@@ -86,6 +87,11 @@ class FrontierPureConfig:
     # --- Tensor-Core Chunked WY GenDelta ---
     use_chunked_wy: bool = False       # True => batched Tensor-Core Chunked WY scan (exact parity to gendelta_hip!)
     wy_chunk_size: int = 16            # Chunk size C for chunked_gendelta_wy (16 or 32)
+    # --- DeepSeek-V3 Fine-Grained Sparse MoE FFN (0 = standard dense SwiGLUFFN) ---
+    moe_num_experts: int = 0           # Routed SwiGLU experts per block (e.g. 8); 0 disables MoE
+    moe_top_k: int = 2                 # Active routed experts per token
+    moe_shared_d_ff: int = 0           # Shared expert width (0 => auto ~40% of d_ff, rounded to 32)
+    moe_routed_d_ff: int = 0           # Per-routed-expert width (0 => auto iso-FLOP (d_ff - shared)//top_k)
 
 
 def _l2_norm(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
@@ -1135,7 +1141,23 @@ class FrontierPureBlock(nn.Module):
         else:
             raise ValueError(f"Unknown cell_kind: {cfg.cell_kind}")
         self.norm2 = FusedRMSNormHIP(cfg.d_model, eps=cfg.rms_norm_eps)
-        self.ffn = SwiGLUFFN(cfg.d_model, cfg.d_ff, dropout=cfg.dropout)
+        if int(cfg.moe_num_experts) >= 2:
+            sh_dff = (
+                int(cfg.moe_shared_d_ff)
+                if int(cfg.moe_shared_d_ff) > 0
+                else max(64, ((int(round(cfg.d_ff * 0.40)) + 16) // 32) * 32)
+            )
+            rt_dff = (
+                int(cfg.moe_routed_d_ff)
+                if int(cfg.moe_routed_d_ff) > 0
+                else max(64, ((max(64, cfg.d_ff - sh_dff) // max(1, int(cfg.moe_top_k)) + 16) // 32) * 32)
+            )
+            self.ffn: nn.Module = SparseMoEFFN(
+                cfg.d_model, sh_dff, rt_dff,
+                n_experts=int(cfg.moe_num_experts), top_k=int(cfg.moe_top_k), dropout=cfg.dropout,
+            )
+        else:
+            self.ffn = SwiGLUFFN(cfg.d_model, cfg.d_ff, dropout=cfg.dropout)
         self.detach_router_input = bool(cfg.detach_router_input)
         # DeepSeek-V3 style Shared SwiGLU FFN + Routed Weight-Space Experts inside one clean block!
         self.calc_expert: CalcExpert | None = (
@@ -1152,6 +1174,9 @@ class FrontierPureBlock(nn.Module):
         h_ffn = self.norm2(x)
         delta = self.ffn(h_ffn)
         aux_loss = None
+        if isinstance(self.ffn, SparseMoEFFN) and self.ffn.last_aux_loss is not None:
+            aux_loss = self.ffn.last_aux_loss
+            self.ffn.last_aux_loss = None
         if self.calc_expert is not None:
             calc_out, calc_aux = self.calc_expert.forward_train(
                 h_ffn, reset_mask, calc_targets, detach_router=self.detach_router_input

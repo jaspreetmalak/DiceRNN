@@ -222,9 +222,82 @@ def test_hybrid_muon_adamw_convergence_and_memory():
     )
 
 
+def test_sparse_moe_looped_parity_balancing_and_int8():
+    from models.sparse_moe import SparseMoEFFN, count_active_parameters, update_moe_load_balance
+
+    torch.manual_seed(77)
+    cfg = FrontierPureConfig(
+        vocab_size=128, d_model=64, n_layers=5, n_heads=2, d_ff=128,
+        cell_kind="gendelta_vfirst", eos_id=0,
+        calc_expert_layer=4, vm_expert_layer=4,
+        loop_iters=3, loop_prelude_layers=1, loop_coda_layers=1,
+        use_chunked_wy=True, wy_chunk_size=16,
+        moe_num_experts=8, moe_top_k=2,
+    )
+    m = FrontierPureRNN(cfg).eval()
+    tot_p, act_p = count_active_parameters(m)
+    assert tot_p > act_p * 1.35, f"Expected MoE total ({tot_p}) >> active ({act_p})"
+
+    # 1. Exact parallel forward() == O(1) sequential step() parity (including MoE N=1 fast path!)
+    idx = torch.randint(1, 128, (1, 20))
+    idx[0, 9] = 0
+    with torch.no_grad():
+        lg_fwd, _ = m(idx, isolate_docs=True)
+        st = None
+        outs = []
+        for t in range(idx.size(1)):
+            lg_t, st = m.step(idx[:, t], states=st, isolate_docs=True)
+            outs.append(lg_t)
+        lg_stp = torch.stack(outs, dim=1)
+    diff = float((lg_fwd - lg_stp).abs().max().item())
+    assert diff < 1e-4, f"Looped SparseMoE forward vs step parity drift: {diff}"
+
+    # 2. Verify DeepSeek-V3 Aux-Loss-Free bias balancing + Muon + MTP training step!
+    m.train()
+    mtp = MTPHead(64, 128).train()
+    opt = build_muon_or_adamw_optimizer(m, extra_modules=[mtp], optimizer_kind="muon", lr=1e-3)
+    # Confirm MoE routers are on AdamW (use_muon=False) while MoE experts are on Muon (use_muon=True)
+    router_ids = {id(mod.router.weight) for mod in m.modules() if isinstance(mod, SparseMoEFFN)}
+    muon_ids = {id(p) for pg in opt.param_groups if pg.get("use_muon") for p in pg["params"]}
+    assert router_ids.isdisjoint(muon_ids), "MoE routers must stay on AdamW, not Muon!"
+    exp_ids = {id(mod.experts[0].w_down.weight) for mod in m.modules() if isinstance(mod, SparseMoEFFN)}
+    assert exp_ids.issubset(muon_ids), "MoE expert 2D weights should be optimized by Muon!"
+
+    x = torch.randint(1, 128, (2, 16))
+    y = torch.randint(1, 128, (2, 16))
+    for _ in range(3):
+        opt.zero_grad(set_to_none=True)
+        h_fin, h_norm, rt_loss, loop_h = m(x, isolate_docs=True, return_router_loss=True, return_loop_logits=True, return_hidden=True)
+        ce, zl = chunked_linear_ce_zloss(h_norm, m.lm_head.weight, y, z_loss_weight=1e-4)
+        l_mtp = mtp.compute_loss(h_fin, y, m.tok_emb, m.lm_head.weight, eos_id=0)
+        (ce + zl + 0.25 * l_mtp + rt_loss).backward()
+        opt.step()
+        stat = update_moe_load_balance(m, gamma=0.01)
+        assert stat["moe_layers"] == 5.0
+
+    # 3. Verify CPU dynamic INT8 quantization & state_dict reload (exact generate.py path!)
+    m.eval()
+    for blk in m.blocks:
+        blk.cell = torch.ao.quantization.quantize_dynamic(blk.cell, {torch.nn.Linear}, dtype=torch.qint8)
+        blk.ffn = torch.ao.quantization.quantize_dynamic(blk.ffn, {torch.nn.Linear}, dtype=torch.qint8)
+    sd = m.state_dict()
+    m2 = FrontierPureRNN(cfg).eval()
+    for blk in m2.blocks:
+        blk.cell = torch.ao.quantization.quantize_dynamic(blk.cell, {torch.nn.Linear}, dtype=torch.qint8)
+        blk.ffn = torch.ao.quantization.quantize_dynamic(blk.ffn, {torch.nn.Linear}, dtype=torch.qint8)
+    m2.load_state_dict(sd)
+    out = m2.generate(idx[:, :6], max_new_tokens=5, temperature=0.0, num_loops=3)
+    assert out.shape == (1, 11)
+    print(
+        f"  [PASS] DeepSeek-V3 SparseMoE + Design-A Looped + Muon + MTP + INT8 reload: "
+        f"total={tot_p/1e6:.2f}M / active={act_p/1e6:.2f}M ({tot_p/act_p:.2f}x), parity={diff:.2e}!"
+    )
+
+
 if __name__ == "__main__":
     print("=== DiceRNN Frontier Optimization Stack CPU Verification Suite ===")
     test_chunked_wy_forward_and_backward_parity()
     test_chunked_ce_zloss_and_mtp()
     test_hybrid_muon_adamw_convergence_and_memory()
+    test_sparse_moe_looped_parity_balancing_and_int8()
     print("=== ALL OPTIMIZATION STACK TESTS PASSED! ===")
