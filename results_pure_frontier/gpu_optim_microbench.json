@@ -1,0 +1,30 @@
+{
+  "gpu": "NVIDIA L4",
+  "scans": {
+    "gendelta_hip": {
+      "ms": 6.78,
+      "peak_mb": 180.8
+    },
+    "chunked_wy_c16": {
+      "ms": 50.92,
+      "peak_mb": 416.9
+    },
+    "chunked_wy_c32": {
+      "ms": 29.59,
+      "peak_mb": 393.6
+    }
+  },
+  "ce": {
+    "8192": {
+      "full_mb": 668.3,
+      "chunked_mb": 200.3,
+      "ratio": 3.34
+    },
+    "49152": {
+      "full_mb": 3920.3,
+      "chunked_mb": 1080.3,
+      "ratio": 3.63
+    }
+  },
+  "best_scan": "gendelta_hip"
+}

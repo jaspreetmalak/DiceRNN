@@ -101,18 +101,18 @@ class SparseMoEFFN(nn.Module):
             w_row = topk_w[0]
             for k_i, e_id in enumerate(idx_row):
                 e_out = self.experts[int(e_id)](x_flat)
-                out = out + w_row[k_i].to(e_out.dtype) * e_out
+                out = out + (w_row[k_i].to(e_out.dtype) * e_out).to(out.dtype)
             return out.view(orig_shape)
 
-        # Vectorized token-grouped dispatch for training / batched prefill (zero padding waste!)
-        routed = torch.zeros_like(x_flat)
+        # Vectorized token-grouped dispatch for training / batched prefill (zero padding waste, AMP-safe!)
+        routed = torch.zeros_like(out)
         for e_id, expert in enumerate(self.experts):
             tok_pos, slot_pos = torch.where(topk_idx == e_id)
             if tok_pos.numel() == 0:
                 continue
             y_e = expert(x_flat.index_select(0, tok_pos))
             w_e = topk_w[tok_pos, slot_pos].unsqueeze(-1).to(y_e.dtype)
-            routed.index_add_(0, tok_pos, y_e * w_e)
+            routed.index_add_(0, tok_pos, (y_e * w_e).to(routed.dtype))
 
         return (out + routed).view(orig_shape)
 

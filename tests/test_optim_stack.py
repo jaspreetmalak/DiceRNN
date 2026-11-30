@@ -265,12 +265,15 @@ def test_sparse_moe_looped_parity_balancing_and_int8():
 
     x = torch.randint(1, 128, (2, 16))
     y = torch.randint(1, 128, (2, 16))
-    for _ in range(3):
+    for step_i in range(3):
         opt.zero_grad(set_to_none=True)
-        h_fin, h_norm, rt_loss, loop_h = m(x, isolate_docs=True, return_router_loss=True, return_loop_logits=True, return_hidden=True)
-        ce, zl = chunked_linear_ce_zloss(h_norm, m.lm_head.weight, y, z_loss_weight=1e-4)
-        l_mtp = mtp.compute_loss(h_fin, y, m.tok_emb, m.lm_head.weight, eos_id=0)
-        (ce + zl + 0.25 * l_mtp + rt_loss).backward()
+        # Test under BOTH FP32 and BF16 autocast (catches mixed-precision index_add_ mismatches!)
+        with torch.amp.autocast("cpu", dtype=torch.bfloat16, enabled=(step_i == 1)):
+            h_fin, h_norm, rt_loss, loop_h = m(x, isolate_docs=True, return_router_loss=True, return_loop_logits=True, return_hidden=True)
+            ce, zl = chunked_linear_ce_zloss(h_norm, m.lm_head.weight, y, z_loss_weight=1e-4)
+            l_mtp = mtp.compute_loss(h_fin, y, m.tok_emb, m.lm_head.weight, eos_id=0)
+            loss = ce + zl + 0.25 * l_mtp + rt_loss
+        loss.backward()
         opt.step()
         stat = update_moe_load_balance(m, gamma=0.01)
         assert stat["moe_layers"] == 5.0
