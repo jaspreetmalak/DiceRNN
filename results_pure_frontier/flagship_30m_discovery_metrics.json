@@ -1,0 +1,4403 @@
+{
+  "model": "30.69M Scientist Pure-RNN (Titans-TTT-MLP + Layer-5 CalcExpert + VMExpert + Self-Play RLVR)",
+  "total_minutes": 40.54,
+  "self_discovered_archive_size": 43,
+  "before_rlvr_neural": {
+    "n_total": 30,
+    "n_obs_exact": 0,
+    "n_true_discovered": 0,
+    "obs_acc": 0.0,
+    "true_discovery_acc": 0.0,
+    "by_family": {
+      "quad_cubic": 0.0,
+      "loop_growth": 0.0,
+      "recurrence": 0.0,
+      "piecewise_mod": 0.0,
+      "compression": 0.0
+    },
+    "records": [
+      {
+        "name": "squares",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          100,
+          625,
+          2500
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 5 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          6,
+          11,
+          16,
+          21
+        ],
+        "residuals": [
+          0,
+          2,
+          2,
+          0,
+          -4
+        ],
+        "ood_preds": [
+          46,
+          121,
+          246
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "oblong_n_n1",
+        "family": "quad_cubic",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          110,
+          650,
+          2550
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          8,
+          14,
+          20,
+          26
+        ],
+        "residuals": [
+          0,
+          2,
+          2,
+          0,
+          -4
+        ],
+        "ood_preds": [
+          56,
+          146,
+          296
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "triangular",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          55,
+          325,
+          5050
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1 + 10\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "residuals": [
+          10,
+          9,
+          7,
+          4,
+          0
+        ],
+        "ood_preds": [
+          20,
+          35,
+          110
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "centered_sq",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          25,
+          41
+        ],
+        "ood_xs": [
+          10,
+          25,
+          40
+        ],
+        "ood_ys": [
+          181,
+          1201,
+          3121
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          8,
+          14,
+          20,
+          26
+        ],
+        "residuals": [
+          1,
+          3,
+          1,
+          -5,
+          -15
+        ],
+        "ood_preds": [
+          56,
+          146,
+          236
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "pentagonal",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          12,
+          22,
+          35
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          145,
+          590,
+          2380
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 3 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "residuals": [
+          1,
+          0,
+          -4,
+          -11,
+          -21
+        ],
+        "ood_preds": [
+          29,
+          59,
+          119
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "cubes",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          729,
+          3375,
+          15625
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          8,
+          14,
+          20,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -13,
+          -44,
+          -99
+        ],
+        "ood_preds": [
+          50,
+          86,
+          146
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "cubic_minus_n",
+        "family": "quad_cubic",
+        "obs_ys": [
+          0,
+          6,
+          24,
+          60,
+          120
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          720,
+          3360,
+          15600
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 2 + 2\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          4,
+          6,
+          8,
+          10,
+          12
+        ],
+        "residuals": [
+          4,
+          0,
+          -16,
+          -50,
+          -108
+        ],
+        "ood_preds": [
+          20,
+          32,
+          52
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "quad_3n2_2n_5",
+        "family": "quad_cubic",
+        "obs_ys": [
+          6,
+          13,
+          26,
+          45,
+          70
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          285,
+          1165,
+          4725
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "x = n\nc = 3\nwhile x > 0:\n    x = x - 1\n    c = c + 5\nreturn c",
+        "n_ops": 6,
+        "preds": [
+          8,
+          13,
+          18,
+          23,
+          28
+        ],
+        "residuals": [
+          2,
+          0,
+          -8,
+          -22,
+          -42
+        ],
+        "ood_preds": [
+          53,
+          103,
+          203
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_of_squares",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          5,
+          14,
+          30,
+          55
+        ],
+        "ood_xs": [
+          10,
+          20,
+          50
+        ],
+        "ood_ys": [
+          385,
+          2870,
+          42925
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          8,
+          14,
+          20,
+          26
+        ],
+        "residuals": [
+          1,
+          3,
+          0,
+          -10,
+          -29
+        ],
+        "ood_preds": [
+          56,
+          116,
+          296
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_of_cubes",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          9,
+          36,
+          100,
+          225
+        ],
+        "ood_xs": [
+          8,
+          12,
+          20
+        ],
+        "ood_ys": [
+          1296,
+          6084,
+          44100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 5 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          6,
+          11,
+          16,
+          21
+        ],
+        "residuals": [
+          0,
+          -3,
+          -25,
+          -84,
+          -204
+        ],
+        "ood_preds": [
+          36,
+          56,
+          96
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "factorial",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          2,
+          6,
+          24,
+          120
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          40320,
+          479001600,
+          1307674368000
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 4 - 6\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -2,
+          2,
+          6,
+          10,
+          14
+        ],
+        "residuals": [
+          -3,
+          0,
+          0,
+          -14,
+          -106
+        ],
+        "ood_preds": [
+          26,
+          42,
+          54
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "powers_of_2",
+        "family": "loop_growth",
+        "obs_ys": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1024,
+          65536,
+          1048576
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "x = n\nc = 2\nwhile x > 0:\n    x = x - 1\n    c = c + 2\nreturn c",
+        "n_ops": 6,
+        "preds": [
+          4,
+          6,
+          8,
+          10,
+          12
+        ],
+        "residuals": [
+          2,
+          2,
+          0,
+          -6,
+          -20
+        ],
+        "ood_preds": [
+          22,
+          34,
+          42
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mersenne_2n_m1",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          3,
+          7,
+          15,
+          31
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1023,
+          65535,
+          1048575
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1 + 11\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "residuals": [
+          11,
+          10,
+          7,
+          0,
+          -15
+        ],
+        "ood_preds": [
+          21,
+          27,
+          31
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "powers_of_3_p1",
+        "family": "loop_growth",
+        "obs_ys": [
+          4,
+          10,
+          28,
+          82,
+          244
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          6562,
+          531442,
+          14348908
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 2\nfor i in range(n):\n    s = s + 4\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          6,
+          10,
+          14,
+          18,
+          22
+        ],
+        "residuals": [
+          2,
+          0,
+          -14,
+          -64,
+          -222
+        ],
+        "ood_preds": [
+          34,
+          50,
+          62
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "fibonacci",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          2,
+          3,
+          5
+        ],
+        "ood_xs": [
+          10,
+          20,
+          35
+        ],
+        "ood_ys": [
+          55,
+          6765,
+          9227465
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "residuals": [
+          -1,
+          -1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "ood_preds": [
+          9,
+          19,
+          34
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "lucas",
+        "family": "recurrence",
+        "obs_ys": [
+          2,
+          1,
+          3,
+          4,
+          7,
+          11
+        ],
+        "ood_xs": [
+          10,
+          20,
+          30
+        ],
+        "ood_ys": [
+          123,
+          15127,
+          1860498
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 2 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -1,
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        "residuals": [
+          -3,
+          0,
+          0,
+          1,
+          0,
+          -2
+        ],
+        "ood_preds": [
+          19,
+          39,
+          59
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "pell",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          2,
+          5,
+          12,
+          29
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          2378,
+          195025,
+          15994428
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 2 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -1,
+          1,
+          3,
+          5,
+          7,
+          9
+        ],
+        "residuals": [
+          -1,
+          0,
+          1,
+          0,
+          -5,
+          -20
+        ],
+        "ood_preds": [
+          19,
+          29,
+          39
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "jacobsthal",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          3,
+          5,
+          11
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          341,
+          10923,
+          349525
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1 + 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "residuals": [
+          1,
+          1,
+          2,
+          1,
+          0,
+          -5
+        ],
+        "ood_preds": [
+          11,
+          16,
+          21
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "tri_plus1_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          4,
+          13,
+          40,
+          121
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          3280,
+          265720,
+          7174453
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 5\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          7,
+          13,
+          19,
+          25
+        ],
+        "residuals": [
+          0,
+          3,
+          0,
+          -21,
+          -96
+        ],
+        "ood_preds": [
+          43,
+          67,
+          85
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "double_plus3_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          29,
+          61
+        ],
+        "ood_xs": [
+          8,
+          12,
+          16
+        ],
+        "ood_ys": [
+          509,
+          8189,
+          131069
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 3 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          5,
+          8,
+          11,
+          14
+        ],
+        "residuals": [
+          1,
+          0,
+          -5,
+          -18,
+          -47
+        ],
+        "ood_preds": [
+          23,
+          35,
+          47
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "collatz_1step",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          4,
+          1,
+          10,
+          2,
+          16,
+          3
+        ],
+        "ood_xs": [
+          11,
+          20,
+          27
+        ],
+        "ood_ys": [
+          34,
+          10,
+          82
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "x = n\nc = 1\nwhile x > 0:\n    x = x - 1\n    c = c + 3\nreturn c",
+        "n_ops": 6,
+        "preds": [
+          4,
+          7,
+          10,
+          13,
+          16,
+          19
+        ],
+        "residuals": [
+          0,
+          6,
+          0,
+          11,
+          0,
+          16
+        ],
+        "ood_preds": [
+          34,
+          61,
+          82
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "parity_double_inc",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          6,
+          4,
+          8,
+          8,
+          10,
+          12
+        ],
+        "ood_xs": [
+          11,
+          20,
+          33
+        ],
+        "ood_ys": [
+          16,
+          40,
+          38
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "if n > 2:\n    y = n + 5\nelse:\n    y = n + 5\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "residuals": [
+          0,
+          3,
+          0,
+          1,
+          0,
+          -1
+        ],
+        "ood_preds": [
+          16,
+          25,
+          38
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mod_3_cycle",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          1,
+          2,
+          0,
+          1,
+          2,
+          0
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          1,
+          1,
+          1
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 2 - 1\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          3,
+          5,
+          7,
+          9,
+          11
+        ],
+        "residuals": [
+          0,
+          1,
+          5,
+          6,
+          7,
+          11
+        ],
+        "ood_preds": [
+          19,
+          49,
+          199
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mod_4_times2",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          0,
+          2,
+          4
+        ],
+        "ood_xs": [
+          11,
+          23,
+          99
+        ],
+        "ood_ys": [
+          6,
+          6,
+          6
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "if n > 2:\n    y = n + 2\nelse:\n    y = n + 1\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          2,
+          3,
+          5,
+          6,
+          7,
+          8
+        ],
+        "residuals": [
+          0,
+          -1,
+          -1,
+          6,
+          5,
+          4
+        ],
+        "ood_preds": [
+          13,
+          25,
+          101
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "div_3_floor",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "ood_xs": [
+          10,
+          25,
+          98
+        ],
+        "ood_ys": [
+          3,
+          8,
+          32
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "residuals": [
+          -3,
+          -2,
+          -2,
+          -1,
+          0,
+          0
+        ],
+        "ood_preds": [
+          6,
+          21,
+          94
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "even_sq_odd_lin",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          16,
+          10,
+          36
+        ],
+        "ood_xs": [
+          9,
+          10,
+          15
+        ],
+        "ood_ys": [
+          18,
+          100,
+          30
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 1\nfor i in range(n):\n    s = s + 1\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "residuals": [
+          0,
+          -1,
+          -2,
+          -11,
+          -4,
+          -29
+        ],
+        "ood_preds": [
+          10,
+          11,
+          16
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_odd_is_n2",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          225,
+          1600,
+          10000
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 5 - 6\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          -1,
+          4,
+          9,
+          14,
+          19
+        ],
+        "residuals": [
+          -2,
+          0,
+          0,
+          -2,
+          -6
+        ],
+        "ood_preds": [
+          69,
+          194,
+          494
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_even_is_nn1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          240,
+          1640,
+          10100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 4 + 0\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "residuals": [
+          2,
+          2,
+          0,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          60,
+          160,
+          400
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_1_to_n",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          20,
+          50,
+          200
+        ],
+        "ood_ys": [
+          210,
+          1275,
+          20100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 3 - 2\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          4,
+          7,
+          10,
+          13
+        ],
+        "residuals": [
+          0,
+          1,
+          1,
+          0,
+          -2
+        ],
+        "ood_preds": [
+          58,
+          148,
+          598
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_3i_m1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          7,
+          15,
+          26,
+          40
+        ],
+        "ood_xs": [
+          15,
+          40,
+          80
+        ],
+        "ood_ys": [
+          345,
+          2420,
+          9640
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 6 - 4\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          2,
+          8,
+          14,
+          20,
+          26
+        ],
+        "residuals": [
+          0,
+          1,
+          -1,
+          -6,
+          -14
+        ],
+        "ood_preds": [
+          86,
+          236,
+          476
+        ],
+        "total_evals": 16,
+        "n_exact_candidates": 0
+      }
+    ]
+  },
+  "after_rlvr_neural": {
+    "n_total": 30,
+    "n_obs_exact": 1,
+    "n_true_discovered": 1,
+    "obs_acc": 3.3,
+    "true_discovery_acc": 3.3,
+    "by_family": {
+      "quad_cubic": 0.0,
+      "loop_growth": 0.0,
+      "recurrence": 0.0,
+      "piecewise_mod": 0.0,
+      "compression": 25.0
+    },
+    "records": [
+      {
+        "name": "squares",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          100,
+          625,
+          2500
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + 3\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          6,
+          9,
+          12,
+          15
+        ],
+        "residuals": [
+          2,
+          2,
+          0,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          30,
+          75,
+          150
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "oblong_n_n1",
+        "family": "quad_cubic",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          110,
+          650,
+          2550
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + i\nt = n * 4\ns = s + t\nreturn s",
+        "n_ops": 8,
+        "preds": [
+          4,
+          9,
+          15,
+          22,
+          30
+        ],
+        "residuals": [
+          2,
+          3,
+          3,
+          2,
+          0
+        ],
+        "ood_preds": [
+          85,
+          400,
+          1425
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "triangular",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          55,
+          325,
+          5050
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + 3\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          6,
+          9,
+          12,
+          15
+        ],
+        "residuals": [
+          2,
+          3,
+          3,
+          2,
+          0
+        ],
+        "ood_preds": [
+          30,
+          75,
+          300
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "centered_sq",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          25,
+          41
+        ],
+        "ood_xs": [
+          10,
+          25,
+          40
+        ],
+        "ood_ys": [
+          181,
+          1201,
+          3121
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -3,
+          -8,
+          -15
+        ],
+        "ood_preds": [
+          101,
+          626,
+          1601
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "pentagonal",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          12,
+          22,
+          35
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          145,
+          590,
+          2380
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 4\ny = y - 4\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "residuals": [
+          0,
+          -1,
+          -3,
+          -6,
+          -10
+        ],
+        "ood_preds": [
+          100,
+          400,
+          1600
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "cubes",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          729,
+          3375,
+          15625
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 2 + 4\ny = y - 4\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          2,
+          8,
+          18,
+          32,
+          50
+        ],
+        "residuals": [
+          1,
+          0,
+          -9,
+          -32,
+          -75
+        ],
+        "ood_preds": [
+          162,
+          450,
+          1250
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "cubic_minus_n",
+        "family": "quad_cubic",
+        "obs_ys": [
+          0,
+          6,
+          24,
+          60,
+          120
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          720,
+          3360,
+          15600
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 2 + 2\ny = y - 4\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          0,
+          6,
+          16,
+          30,
+          48
+        ],
+        "residuals": [
+          0,
+          0,
+          -8,
+          -30,
+          -72
+        ],
+        "ood_preds": [
+          160,
+          448,
+          1248
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "quad_3n2_2n_5",
+        "family": "quad_cubic",
+        "obs_ys": [
+          6,
+          13,
+          26,
+          45,
+          70
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          285,
+          1165,
+          4725
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + 6\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          6,
+          12,
+          18,
+          24,
+          30
+        ],
+        "residuals": [
+          0,
+          -1,
+          -8,
+          -21,
+          -40
+        ],
+        "ood_preds": [
+          60,
+          120,
+          240
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_of_squares",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          5,
+          14,
+          30,
+          55
+        ],
+        "ood_xs": [
+          10,
+          20,
+          50
+        ],
+        "ood_ys": [
+          385,
+          2870,
+          42925
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 2\ny = y - 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -4,
+          -13,
+          -29
+        ],
+        "ood_preds": [
+          101,
+          401,
+          2501
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_of_cubes",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          9,
+          36,
+          100,
+          225
+        ],
+        "ood_xs": [
+          8,
+          12,
+          20
+        ],
+        "ood_ys": [
+          1296,
+          6084,
+          44100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * n - 2\ny = y + 2\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "residuals": [
+          0,
+          -1,
+          -9,
+          -36,
+          -100
+        ],
+        "ood_preds": [
+          512,
+          1728,
+          8000
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "factorial",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          2,
+          6,
+          24,
+          120
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          40320,
+          479001600,
+          1307674368000
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 2\ny = y + 2\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "residuals": [
+          1,
+          0,
+          -4,
+          -22,
+          -118
+        ],
+        "ood_preds": [
+          2,
+          2,
+          2
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "powers_of_2",
+        "family": "loop_growth",
+        "obs_ys": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1024,
+          65536,
+          1048576
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          0,
+          1,
+          2,
+          1,
+          -6
+        ],
+        "ood_preds": [
+          101,
+          257,
+          401
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mersenne_2n_m1",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          3,
+          7,
+          15,
+          31
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1023,
+          65535,
+          1048575
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 - 1\nt = n * 2\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          0,
+          3,
+          8,
+          15,
+          24
+        ],
+        "residuals": [
+          -1,
+          0,
+          1,
+          0,
+          -7
+        ],
+        "ood_preds": [
+          99,
+          255,
+          399
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "powers_of_3_p1",
+        "family": "loop_growth",
+        "obs_ys": [
+          4,
+          10,
+          28,
+          82,
+          244
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          6562,
+          531442,
+          14348908
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 4\nfor i in range(n):\n    s = s + 3\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          7,
+          10,
+          13,
+          16,
+          19
+        ],
+        "residuals": [
+          3,
+          0,
+          -15,
+          -66,
+          -225
+        ],
+        "ood_preds": [
+          28,
+          40,
+          49
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "fibonacci",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          2,
+          3,
+          5
+        ],
+        "ood_xs": [
+          10,
+          20,
+          35
+        ],
+        "ood_ys": [
+          55,
+          6765,
+          9227465
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "y = n * 1\ny = y + t\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "residuals": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        "ood_preds": [
+          10,
+          20,
+          35
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "lucas",
+        "family": "recurrence",
+        "obs_ys": [
+          2,
+          1,
+          3,
+          4,
+          7,
+          11
+        ],
+        "ood_xs": [
+          10,
+          20,
+          30
+        ],
+        "ood_ys": [
+          123,
+          15127,
+          1860498
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 1\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          -1,
+          0,
+          -2,
+          -3,
+          -6,
+          -10
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "pell",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          2,
+          5,
+          12,
+          29
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          2378,
+          195025,
+          15994428
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + 1\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          -2,
+          -8,
+          -24
+        ],
+        "ood_preds": [
+          10,
+          15,
+          20
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "jacobsthal",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          3,
+          5,
+          11
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          341,
+          10923,
+          349525
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 1\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          1,
+          0,
+          0,
+          -2,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "tri_plus1_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          4,
+          13,
+          40,
+          121
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          3280,
+          265720,
+          7174453
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * n - 1\ny = y + 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "residuals": [
+          0,
+          4,
+          14,
+          24,
+          4
+        ],
+        "ood_preds": [
+          512,
+          1728,
+          3375
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "double_plus3_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          29,
+          61
+        ],
+        "ood_xs": [
+          8,
+          12,
+          16
+        ],
+        "ood_ys": [
+          509,
+          8189,
+          131069
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -3,
+          -12,
+          -35
+        ],
+        "ood_preds": [
+          65,
+          145,
+          257
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "collatz_1step",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          4,
+          1,
+          10,
+          2,
+          16,
+          3
+        ],
+        "ood_xs": [
+          11,
+          20,
+          27
+        ],
+        "ood_ys": [
+          34,
+          10,
+          82
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 2\ny = y + 2\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "residuals": [
+          -2,
+          1,
+          -8,
+          0,
+          -14,
+          -1
+        ],
+        "ood_preds": [
+          2,
+          2,
+          2
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "parity_double_inc",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          6,
+          4,
+          8,
+          8,
+          10,
+          12
+        ],
+        "ood_xs": [
+          11,
+          20,
+          33
+        ],
+        "ood_ys": [
+          16,
+          40,
+          38
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 2\nfor i in range(n):\n    s = s + 1\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "residuals": [
+          -3,
+          0,
+          -3,
+          -2,
+          -3,
+          -4
+        ],
+        "ood_preds": [
+          13,
+          22,
+          35
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mod_3_cycle",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          1,
+          2,
+          0,
+          1,
+          2,
+          0
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          1,
+          1,
+          1
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": true,
+        "code": "t = n * 1\nt = n * 31\ny = y + 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          0,
+          -1,
+          1,
+          0,
+          -1,
+          1
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mod_4_times2",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          0,
+          2,
+          4
+        ],
+        "ood_xs": [
+          11,
+          23,
+          99
+        ],
+        "ood_ys": [
+          6,
+          6,
+          6
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 2\nfor i in range(n):\n    s = s + 1\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "residuals": [
+          1,
+          0,
+          -1,
+          6,
+          5,
+          4
+        ],
+        "ood_preds": [
+          13,
+          25,
+          101
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "div_3_floor",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "ood_xs": [
+          10,
+          25,
+          98
+        ],
+        "ood_ys": [
+          3,
+          8,
+          32
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 1\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          1,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "even_sq_odd_lin",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          16,
+          10,
+          36
+        ],
+        "ood_xs": [
+          9,
+          10,
+          15
+        ],
+        "ood_ys": [
+          18,
+          100,
+          30
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26,
+          37
+        ],
+        "residuals": [
+          0,
+          1,
+          4,
+          1,
+          16,
+          1
+        ],
+        "ood_preds": [
+          82,
+          101,
+          226
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_odd_is_n2",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          225,
+          1600,
+          10000
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + 3\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          6,
+          9,
+          12,
+          15
+        ],
+        "residuals": [
+          2,
+          2,
+          0,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          45,
+          120,
+          300
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_even_is_nn1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          240,
+          1640,
+          10100
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * 1 + 0\nt = n * 1\ny = y + t\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          240,
+          1640,
+          10100
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 1
+      },
+      {
+        "name": "sum_1_to_n",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          20,
+          50,
+          200
+        ],
+        "ood_ys": [
+          210,
+          1275,
+          20100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 - 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          0,
+          3,
+          8,
+          15,
+          24
+        ],
+        "residuals": [
+          -1,
+          0,
+          2,
+          5,
+          9
+        ],
+        "ood_preds": [
+          399,
+          2499,
+          39999
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_3i_m1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          7,
+          15,
+          26,
+          40
+        ],
+        "ood_xs": [
+          15,
+          40,
+          80
+        ],
+        "ood_ys": [
+          345,
+          2420,
+          9640
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 0\nfor i in range(n):\n    s = s + i\nt = n * 4\ns = s + t\nreturn s",
+        "n_ops": 8,
+        "preds": [
+          4,
+          9,
+          15,
+          22,
+          30
+        ],
+        "residuals": [
+          2,
+          2,
+          0,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          165,
+          940,
+          3480
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      }
+    ]
+  },
+  "after_rlvr_full_evo": {
+    "n_total": 30,
+    "n_obs_exact": 17,
+    "n_true_discovered": 17,
+    "obs_acc": 56.7,
+    "true_discovery_acc": 56.7,
+    "by_family": {
+      "quad_cubic": 87.5,
+      "loop_growth": 50.0,
+      "recurrence": 33.3,
+      "piecewise_mod": 16.7,
+      "compression": 100.0
+    },
+    "records": [
+      {
+        "name": "squares",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          100,
+          625,
+          2500
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * 2 + 0\ny = n * t\ny = y // 2\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          100,
+          625,
+          2500
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "oblong_n_n1",
+        "family": "quad_cubic",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          10,
+          25,
+          50
+        ],
+        "ood_ys": [
+          110,
+          650,
+          2550
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * 1 + 0\nt = n * 1\ny = y + t\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          110,
+          650,
+          2550
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 1
+      },
+      {
+        "name": "triangular",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          55,
+          325,
+          5050
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * 2 + 2\ny = n * t\ny = y // 2\ny = y // 2\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          55,
+          325,
+          5050
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "centered_sq",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          25,
+          41
+        ],
+        "ood_xs": [
+          10,
+          25,
+          40
+        ],
+        "ood_ys": [
+          181,
+          1201,
+          3121
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * 3 + n\ny = n * t\ny = y // 2\nt = n * 2\ny = y - t\ny = y + 1\nreturn y",
+        "n_ops": 7,
+        "preds": [
+          1,
+          5,
+          13,
+          25,
+          41
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          181,
+          1201,
+          3121
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "pentagonal",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          5,
+          12,
+          22,
+          35
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          145,
+          590,
+          2380
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 2\ny = y - 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -2,
+          -5,
+          -9
+        ],
+        "ood_preds": [
+          101,
+          401,
+          1601
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "cubes",
+        "family": "quad_cubic",
+        "obs_ys": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          729,
+          3375,
+          15625
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * n - 3\ny = y + 3\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          8,
+          27,
+          64,
+          125
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          729,
+          3375,
+          15625
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "cubic_minus_n",
+        "family": "quad_cubic",
+        "obs_ys": [
+          0,
+          6,
+          24,
+          60,
+          120
+        ],
+        "ood_xs": [
+          9,
+          15,
+          25
+        ],
+        "ood_ys": [
+          720,
+          3360,
+          15600
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * n + 2\nt = n * 1\ny = y - t\ny = y - 2\nreturn y",
+        "n_ops": 6,
+        "preds": [
+          0,
+          6,
+          24,
+          60,
+          120
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          720,
+          3360,
+          15600
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "quad_3n2_2n_5",
+        "family": "quad_cubic",
+        "obs_ys": [
+          6,
+          13,
+          26,
+          45,
+          70
+        ],
+        "ood_xs": [
+          10,
+          20,
+          40
+        ],
+        "ood_ys": [
+          285,
+          1165,
+          4725
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * 3 - 3\nt = n * 2\ny = y - t\ny = y + 8\nreturn y",
+        "n_ops": 6,
+        "preds": [
+          6,
+          13,
+          26,
+          45,
+          70
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          285,
+          1165,
+          4725
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "sum_of_squares",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          5,
+          14,
+          30,
+          55
+        ],
+        "ood_xs": [
+          10,
+          20,
+          50
+        ],
+        "ood_ys": [
+          385,
+          2870,
+          42925
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 2 + 4\ny = y - 5\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          7,
+          17,
+          31,
+          49
+        ],
+        "residuals": [
+          0,
+          2,
+          3,
+          1,
+          -6
+        ],
+        "ood_preds": [
+          199,
+          799,
+          4999
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_of_cubes",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          9,
+          36,
+          100,
+          225
+        ],
+        "ood_xs": [
+          8,
+          12,
+          20
+        ],
+        "ood_ys": [
+          1296,
+          6084,
+          44100
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 - 1\nt = n * 10\ny = y + 1\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "residuals": [
+          0,
+          -5,
+          -27,
+          -84,
+          -200
+        ],
+        "ood_preds": [
+          64,
+          144,
+          400
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "factorial",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          2,
+          6,
+          24,
+          120
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          40320,
+          479001600,
+          1307674368000
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * n // 4\nt = n * 1\nt = n * 2\ny = y + 1\nreturn y",
+        "n_ops": 6,
+        "preds": [
+          1,
+          3,
+          7,
+          17,
+          32
+        ],
+        "residuals": [
+          0,
+          1,
+          1,
+          -7,
+          -88
+        ],
+        "ood_preds": [
+          129,
+          433,
+          844
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "powers_of_2",
+        "family": "loop_growth",
+        "obs_ys": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1024,
+          65536,
+          1048576
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "s = 1\nfor i in range(1, n + 1):\n    s = s * 2\nreturn s",
+        "n_ops": 6,
+        "preds": [
+          2,
+          4,
+          8,
+          16,
+          32
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          1024,
+          65536,
+          1048576
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "mersenne_2n_m1",
+        "family": "loop_growth",
+        "obs_ys": [
+          1,
+          3,
+          7,
+          15,
+          31
+        ],
+        "ood_xs": [
+          10,
+          16,
+          20
+        ],
+        "ood_ys": [
+          1023,
+          65535,
+          1048575
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "s = 1\nfor i in range(1, n + 1):\n    s = s * 2\ns = s - 1\nreturn s",
+        "n_ops": 8,
+        "preds": [
+          1,
+          3,
+          7,
+          15,
+          31
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          1023,
+          65535,
+          1048575
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "powers_of_3_p1",
+        "family": "loop_growth",
+        "obs_ys": [
+          4,
+          10,
+          28,
+          82,
+          244
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          6562,
+          531442,
+          14348908
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "x = 1\nfor i in range(1, n):\n    x = x * 3 + 4\nx = x + 3\nreturn x",
+        "n_ops": 7,
+        "preds": [
+          4,
+          10,
+          28,
+          82,
+          244
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          6562,
+          531442,
+          14348908
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "fibonacci",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          2,
+          3,
+          5
+        ],
+        "ood_xs": [
+          10,
+          20,
+          35
+        ],
+        "ood_ys": [
+          55,
+          6765,
+          9227465
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "a = 0\nb = 1\nfor i in range(n):\n    c = a + b\n    a = b\n    b = c\nreturn a",
+        "n_ops": 8,
+        "preds": [
+          0,
+          1,
+          1,
+          2,
+          3,
+          5
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          55,
+          6765,
+          9227465
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "lucas",
+        "family": "recurrence",
+        "obs_ys": [
+          2,
+          1,
+          3,
+          4,
+          7,
+          11
+        ],
+        "ood_xs": [
+          10,
+          20,
+          30
+        ],
+        "ood_ys": [
+          123,
+          15127,
+          1860498
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 1 + 2\ny = n * 1\ny = y + 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "residuals": [
+          -1,
+          1,
+          0,
+          0,
+          -2,
+          -5
+        ],
+        "ood_preds": [
+          11,
+          21,
+          31
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "pell",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          2,
+          5,
+          12,
+          29
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          2378,
+          195025,
+          15994428
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "a = 0\nb = 1\nfor i in range(n):\n    c = b * 2 + a\n    a = b\n    b = c\nreturn a",
+        "n_ops": 8,
+        "preds": [
+          0,
+          1,
+          2,
+          5,
+          12,
+          29
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          2378,
+          195025,
+          15994428
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "jacobsthal",
+        "family": "recurrence",
+        "obs_ys": [
+          0,
+          1,
+          1,
+          3,
+          5,
+          11
+        ],
+        "ood_xs": [
+          10,
+          15,
+          20
+        ],
+        "ood_ys": [
+          341,
+          10923,
+          349525
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 1\nt = n * 1\ny = y + 1\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          1,
+          0,
+          0,
+          -2,
+          -4,
+          -10
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "tri_plus1_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          4,
+          13,
+          40,
+          121
+        ],
+        "ood_xs": [
+          8,
+          12,
+          15
+        ],
+        "ood_ys": [
+          3280,
+          265720,
+          7174453
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 2\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          0,
+          -3,
+          -12,
+          -39,
+          -120
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "double_plus3_rec",
+        "family": "recurrence",
+        "obs_ys": [
+          1,
+          5,
+          13,
+          29,
+          61
+        ],
+        "ood_xs": [
+          8,
+          12,
+          16
+        ],
+        "ood_ys": [
+          509,
+          8189,
+          131069
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26
+        ],
+        "residuals": [
+          1,
+          0,
+          -3,
+          -12,
+          -35
+        ],
+        "ood_preds": [
+          65,
+          145,
+          257
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "collatz_1step",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          4,
+          1,
+          10,
+          2,
+          16,
+          3
+        ],
+        "ood_xs": [
+          11,
+          20,
+          27
+        ],
+        "ood_ys": [
+          34,
+          10,
+          82
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 4 + 1\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          -3,
+          0,
+          -9,
+          -1,
+          -15,
+          -2
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "parity_double_inc",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          6,
+          4,
+          8,
+          8,
+          10,
+          12
+        ],
+        "ood_xs": [
+          11,
+          20,
+          33
+        ],
+        "ood_ys": [
+          16,
+          40,
+          38
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "s = 2\nfor i in range(n):\n    s = s + 1\nreturn s",
+        "n_ops": 5,
+        "preds": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "residuals": [
+          -3,
+          0,
+          -3,
+          -2,
+          -3,
+          -4
+        ],
+        "ood_preds": [
+          13,
+          22,
+          35
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "mod_3_cycle",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          1,
+          2,
+          0,
+          1,
+          2,
+          0
+        ],
+        "ood_xs": [
+          10,
+          25,
+          100
+        ],
+        "ood_ys": [
+          1,
+          1,
+          1
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "y = n % 3\nreturn y",
+        "n_ops": 2,
+        "preds": [
+          1,
+          2,
+          0,
+          1,
+          2,
+          0
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "mod_4_times2",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          0,
+          2,
+          4
+        ],
+        "ood_xs": [
+          11,
+          23,
+          99
+        ],
+        "ood_ys": [
+          6,
+          6,
+          6
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 2\ny = y + 2\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "residuals": [
+          0,
+          -2,
+          -4,
+          2,
+          0,
+          -2
+        ],
+        "ood_preds": [
+          2,
+          2,
+          2
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "div_3_floor",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2
+        ],
+        "ood_xs": [
+          10,
+          25,
+          98
+        ],
+        "ood_ys": [
+          3,
+          8,
+          32
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * 2 + 1\ny = y + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "residuals": [
+          1,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "ood_preds": [
+          1,
+          1,
+          1
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "even_sq_odd_lin",
+        "family": "piecewise_mod",
+        "obs_ys": [
+          2,
+          4,
+          6,
+          16,
+          10,
+          36
+        ],
+        "ood_xs": [
+          9,
+          10,
+          15
+        ],
+        "ood_ys": [
+          18,
+          100,
+          30
+        ],
+        "discovered": false,
+        "obs_exact": false,
+        "ood_exact": false,
+        "code": "t = n * n\ny = t * 1 + 1\nreturn y",
+        "n_ops": 3,
+        "preds": [
+          2,
+          5,
+          10,
+          17,
+          26,
+          37
+        ],
+        "residuals": [
+          0,
+          1,
+          4,
+          1,
+          16,
+          1
+        ],
+        "ood_preds": [
+          82,
+          101,
+          226
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0
+      },
+      {
+        "name": "sum_odd_is_n2",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          225,
+          1600,
+          10000
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * n\ny = t * 1 + 4\ny = y - 4\nreturn y",
+        "n_ops": 4,
+        "preds": [
+          1,
+          4,
+          9,
+          16,
+          25
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          225,
+          1600,
+          10000
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 2
+      },
+      {
+        "name": "sum_even_is_nn1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "ood_xs": [
+          15,
+          40,
+          100
+        ],
+        "ood_ys": [
+          240,
+          1640,
+          10100
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * 1 - 3\ny = n * t\nt = n * 4\ny = y + t\nreturn y",
+        "n_ops": 5,
+        "preds": [
+          2,
+          6,
+          12,
+          20,
+          30
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          240,
+          1640,
+          10100
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      },
+      {
+        "name": "sum_1_to_n",
+        "family": "compression",
+        "obs_ys": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "ood_xs": [
+          20,
+          50,
+          200
+        ],
+        "ood_ys": [
+          210,
+          1275,
+          20100
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "s = 0\nfor i in range(n):\n    s = s + i\nt = n * 1\ns = s + t\nreturn s",
+        "n_ops": 8,
+        "preds": [
+          1,
+          3,
+          6,
+          10,
+          15
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          210,
+          1275,
+          20100
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 1
+      },
+      {
+        "name": "sum_3i_m1",
+        "family": "compression",
+        "obs_ys": [
+          2,
+          7,
+          15,
+          26,
+          40
+        ],
+        "ood_xs": [
+          15,
+          40,
+          80
+        ],
+        "ood_ys": [
+          345,
+          2420,
+          9640
+        ],
+        "discovered": true,
+        "obs_exact": true,
+        "ood_exact": true,
+        "code": "t = n * 3 + 3\ny = n * t\ny = y // 2\nt = n * 1\ny = y - t\nreturn y",
+        "n_ops": 6,
+        "preds": [
+          2,
+          7,
+          15,
+          26,
+          40
+        ],
+        "residuals": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ood_preds": [
+          345,
+          2420,
+          9640
+        ],
+        "total_evals": 20,
+        "n_exact_candidates": 0,
+        "via_evo_search": true
+      }
+    ]
+  },
+  "retention": {
+    "code_vm_ood_150": {
+      "code_vm_ood_150": 23.3,
+      "vm_ood_deep_for": 26.7,
+      "vm_ood_big_while": 10.0,
+      "vm_ood_nested_branch": 43.3,
+      "vm_ood_poolB_vars": 36.7,
+      "vm_ood_multi_step_if": 0.0
+    },
+    "tinystories_ppl_512": 6.0,
+    "spurious_execs_20": 0
+  },
+  "checkpoints": {
+    "fp16": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_scientist_fp16.pt",
+    "int8": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_scientist_int8.pt"
+  }
+}

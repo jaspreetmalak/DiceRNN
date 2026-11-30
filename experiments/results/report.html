@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .sub {
+    margin: 0 0 10px 0;
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .leg-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 540px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="card">
+    <h3>1. Architecture Blueprint: Bringing Transformer Primitives to O(1) RNNs</h3>
+    <p class="sub">Replacing O(T²) self-attention with O(1) Softmax-State / Online-Softmax recurrence inside a Pre-LN residual stream with positional encoding &amp; tied softmax output.</p>
+    
+<svg viewBox="0 0 680 185" width="100%" height="185" style="display:block">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="var(--muted-foreground)"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="var(--chart-1)"/>
+    </marker>
+  </defs>
+
+  <!-- Panel 1: Classic Vanilla RNN -->
+  <rect x="4" y="6" width="176" height="172" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1"/>
+  <text x="92" y="24" text-anchor="middle" fill="var(--muted-foreground)" font-size="11" font-weight="600">Classic Vanilla RNN</text>
+  <rect x="24" y="36" width="136" height="22" rx="5" fill="var(--card)" stroke="var(--border)"/>
+  <text x="92" y="51" text-anchor="middle" fill="var(--foreground)" font-size="10">Token Emb (No PE)</text>
+  <line x1="92" y1="58" x2="92" y2="72" stroke="var(--muted-foreground)" marker-end="url(#arr)"/>
+  <rect x="24" y="74" width="136" height="44" rx="5" fill="var(--card)" stroke="var(--chart-5)" stroke-width="1.3"/>
+  <text x="92" y="92" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="600">4x Stacked RNN/GRU</text>
+  <text x="92" y="108" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">No Residual / No LN / No FFN</text>
+  <line x1="92" y1="118" x2="92" y2="134" stroke="var(--muted-foreground)" marker-end="url(#arr)"/>
+  <rect x="24" y="136" width="136" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+  <text x="92" y="152" text-anchor="middle" fill="var(--foreground)" font-size="10">Linear + Softmax</text>
+
+  <!-- Panel 2: Transformer-Style Softmax-RNN -->
+  <rect x="194" y="6" width="292" height="172" rx="8" fill="var(--secondary)" stroke="var(--chart-1)" stroke-width="1.4"/>
+  <text x="340" y="24" text-anchor="middle" fill="var(--chart-1)" font-size="11" font-weight="700">Transformer-Style Softmax-RNN (O(1) State)</text>
+
+  <!-- Residual Highway Spine -->
+  <line x1="224" y1="58" x2="224" y2="148" stroke="var(--chart-1)" stroke-width="2.4"/>
+  <text x="214" y="105" text-anchor="middle" fill="var(--chart-1)" font-size="8.5" font-weight="600" transform="rotate(-90 214 105)">Residual Stream</text>
+
+  <rect x="242" y="34" width="228" height="22" rx="5" fill="var(--card)" stroke="var(--chart-2)"/>
+  <text x="356" y="49" text-anchor="middle" fill="var(--foreground)" font-size="10">Token Emb + Sinusoidal PE</text>
+  <path d="M242,45 L224,45 L224,58" fill="none" stroke="var(--chart-1)" stroke-width="1.6"/>
+
+  <!-- Block 1: Pre-LN + Softmax Recurrence -->
+  <rect x="252" y="64" width="218" height="34" rx="5" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.3"/>
+  <text x="361" y="78" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="600">Pre-LN → Softmax Recurrence</text>
+  <text x="361" y="91" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.8">softmax(q), softmax(k), S_t = γS_{t-1} + k⊗v</text>
+  <path d="M224,72 L250,72" fill="none" stroke="var(--chart-1)" marker-end="url(#arr-p)"/>
+  <path d="M252,88 L231,88" fill="none" stroke="var(--chart-1)"/>
+  <circle cx="224" cy="88" r="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.4"/>
+  <text x="224" y="91" text-anchor="middle" fill="var(--chart-1)" font-size="10" font-weight="700">+</text>
+
+  <!-- Block 2: Pre-LN + FFN -->
+  <rect x="252" y="106" width="218" height="26" rx="5" fill="var(--card)" stroke="var(--chart-3)"/>
+  <text x="361" y="123" text-anchor="middle" fill="var(--foreground)" font-size="10">Pre-LN → GELU FFN (Channel Mix)</text>
+  <path d="M224,113 L250,113" fill="none" stroke="var(--chart-1)" marker-end="url(#arr-p)"/>
+  <path d="M252,126 L231,126" fill="none" stroke="var(--chart-1)"/>
+  <circle cx="224" cy="126" r="6" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.4"/>
+  <text x="224" y="129" text-anchor="middle" fill="var(--chart-1)" font-size="10" font-weight="700">+</text>
+
+  <!-- Output Head -->
+  <rect x="242" y="142" width="228" height="24" rx="5" fill="var(--card)" stroke="var(--chart-2)"/>
+  <text x="356" y="158" text-anchor="middle" fill="var(--foreground)" font-size="10">Final LN → Tied LM Head → Softmax</text>
+  <path d="M224,148 L224,154 L240,154" fill="none" stroke="var(--chart-1)" marker-end="url(#arr-p)"/>
+
+  <!-- Panel 3: Causal Transformer -->
+  <rect x="500" y="6" width="176" height="172" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1"/>
+  <text x="588" y="24" text-anchor="middle" fill="var(--chart-6)" font-size="11" font-weight="600">Causal Transformer</text>
+  <rect x="516" y="36" width="144" height="22" rx="5" fill="var(--card)" stroke="var(--border)"/>
+  <text x="588" y="51" text-anchor="middle" fill="var(--foreground)" font-size="10">Token Emb + PE</text>
+  <line x1="588" y1="58" x2="588" y2="70" stroke="var(--muted-foreground)" marker-end="url(#arr)"/>
+  <rect x="516" y="72" width="144" height="52" rx="5" fill="var(--card)" stroke="var(--chart-6)" stroke-width="1.3"/>
+  <text x="588" y="89" text-anchor="middle" fill="var(--foreground)" font-size="10" font-weight="600">Pre-LN + QK^T Softmax</text>
+  <text x="588" y="103" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.8">+ FFN + Residual Stream</text>
+  <text x="588" y="116" text-anchor="middle" fill="var(--warning)" font-size="8.8">O(T) KV Cache / step</text>
+  <line x1="588" y1="124" x2="588" y2="138" stroke="var(--muted-foreground)" marker-end="url(#arr)"/>
+  <rect x="516" y="140" width="144" height="24" rx="5" fill="var(--card)" stroke="var(--border)"/>
+  <text x="588" y="156" text-anchor="middle" fill="var(--foreground)" font-size="10">Final LN + Softmax</text>
+</svg>
+
+  </div>
+
+  <div class="card">
+    <h3>2. Validation Loss Curves — Parameter-Matched Core Models (~315K Params, Tiny Shakespeare)</h3>
+    <p class="sub">Lower is better (nats/char). All models trained identically for 900 steps (B=24, T=128).</p>
+    <svg viewBox="0 0 680 270" width="100%" height="270" style="display:block"><line x1="48" y1="234.0" x2="664" y2="234.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="238.0" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">1.50</text><line x1="48" y1="190.4" x2="664" y2="190.4" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="194.4" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">1.84</text><line x1="48" y1="146.8" x2="664" y2="146.8" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="150.8" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">2.18</text><line x1="48" y1="103.2" x2="664" y2="103.2" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="107.2" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">2.52</text><line x1="48" y1="59.6" x2="664" y2="59.6" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="63.6" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">2.86</text><line x1="48" y1="16.0" x2="664" y2="16.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="40" y="20.0" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">3.20</text><text x="48.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">0</text><text x="202.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">225</text><text x="356.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">450</text><text x="510.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">675</text><text x="664.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" font-family="var(--font-mono)">900</text><text x="356.0" y="268" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Training Step (B=24, T=128)</text><text x="12" y="125.0" text-anchor="middle" fill="var(--muted-foreground)" font-size="10" transform="rotate(-90 12 125.0)">Val Loss (nats/char)</text><path d="M109.6,146.1 L171.2,173.7 L232.8,182.8 L294.4,188.7 L356.0,195.1 L417.6,198.1 L479.2,200.4 L540.8,202.5 L602.4,204.2 L664.0,205.1" fill="none" stroke="var(--chart-5)" stroke-width="2.4" stroke-dasharray="4,4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="205.1" r="3.5" fill="var(--chart-5)"/><path d="M109.6,33.1 L171.2,107.3 L232.8,141.3 L294.4,155.9 L356.0,167.6 L417.6,174.7 L479.2,179.0 L540.8,182.1 L602.4,184.4 L664.0,185.3" fill="none" stroke="var(--chart-4)" stroke-width="2.4" stroke-dasharray="6,3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="185.3" r="3.5" fill="var(--chart-4)"/><path d="M109.6,144.9 L171.2,178.2 L232.8,186.7 L294.4,195.2 L356.0,201.9 L417.6,205.5 L479.2,207.4 L540.8,210.5 L602.4,212.9 L664.0,212.9" fill="none" stroke="var(--chart-3)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="212.9" r="3.5" fill="var(--chart-3)"/><path d="M109.6,126.6 L171.2,157.9 L232.8,174.0 L294.4,182.5 L356.0,187.6 L417.6,192.0 L479.2,195.8 L540.8,200.2 L602.4,202.7 L664.0,203.5" fill="none" stroke="var(--chart-2)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="203.5" r="3.5" fill="var(--chart-2)"/><path d="M109.6,148.3 L171.2,172.5 L232.8,181.2 L294.4,187.9 L356.0,194.8 L417.6,198.5 L479.2,200.7 L540.8,205.4 L602.4,208.4 L664.0,208.4" fill="none" stroke="var(--chart-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="208.4" r="3.5" fill="var(--chart-1)"/><path d="M109.6,102.7 L171.2,111.8 L232.8,113.1 L294.4,123.9 L356.0,135.4 L417.6,142.6 L479.2,148.6 L540.8,153.1 L602.4,156.9 L664.0,157.7" fill="none" stroke="var(--muted-foreground)" stroke-width="2.4" stroke-dasharray="2,3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="157.7" r="3.5" fill="var(--muted-foreground)"/><path d="M109.6,131.5 L171.2,153.7 L232.8,165.7 L294.4,174.8 L356.0,181.7 L417.6,186.0 L479.2,189.5 L540.8,192.6 L602.4,196.2 L664.0,197.0" fill="none" stroke="var(--chart-6)" stroke-width="2.4" stroke-dasharray="2,2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="664.0" cy="197.0" r="3.5" fill="var(--chart-6)"/></svg><div class="legend"><span class="leg-item"><span class="leg-dot" style="background:var(--chart-5)"></span>Vanilla RNN <b>(1.714)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-4)"></span>Vanilla GRU <b>(1.868)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-3)"></span>Res-GRU (PE+LN+FFN) <b>(1.647)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-2)"></span>Online-Softmax WKV RNN <b>(1.723)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-1)"></span>Softmax-State RNN <b>(1.679)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--muted-foreground)"></span>Transformer (Sin PE) <b>(2.090)</b></span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-6)"></span>Transformer (RoPE) <b>(1.770)</b></span></div>
+  </div>
+
+  <div class="card">
+    <h3>3. Component Ablation Study (Softmax-State RNN, T=128)</h3>
+    <p class="sub">Isolating each component: Residual Stream, LayerNorm, Internal Softmax Normalization, and Positional Encoding.</p>
+    <svg viewBox="0 0 680 260" width="100%" height="260" style="display:block"><line x1="237.7" y1="12" x2="237.7" y2="238" stroke="var(--chart-1)" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.8"/><text x="202" y="32.1" text-anchor="end" fill="var(--foreground)" font-size="11">Full Softmax-State (Scaled Sin PE)</text><rect x="212" y="19.4" width="25.7" height="17.4" rx="4" fill="var(--chart-1)" opacity="0.88"/><text x="243.7" y="32.1" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">1.679 (baseline)</text><text x="202" y="64.4" text-anchor="end" fill="var(--foreground)" font-size="11">w/ Learned PE</text><rect x="212" y="51.7" width="24.7" height="17.4" rx="4" fill="var(--chart-2)" opacity="0.88"/><text x="242.7" y="64.4" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">1.674 (-0.005)</text><text x="202" y="96.7" text-anchor="end" fill="var(--foreground)" font-size="11">No Positional Encoding</text><rect x="212" y="84.0" width="22.7" height="17.4" rx="4" fill="var(--chart-3)" opacity="0.88"/><text x="240.7" y="96.7" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">1.663 (-0.016)</text><text x="202" y="129.0" text-anchor="end" fill="var(--foreground)" font-size="11">No Internal Softmax (ELU+1)</text><rect x="212" y="116.3" width="24.5" height="17.4" rx="4" fill="var(--chart-4)" opacity="0.88"/><text x="242.5" y="129.0" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">1.673 (-0.006)</text><text x="202" y="161.3" text-anchor="end" fill="var(--foreground)" font-size="11">No LayerNorm</text><rect x="212" y="148.6" width="71.7" height="17.4" rx="4" fill="var(--chart-5)" opacity="0.88"/><text x="289.7" y="161.3" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">1.923 (+0.244)</text><text x="202" y="193.6" text-anchor="end" fill="var(--foreground)" font-size="11">Unscaled ±1.0 Sin PE (35x trap)</text><rect x="212" y="180.9" width="119.0" height="17.4" rx="4" fill="var(--warning)" opacity="0.88"/><text x="337.0" y="193.6" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">2.173 (+0.494)</text><text x="202" y="225.9" text-anchor="end" fill="var(--foreground)" font-size="11">No Residual Stream</text><rect x="212" y="213.1" width="337.3" height="17.4" rx="4" fill="var(--destructive)" opacity="0.88"/><text x="555.3" y="225.9" fill="var(--foreground)" font-size="10.5" font-family="var(--font-mono)">3.329 (+1.649)</text><text x="392.0" y="256" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Validation Loss at T=128 (lower is better)</text></svg>
+  </div>
+
+  <div class="card">
+    <h3>4. Length Extrapolation Beyond Training Context (T = 128 → 256 → 512)</h3>
+    <p class="sub">Validation loss evaluated at 1x, 2x, and 4x the training sequence length without retraining.</p>
+    <svg viewBox="0 0 680 230" width="100%" height="230" style="display:block"><line x1="44" y1="174.0" x2="666" y2="174.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="38" y="177.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">1.50</text><line x1="44" y1="135.0" x2="666" y2="135.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="38" y="138.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">1.82</text><line x1="44" y1="96.0" x2="666" y2="96.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="38" y="99.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">2.15</text><line x1="44" y1="57.0" x2="666" y2="57.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="38" y="60.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">2.47</text><line x1="44" y1="18.0" x2="666" y2="18.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="38" y="21.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">2.80</text><rect x="59.1" y="156.4" width="19.5" height="17.6" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="80.7" y="158.2" width="19.5" height="15.8" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="102.2" y="158.7" width="19.5" height="15.3" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="88.4" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Res-GRU</text><text x="88.4" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(Sin PE)</text><rect x="148.0" y="147.2" width="19.5" height="26.8" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="169.5" y="149.6" width="19.5" height="24.4" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="191.1" y="149.9" width="19.5" height="24.1" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="177.3" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">WKV Softmax</text><text x="177.3" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(Sin PE)</text><rect x="236.8" y="152.5" width="19.5" height="21.5" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="258.4" y="155.0" width="19.5" height="19.0" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="279.9" y="155.3" width="19.5" height="18.7" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="266.1" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Softmax-State</text><text x="266.1" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(Sin PE)</text><rect x="325.7" y="154.4" width="19.5" height="19.6" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="347.2" y="157.0" width="19.5" height="17.0" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="368.8" y="157.8" width="19.5" height="16.2" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="355.0" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Softmax-State</text><text x="355.0" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(No PE)</text><rect x="414.5" y="153.1" width="19.5" height="20.9" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="436.1" y="155.2" width="19.5" height="18.8" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="457.6" y="155.3" width="19.5" height="18.7" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="443.9" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Softmax-State</text><text x="443.9" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(Learned)</text><rect x="503.4" y="103.2" width="19.5" height="70.8" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="524.9" y="66.3" width="19.5" height="107.7" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="546.5" y="39.3" width="19.5" height="134.7" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="532.7" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Transformer</text><text x="532.7" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(Sin PE)</text><rect x="592.2" y="141.6" width="19.5" height="32.4" rx="2.5" fill="var(--chart-1)" opacity="0.9"/><rect x="613.8" y="115.8" width="19.5" height="58.2" rx="2.5" fill="var(--chart-2)" opacity="0.9"/><rect x="635.3" y="36.9" width="19.5" height="137.1" rx="2.5" fill="var(--chart-5)" opacity="0.9"/><text x="621.6" y="189" text-anchor="middle" fill="var(--foreground)" font-size="9.5">Transformer</text><text x="621.6" y="202" text-anchor="middle" fill="var(--muted-foreground)" font-size="9">(RoPE)</text></svg><div class="legend"><span class="leg-item"><span class="leg-dot" style="background:var(--chart-1)"></span>T = 128 (train)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-2)"></span>T = 256 (2x extrap)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-5)"></span>T = 512 (4x extrap)</span></div>
+  </div>
+
+  <div class="card">
+    <h3>5. Autoregressive Decoding Scaling: O(1) Recurrent State vs O(T) KV Cache</h3>
+    <p class="sub">Measured per-step CPU latency (batch=8) and persistent state memory per sequence from T=64 to T=4096 tokens.</p>
+    <div class="two-col">
+      <div><svg viewBox="0 0 330 210" width="100%" height="210" style="display:block"><line x1="48" y1="176.0" x2="316" y2="176.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="179.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">0.0</text><line x1="48" y1="135.5" x2="316" y2="135.5" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="139.0" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">3.0</text><line x1="48" y1="95.0" x2="316" y2="95.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="98.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">6.0</text><line x1="48" y1="54.5" x2="316" y2="54.5" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="58.0" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">9.0</text><line x1="48" y1="14.0" x2="316" y2="14.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="17.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">12.0</text><text x="48.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">64</text><text x="92.7" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">128</text><text x="137.3" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">256</text><text x="182.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">512</text><text x="226.7" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">1024</text><text x="271.3" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">2048</text><text x="316.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">4096</text><text x="182.0" y="208" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5">Context Length (tokens)</text><text x="11" y="95.0" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5" transform="rotate(-90 11 95.0)">Latency (ms/step, B=8)</text><path d="M48.0,164.1 L92.7,164.7 L137.3,165.6 L182.0,164.3 L226.7,165.1 L271.3,165.0 L316.0,163.5" fill="none" stroke="var(--chart-3)" stroke-width="2.2"/><circle cx="48.0" cy="164.1" r="2.8" fill="var(--chart-3)"/><circle cx="92.7" cy="164.7" r="2.8" fill="var(--chart-3)"/><circle cx="137.3" cy="165.6" r="2.8" fill="var(--chart-3)"/><circle cx="182.0" cy="164.3" r="2.8" fill="var(--chart-3)"/><circle cx="226.7" cy="165.1" r="2.8" fill="var(--chart-3)"/><circle cx="271.3" cy="165.0" r="2.8" fill="var(--chart-3)"/><circle cx="316.0" cy="163.5" r="2.8" fill="var(--chart-3)"/><path d="M48.0,155.0 L92.7,157.7 L137.3,154.7 L182.0,155.3 L226.7,154.2 L271.3,156.7 L316.0,153.7" fill="none" stroke="var(--chart-2)" stroke-width="2.2"/><circle cx="48.0" cy="155.0" r="2.8" fill="var(--chart-2)"/><circle cx="92.7" cy="157.7" r="2.8" fill="var(--chart-2)"/><circle cx="137.3" cy="154.7" r="2.8" fill="var(--chart-2)"/><circle cx="182.0" cy="155.3" r="2.8" fill="var(--chart-2)"/><circle cx="226.7" cy="154.2" r="2.8" fill="var(--chart-2)"/><circle cx="271.3" cy="156.7" r="2.8" fill="var(--chart-2)"/><circle cx="316.0" cy="153.7" r="2.8" fill="var(--chart-2)"/><path d="M48.0,151.2 L92.7,153.1 L137.3,153.0 L182.0,154.6 L226.7,151.7 L271.3,155.5 L316.0,156.1" fill="none" stroke="var(--chart-1)" stroke-width="2.2"/><circle cx="48.0" cy="151.2" r="2.8" fill="var(--chart-1)"/><circle cx="92.7" cy="153.1" r="2.8" fill="var(--chart-1)"/><circle cx="137.3" cy="153.0" r="2.8" fill="var(--chart-1)"/><circle cx="182.0" cy="154.6" r="2.8" fill="var(--chart-1)"/><circle cx="226.7" cy="151.7" r="2.8" fill="var(--chart-1)"/><circle cx="271.3" cy="155.5" r="2.8" fill="var(--chart-1)"/><circle cx="316.0" cy="156.1" r="2.8" fill="var(--chart-1)"/><path d="M48.0,162.1 L92.7,160.7 L137.3,157.4 L182.0,156.3 L226.7,150.4 L271.3,128.6 L316.0,39.2" fill="none" stroke="var(--chart-6)" stroke-width="2.2" stroke-dasharray="3,3"/><circle cx="48.0" cy="162.1" r="2.8" fill="var(--chart-6)"/><circle cx="92.7" cy="160.7" r="2.8" fill="var(--chart-6)"/><circle cx="137.3" cy="157.4" r="2.8" fill="var(--chart-6)"/><circle cx="182.0" cy="156.3" r="2.8" fill="var(--chart-6)"/><circle cx="226.7" cy="150.4" r="2.8" fill="var(--chart-6)"/><circle cx="271.3" cy="128.6" r="2.8" fill="var(--chart-6)"/><circle cx="316.0" cy="39.2" r="2.8" fill="var(--chart-6)"/></svg></div>
+      <div><svg viewBox="0 0 330 210" width="100%" height="210" style="display:block"><line x1="48" y1="176.0" x2="316" y2="176.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="179.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">0</text><line x1="48" y1="135.5" x2="316" y2="135.5" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="139.0" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">3.5k</text><line x1="48" y1="95.0" x2="316" y2="95.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="98.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">7.0k</text><line x1="48" y1="54.5" x2="316" y2="54.5" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="58.0" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">10.5k</text><line x1="48" y1="14.0" x2="316" y2="14.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="42" y="17.5" text-anchor="end" fill="var(--muted-foreground)" font-size="9.5" font-family="var(--font-mono)">14.0k</text><text x="48.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">64</text><text x="92.7" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">128</text><text x="137.3" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">256</text><text x="182.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">512</text><text x="226.7" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">1024</text><text x="271.3" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">2048</text><text x="316.0" y="196" text-anchor="middle" fill="var(--muted-foreground)" font-size="9" font-family="var(--font-mono)">4096</text><text x="182.0" y="208" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5">Context Length (tokens)</text><text x="11" y="95.0" text-anchor="middle" fill="var(--muted-foreground)" font-size="9.5" transform="rotate(-90 11 95.0)">State / KV Cache (KB/seq)</text><path d="M48.0,176.0 L92.7,176.0 L137.3,176.0 L182.0,176.0 L226.7,176.0 L271.3,176.0 L316.0,176.0" fill="none" stroke="var(--chart-3)" stroke-width="2.2"/><circle cx="48.0" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="92.7" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="137.3" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="182.0" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="226.7" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="271.3" cy="176.0" r="2.8" fill="var(--chart-3)"/><circle cx="316.0" cy="176.0" r="2.8" fill="var(--chart-3)"/><path d="M48.0,176.0 L92.7,176.0 L137.3,176.0 L182.0,176.0 L226.7,176.0 L271.3,176.0 L316.0,176.0" fill="none" stroke="var(--chart-2)" stroke-width="2.2"/><circle cx="48.0" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="92.7" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="137.3" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="182.0" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="226.7" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="271.3" cy="176.0" r="2.8" fill="var(--chart-2)"/><circle cx="316.0" cy="176.0" r="2.8" fill="var(--chart-2)"/><path d="M48.0,175.5 L92.7,175.5 L137.3,175.5 L182.0,175.5 L226.7,175.5 L271.3,175.5 L316.0,175.5" fill="none" stroke="var(--chart-1)" stroke-width="2.2"/><circle cx="48.0" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="92.7" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="137.3" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="182.0" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="226.7" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="271.3" cy="175.5" r="2.8" fill="var(--chart-1)"/><circle cx="316.0" cy="175.5" r="2.8" fill="var(--chart-1)"/><path d="M48.0,173.2 L92.7,171.0 L137.3,166.6 L182.0,157.7 L226.7,139.9 L271.3,104.3 L316.0,33.3" fill="none" stroke="var(--chart-6)" stroke-width="2.2" stroke-dasharray="3,3"/><circle cx="48.0" cy="173.2" r="2.8" fill="var(--chart-6)"/><circle cx="92.7" cy="171.0" r="2.8" fill="var(--chart-6)"/><circle cx="137.3" cy="166.6" r="2.8" fill="var(--chart-6)"/><circle cx="182.0" cy="157.7" r="2.8" fill="var(--chart-6)"/><circle cx="226.7" cy="139.9" r="2.8" fill="var(--chart-6)"/><circle cx="271.3" cy="104.3" r="2.8" fill="var(--chart-6)"/><circle cx="316.0" cy="33.3" r="2.8" fill="var(--chart-6)"/></svg></div>
+    </div>
+    <div class="legend"><span class="leg-item"><span class="leg-dot" style="background:var(--chart-3)"></span>Res-GRU (1.5 KB)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-2)"></span>Online-Softmax WKV (3.5 KB)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-1)"></span>Softmax-State RNN (39 KB)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-6)"></span>Causal Transformer (KV Cache → 12.3 MB)</span></div>
+  </div>
+</div>
+</body>
+</html>

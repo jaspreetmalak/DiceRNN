@@ -1,0 +1,153 @@
+{
+  "source": "/content/RNN/results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_r2_fp16.pt",
+  "fp16_out": "/content/RNN/results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_fp16.pt",
+  "int8_out": "/content/RNN/results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_int8.pt",
+  "spurious_execs_20": 4,
+  "chat_invariance_preserved": true,
+  "chat_samples": {
+    "hi": "Hello! How can I help you today?",
+    "photosythsis": "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy into chemical energy. It's a vital process that helps plants, algae, and some bacteria convert sunlight into energy.  The process of photosynthesis can be",
+    "black_hole": "A black hole is a region in space where the gravitational pull is so strong that nothing, not even light, can escape from it. It is formed when a massive star collapses in on itself, causing its core to collapse under its own gravity"
+  },
+  "ood_summary": {
+    "orig_80_acc": 96.2,
+    "conv_45_acc": 82.2,
+    "vm_60_acc": 5.0
+  },
+  "ran_steps": 750,
+  "wall_minutes": 14.11,
+  "pre_probe": {
+    "all_ok": false,
+    "passed": "3/5",
+    "probes": {
+      "calc_std_784219x306": {
+        "out": "239971014.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "vm_std_sum50": {
+        "out": "0",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": false
+      },
+      "chat_24plus24": {
+        "out": "48",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "chat_784219x306": {
+        "out": "239971014",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "chat_vm_sum50": {
+        "out": "0.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": false
+      },
+      "chat_hi_nop": {
+        "out": "Hello! How can I help you today?",
+        "fired": [],
+        "ok": true
+      }
+    }
+  },
+  "post_probe": {
+    "all_ok": false,
+    "passed": "3/5",
+    "probes": {
+      "calc_std_784219x306": {
+        "out": "239971014.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "vm_std_sum50": {
+        "out": "0",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": false
+      },
+      "chat_24plus24": {
+        "out": "That's 48.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "chat_784219x306": {
+        "out": "That would be 239971014.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": true
+      },
+      "chat_vm_sum50": {
+        "out": "0.",
+        "fired": [
+          "LayerK"
+        ],
+        "ok": false
+      },
+      "chat_hi_nop": {
+        "out": "Hello! How can I help you today?",
+        "fired": [],
+        "ok": true
+      }
+    }
+  },
+  "history": [
+    {
+      "step": 150,
+      "ca_loss": 0.246,
+      "vm_loss": 0.0,
+      "rt_loss": 0.1519,
+      "rt_ema": 0.1351,
+      "min": 2.54
+    },
+    {
+      "step": 300,
+      "ca_loss": 0.1966,
+      "vm_loss": 0.0,
+      "rt_loss": 0.1009,
+      "rt_ema": 0.1057,
+      "min": 5.31
+    },
+    {
+      "step": 450,
+      "ca_loss": 0.1834,
+      "vm_loss": 0.0,
+      "rt_loss": 0.0788,
+      "rt_ema": 0.0666,
+      "min": 8.08
+    },
+    {
+      "step": 600,
+      "ca_loss": 0.1775,
+      "vm_loss": 0.0,
+      "rt_loss": 0.0499,
+      "rt_ema": 0.0458,
+      "min": 10.86
+    },
+    {
+      "step": 750,
+      "ca_loss": 0.1755,
+      "vm_loss": 0.0,
+      "rt_loss": 0.031,
+      "rt_ema": 0.0301,
+      "min": 13.62
+    }
+  ]
+}

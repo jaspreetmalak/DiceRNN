@@ -1,0 +1,1094 @@
+{
+  "wiki_meta": {
+    "train_chars": 10423838.0,
+    "train_tokens": 3498950.0,
+    "train_articles": 629.0,
+    "train_chars_per_tok": 2.9791,
+    "valid_chars": 1083012.0,
+    "valid_tokens": 359160.0,
+    "valid_articles": 59.0,
+    "valid_chars_per_tok": 3.0154,
+    "test_chars": 1212251.0,
+    "test_tokens": 405624.0,
+    "test_articles": 62.0,
+    "test_chars_per_tok": 2.9886
+  },
+  "algo": {
+    "mqar": {
+      "transformer_gqa_rope": {
+        "task": "mqar",
+        "kind": "transformer_gqa_rope",
+        "seconds": 118.85,
+        "metrics": {
+          "T64": {
+            "overall": 19.17,
+            "edited": 24.74,
+            "stale_err": 13.18
+          },
+          "T128": {
+            "overall": 17.3,
+            "edited": 20.8,
+            "stale_err": 11.39
+          },
+          "T192": {
+            "overall": 15.98,
+            "edited": 17.51,
+            "stale_err": 12.3
+          }
+        }
+      },
+      "deltanet_v2_scalar": {
+        "task": "mqar",
+        "kind": "deltanet_v2_scalar",
+        "seconds": 263.53,
+        "metrics": {
+          "T64": {
+            "overall": 12.58,
+            "edited": 14.78,
+            "stale_err": 9.31
+          },
+          "T128": {
+            "overall": 12.74,
+            "edited": 16.44,
+            "stale_err": 7.49
+          },
+          "T192": {
+            "overall": 12.35,
+            "edited": 16.15,
+            "stale_err": 7.85
+          }
+        }
+      },
+      "kda_deltanet": {
+        "task": "mqar",
+        "kind": "kda_deltanet",
+        "seconds": 267.14,
+        "metrics": {
+          "T64": {
+            "overall": 50.99,
+            "edited": 62.04,
+            "stale_err": 11.91
+          },
+          "T128": {
+            "overall": 50.42,
+            "edited": 61.95,
+            "stale_err": 11.65
+          },
+          "T192": {
+            "overall": 50.02,
+            "edited": 61.82,
+            "stale_err": 12.01
+          }
+        }
+      },
+      "frontier_hybrid_3_1": {
+        "task": "mqar",
+        "kind": "frontier_hybrid_3_1",
+        "seconds": 230.77,
+        "metrics": {
+          "T64": {
+            "overall": 45.02,
+            "edited": 55.14,
+            "stale_err": 11.43
+          },
+          "T128": {
+            "overall": 42.63,
+            "edited": 51.73,
+            "stale_err": 9.83
+          },
+          "T192": {
+            "overall": 41.81,
+            "edited": 50.88,
+            "stale_err": 10.03
+          }
+        }
+      }
+    },
+    "d5": {
+      "transformer_gqa_rope": {
+        "task": "d5",
+        "kind": "transformer_gqa_rope",
+        "seconds": 38.68,
+        "metrics": {
+          "T32": 20.45,
+          "T64": 19.95,
+          "T128": 20.05,
+          "T256": 19.69
+        }
+      },
+      "deltanet_v2_scalar": {
+        "task": "d5",
+        "kind": "deltanet_v2_scalar",
+        "seconds": 98.17,
+        "metrics": {
+          "T32": 20.2,
+          "T64": 19.66,
+          "T128": 20.04,
+          "T256": 19.86
+        }
+      },
+      "kda_deltanet": {
+        "task": "d5",
+        "kind": "kda_deltanet",
+        "seconds": 100.66,
+        "metrics": {
+          "T32": 20.18,
+          "T64": 19.88,
+          "T128": 20.03,
+          "T256": 20.08
+        }
+      },
+      "frontier_hybrid_3_1": {
+        "task": "d5",
+        "kind": "frontier_hybrid_3_1",
+        "seconds": 88.06,
+        "metrics": {
+          "T32": 21.11,
+          "T64": 19.78,
+          "T128": 19.72,
+          "T256": 19.91
+        }
+      }
+    },
+    "passkey": {
+      "transformer_gqa_rope": {
+        "task": "passkey",
+        "kind": "transformer_gqa_rope",
+        "seconds": 144.0,
+        "metrics": {
+          "T96": {
+            "digit_acc": 54.23,
+            "exact_match": 2.99
+          },
+          "T192": {
+            "digit_acc": 29.46,
+            "exact_match": 0.13
+          }
+        }
+      },
+      "deltanet_v2_scalar": {
+        "task": "passkey",
+        "kind": "deltanet_v2_scalar",
+        "seconds": 254.88,
+        "metrics": {
+          "T96": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          },
+          "T192": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          }
+        }
+      },
+      "kda_deltanet": {
+        "task": "passkey",
+        "kind": "kda_deltanet",
+        "seconds": 319.78,
+        "metrics": {
+          "T96": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          },
+          "T192": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          }
+        }
+      },
+      "frontier_hybrid_3_1": {
+        "task": "passkey",
+        "kind": "frontier_hybrid_3_1",
+        "seconds": 213.23,
+        "metrics": {
+          "T96": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          },
+          "T192": {
+            "digit_acc": 100.0,
+            "exact_match": 100.0
+          }
+        }
+      }
+    },
+    "parity": {
+      "transformer_gqa_rope": {
+        "task": "parity",
+        "kind": "transformer_gqa_rope",
+        "seconds": 28.42,
+        "metrics": {
+          "T16": 95.93,
+          "T32": 50.03,
+          "T64": 50.75,
+          "T128": 48.75
+        }
+      },
+      "kda_positive_only": {
+        "task": "parity",
+        "kind": "kda_positive_only",
+        "seconds": 64.11,
+        "metrics": {
+          "T16": 100.0,
+          "T32": 72.33,
+          "T64": 50.21,
+          "T128": 49.78
+        }
+      },
+      "deltanet_v2_scalar": {
+        "task": "parity",
+        "kind": "deltanet_v2_scalar",
+        "seconds": 63.45,
+        "metrics": {
+          "T16": 100.0,
+          "T32": 99.95,
+          "T64": 98.86,
+          "T128": 90.13
+        }
+      },
+      "kda_deltanet": {
+        "task": "parity",
+        "kind": "kda_deltanet",
+        "seconds": 64.15,
+        "metrics": {
+          "T16": 100.0,
+          "T32": 99.85,
+          "T64": 98.35,
+          "T128": 86.48
+        }
+      },
+      "frontier_hybrid_3_1": {
+        "task": "parity",
+        "kind": "frontier_hybrid_3_1",
+        "seconds": 51.69,
+        "metrics": {
+          "T16": 100.0,
+          "T32": 100.0,
+          "T64": 99.99,
+          "T128": 97.07
+        }
+      }
+    }
+  },
+  "wiki": {
+    "transformer_gqa_rope": {
+      "name": "transformer_gqa_rope",
+      "params": {
+        "total": 1588896,
+        "active_infer": 1588896,
+        "mtp": 0
+      },
+      "train_seconds": 552.68,
+      "val_loss": 3.6285,
+      "val_bpc": 1.736,
+      "val_ppl": 37.66,
+      "test_loss": 3.537,
+      "test_bpc": 1.7074,
+      "test_ppl": 34.36,
+      "extrap_loss": {
+        "128": 3.6285,
+        "256": 3.648,
+        "512": 3.714
+      },
+      "extrap_bpc": {
+        "128": 1.736,
+        "256": 1.7454,
+        "512": 1.7769
+      },
+      "moe_entropy": null,
+      "mtp_speculative": null,
+      "rep_greedy_raw": 84.67,
+      "rep_greedy_pen": 2.8,
+      "rep_frontier_sample": 0.0,
+      "sample": "= Architecture =\nThe building was constructed in 1912 and became the first American stage of the <unk> Federer to the NY 37-mile ( 400 m ) torpedoes in 1830. The department of the New Yorkship, which was hitting the Cup offers and average faith during the <unk>. The first half-time season isolated by the Los Angeles ' Second Merbeer's son of the Sounds. He also introduced in the fourth-date recording, and was dating to a Bowl Civil War of the AIFA Townse",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 7.6465,
+          "val_loss": 7.6348,
+          "val_bpc": 3.6528,
+          "val_ppl": 2068.9,
+          "moe_entropy": null
+        },
+        {
+          "step": 140,
+          "train_loss": 6.0064,
+          "val_loss": 4.9592,
+          "val_bpc": 2.3727,
+          "val_ppl": 142.48,
+          "moe_entropy": null
+        },
+        {
+          "step": 280,
+          "train_loss": 4.8721,
+          "val_loss": 4.4193,
+          "val_bpc": 2.1144,
+          "val_ppl": 83.04,
+          "moe_entropy": null
+        },
+        {
+          "step": 420,
+          "train_loss": 4.5215,
+          "val_loss": 4.1896,
+          "val_bpc": 2.0045,
+          "val_ppl": 66.0,
+          "moe_entropy": null
+        },
+        {
+          "step": 560,
+          "train_loss": 4.3282,
+          "val_loss": 4.0577,
+          "val_bpc": 1.9414,
+          "val_ppl": 57.84,
+          "moe_entropy": null
+        },
+        {
+          "step": 700,
+          "train_loss": 4.1807,
+          "val_loss": 3.9242,
+          "val_bpc": 1.8775,
+          "val_ppl": 50.61,
+          "moe_entropy": null
+        },
+        {
+          "step": 840,
+          "train_loss": 4.0561,
+          "val_loss": 3.8325,
+          "val_bpc": 1.8336,
+          "val_ppl": 46.18,
+          "moe_entropy": null
+        },
+        {
+          "step": 980,
+          "train_loss": 3.9586,
+          "val_loss": 3.7474,
+          "val_bpc": 1.7929,
+          "val_ppl": 42.41,
+          "moe_entropy": null
+        },
+        {
+          "step": 1120,
+          "train_loss": 3.8712,
+          "val_loss": 3.6774,
+          "val_bpc": 1.7594,
+          "val_ppl": 39.54,
+          "moe_entropy": null
+        },
+        {
+          "step": 1260,
+          "train_loss": 3.8063,
+          "val_loss": 3.6279,
+          "val_bpc": 1.7357,
+          "val_ppl": 37.63,
+          "moe_entropy": null
+        },
+        {
+          "step": 1400,
+          "train_loss": 3.7677,
+          "val_loss": 3.6018,
+          "val_bpc": 1.7233,
+          "val_ppl": 36.67,
+          "moe_entropy": null
+        }
+      ],
+      "checkpoint": "results_v3\\checkpoints\\transformer_gqa_rope.pt"
+    },
+    "deltanet_v2_scalar": {
+      "name": "deltanet_v2_scalar",
+      "params": {
+        "total": 1594568,
+        "active_infer": 1594568,
+        "mtp": 0
+      },
+      "train_seconds": 763.45,
+      "val_loss": 3.6295,
+      "val_bpc": 1.7365,
+      "val_ppl": 37.69,
+      "test_loss": 3.5221,
+      "test_bpc": 1.7002,
+      "test_ppl": 33.86,
+      "extrap_loss": {
+        "128": 3.6295,
+        "256": 3.6077,
+        "512": 3.5968
+      },
+      "extrap_bpc": {
+        "128": 1.7365,
+        "256": 1.7261,
+        "512": 1.7209
+      },
+      "moe_entropy": null,
+      "mtp_speculative": null,
+      "rep_greedy_raw": 96.96,
+      "rep_greedy_pen": 7.79,
+      "rep_frontier_sample": 0.0,
+      "sample": "= Architecture =\nThe building was constructed in 1912 and became a lack of the Dr. Their chews, the widers are also founded by the Taylor's <unk>, but was shot for the heroes of his own budget, where the <unk> memory, a moralist venue has been used in the <unk>.\n= = Cultural problem = =\nThe book was released at the episode to be an attack from the United States. The episode received two years before the end of the season.\nDuring the 2007 \u2013 0 \u2013 16 June 1943, AOCE also has been found in the 18th century",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 7.6462,
+          "val_loss": 7.6424,
+          "val_bpc": 3.6565,
+          "val_ppl": 2084.77,
+          "moe_entropy": null
+        },
+        {
+          "step": 140,
+          "train_loss": 6.1883,
+          "val_loss": 5.1556,
+          "val_bpc": 2.4667,
+          "val_ppl": 173.4,
+          "moe_entropy": null
+        },
+        {
+          "step": 280,
+          "train_loss": 5.0197,
+          "val_loss": 4.4944,
+          "val_bpc": 2.1503,
+          "val_ppl": 89.51,
+          "moe_entropy": null
+        },
+        {
+          "step": 420,
+          "train_loss": 4.548,
+          "val_loss": 4.1919,
+          "val_bpc": 2.0056,
+          "val_ppl": 66.15,
+          "moe_entropy": null
+        },
+        {
+          "step": 560,
+          "train_loss": 4.3086,
+          "val_loss": 4.0391,
+          "val_bpc": 1.9325,
+          "val_ppl": 56.78,
+          "moe_entropy": null
+        },
+        {
+          "step": 700,
+          "train_loss": 4.153,
+          "val_loss": 3.9077,
+          "val_bpc": 1.8696,
+          "val_ppl": 49.78,
+          "moe_entropy": null
+        },
+        {
+          "step": 840,
+          "train_loss": 4.021,
+          "val_loss": 3.8091,
+          "val_bpc": 1.8224,
+          "val_ppl": 45.11,
+          "moe_entropy": null
+        },
+        {
+          "step": 980,
+          "train_loss": 3.919,
+          "val_loss": 3.7257,
+          "val_bpc": 1.7825,
+          "val_ppl": 41.5,
+          "moe_entropy": null
+        },
+        {
+          "step": 1120,
+          "train_loss": 3.8329,
+          "val_loss": 3.6604,
+          "val_bpc": 1.7513,
+          "val_ppl": 38.88,
+          "moe_entropy": null
+        },
+        {
+          "step": 1260,
+          "train_loss": 3.7626,
+          "val_loss": 3.6163,
+          "val_bpc": 1.7302,
+          "val_ppl": 37.2,
+          "moe_entropy": null
+        },
+        {
+          "step": 1400,
+          "train_loss": 3.7276,
+          "val_loss": 3.5911,
+          "val_bpc": 1.7181,
+          "val_ppl": 36.27,
+          "moe_entropy": null
+        }
+      ],
+      "checkpoint": "results_v3\\checkpoints\\deltanet_v2_scalar.pt"
+    },
+    "kda_deltanet_dense": {
+      "name": "kda_deltanet_dense",
+      "params": {
+        "total": 1612468,
+        "active_infer": 1612468,
+        "mtp": 0
+      },
+      "train_seconds": 789.42,
+      "val_loss": 3.6177,
+      "val_bpc": 1.7309,
+      "val_ppl": 37.25,
+      "test_loss": 3.5138,
+      "test_bpc": 1.6962,
+      "test_ppl": 33.58,
+      "extrap_loss": {
+        "128": 3.6177,
+        "256": 3.5935,
+        "512": 3.5873
+      },
+      "extrap_bpc": {
+        "128": 1.7309,
+        "256": 1.7193,
+        "512": 1.7163
+      },
+      "moe_entropy": null,
+      "mtp_speculative": null,
+      "rep_greedy_raw": 91.01,
+      "rep_greedy_pen": 0.0,
+      "rep_frontier_sample": 0.0,
+      "sample": "= Architecture =\nThe building was constructed in 1912 and became the first leg of the House of Malidayeucks, including Feyers to The Coast of his father. In addition of <unk> wrote that the corner of a <unk> Smith's <unk> in <unk>. It is \" woriously encountered and <unk>, but no longer conclusion was at a majority of <unk> <unk>.\n= = = Carey = = =\nThe next day, the American crown has been held in the United States; and <unk> Farmet, the fictional deposition of",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 7.6481,
+          "val_loss": 7.6437,
+          "val_bpc": 3.6571,
+          "val_ppl": 2087.46,
+          "moe_entropy": null
+        },
+        {
+          "step": 140,
+          "train_loss": 6.1997,
+          "val_loss": 5.1584,
+          "val_bpc": 2.468,
+          "val_ppl": 173.89,
+          "moe_entropy": null
+        },
+        {
+          "step": 280,
+          "train_loss": 5.0454,
+          "val_loss": 4.5228,
+          "val_bpc": 2.1639,
+          "val_ppl": 92.1,
+          "moe_entropy": null
+        },
+        {
+          "step": 420,
+          "train_loss": 4.5686,
+          "val_loss": 4.2038,
+          "val_bpc": 2.0113,
+          "val_ppl": 66.94,
+          "moe_entropy": null
+        },
+        {
+          "step": 560,
+          "train_loss": 4.3198,
+          "val_loss": 4.0603,
+          "val_bpc": 1.9426,
+          "val_ppl": 57.99,
+          "moe_entropy": null
+        },
+        {
+          "step": 700,
+          "train_loss": 4.1632,
+          "val_loss": 3.9172,
+          "val_bpc": 1.8741,
+          "val_ppl": 50.26,
+          "moe_entropy": null
+        },
+        {
+          "step": 840,
+          "train_loss": 4.0295,
+          "val_loss": 3.8208,
+          "val_bpc": 1.828,
+          "val_ppl": 45.64,
+          "moe_entropy": null
+        },
+        {
+          "step": 980,
+          "train_loss": 3.928,
+          "val_loss": 3.7371,
+          "val_bpc": 1.788,
+          "val_ppl": 41.98,
+          "moe_entropy": null
+        },
+        {
+          "step": 1120,
+          "train_loss": 3.8404,
+          "val_loss": 3.6673,
+          "val_bpc": 1.7546,
+          "val_ppl": 39.15,
+          "moe_entropy": null
+        },
+        {
+          "step": 1260,
+          "train_loss": 3.7728,
+          "val_loss": 3.6212,
+          "val_bpc": 1.7325,
+          "val_ppl": 37.38,
+          "moe_entropy": null
+        },
+        {
+          "step": 1400,
+          "train_loss": 3.7359,
+          "val_loss": 3.5958,
+          "val_bpc": 1.7204,
+          "val_ppl": 36.44,
+          "moe_entropy": null
+        }
+      ],
+      "checkpoint": "results_v3\\checkpoints\\kda_deltanet_dense.pt"
+    },
+    "kda_deltanet_moe_mtp": {
+      "name": "kda_deltanet_moe_mtp",
+      "params": {
+        "total": 2543668,
+        "active_infer": 1616308,
+        "mtp": 128640
+      },
+      "train_seconds": 997.76,
+      "val_loss": 3.575,
+      "val_bpc": 1.7105,
+      "val_ppl": 35.69,
+      "test_loss": 3.4812,
+      "test_bpc": 1.6805,
+      "test_ppl": 32.5,
+      "extrap_loss": {
+        "128": 3.575,
+        "256": 3.5576,
+        "512": 3.5495
+      },
+      "extrap_bpc": {
+        "128": 1.7105,
+        "256": 1.7021,
+        "512": 1.6982
+      },
+      "moe_entropy": 1.0,
+      "mtp_speculative": {
+        "real_text_top1_agree_pct": 63.09,
+        "leviathan_stochastic_accept_pct": 73.95,
+        "expected_tokens_per_verify_step": 1.74,
+        "bit_exact_verified": true
+      },
+      "rep_greedy_raw": 60.87,
+      "rep_greedy_pen": 10.2,
+      "rep_frontier_sample": 0.0,
+      "sample": "= Architecture =\nThe building was constructed in 1912 and became the first, and the New York Times included an American football team at Syder Historic.\nReviewers in the 1890s, the First Rand of the Charles Links Area 2 \u2013 2, Campbrusader <unk> ( 2010 ) and <unk>\n<unk>, The Nintendo-Ernestation Great Highway Company; The Secretary of the 2000 <unk> Channel in the Patrooms. It was rendered to the first digital live on 5 February, and at the W",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 9.9499,
+          "val_loss": 7.6484,
+          "val_bpc": 3.6593,
+          "val_ppl": 2097.22,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 140,
+          "train_loss": 8.0671,
+          "val_loss": 5.1426,
+          "val_bpc": 2.4604,
+          "val_ppl": 171.16,
+          "moe_entropy": 0.9999
+        },
+        {
+          "step": 280,
+          "train_loss": 6.5251,
+          "val_loss": 4.5046,
+          "val_bpc": 2.1552,
+          "val_ppl": 90.44,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 420,
+          "train_loss": 5.9016,
+          "val_loss": 4.1802,
+          "val_bpc": 2.0,
+          "val_ppl": 65.38,
+          "moe_entropy": 0.9999
+        },
+        {
+          "step": 560,
+          "train_loss": 5.5889,
+          "val_loss": 4.0178,
+          "val_bpc": 1.9223,
+          "val_ppl": 55.58,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 700,
+          "train_loss": 5.3901,
+          "val_loss": 3.8831,
+          "val_bpc": 1.8579,
+          "val_ppl": 48.58,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 840,
+          "train_loss": 5.2201,
+          "val_loss": 3.7791,
+          "val_bpc": 1.8081,
+          "val_ppl": 43.78,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 980,
+          "train_loss": 5.0905,
+          "val_loss": 3.6926,
+          "val_bpc": 1.7667,
+          "val_ppl": 40.15,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1120,
+          "train_loss": 4.9832,
+          "val_loss": 3.6269,
+          "val_bpc": 1.7352,
+          "val_ppl": 37.59,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1260,
+          "train_loss": 4.8976,
+          "val_loss": 3.5833,
+          "val_bpc": 1.7144,
+          "val_ppl": 35.99,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1400,
+          "train_loss": 4.852,
+          "val_loss": 3.5549,
+          "val_bpc": 1.7008,
+          "val_ppl": 34.98,
+          "moe_entropy": 1.0
+        }
+      ],
+      "checkpoint": "results_v3\\checkpoints\\kda_deltanet_moe_mtp.pt"
+    },
+    "frontier_hybrid_moe_mtp": {
+      "name": "frontier_hybrid_moe_mtp",
+      "params": {
+        "total": 2553135,
+        "active_infer": 1564335,
+        "mtp": 128640
+      },
+      "train_seconds": 777.76,
+      "val_loss": 3.5838,
+      "val_bpc": 1.7146,
+      "val_ppl": 36.01,
+      "test_loss": 3.4774,
+      "test_bpc": 1.6787,
+      "test_ppl": 32.38,
+      "extrap_loss": {
+        "128": 3.5838,
+        "256": 3.5627,
+        "512": 3.5599
+      },
+      "extrap_bpc": {
+        "128": 1.7146,
+        "256": 1.7045,
+        "512": 1.7032
+      },
+      "moe_entropy": 1.0,
+      "mtp_speculative": {
+        "real_text_top1_agree_pct": 59.77,
+        "leviathan_stochastic_accept_pct": 73.56,
+        "expected_tokens_per_verify_step": 1.736,
+        "bit_exact_verified": true
+      },
+      "rep_greedy_raw": 59.13,
+      "rep_greedy_pen": 3.98,
+      "rep_frontier_sample": 0.0,
+      "sample": "= Architecture =\nThe building was constructed in 1912 and became the first First World War. The process was rejected by Jain Finley's Chart of Civil War, with a <unk> documentary to the AML.\nIn 1999, it was found in the United States in 1698, which was sent to Nebraska Bowl and Monkeyo. The ship was moved on 3 August 2004 on November 11, 1905. On 5 September 2003, the stage of Hallenu Kan Lawrence began to his first day. In 1916, he had a junior team in <unk> and later ask",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 9.9431,
+          "val_loss": 7.6522,
+          "val_bpc": 3.6611,
+          "val_ppl": 2105.27,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 140,
+          "train_loss": 8.0168,
+          "val_loss": 5.1399,
+          "val_bpc": 2.4592,
+          "val_ppl": 170.7,
+          "moe_entropy": 0.9999
+        },
+        {
+          "step": 280,
+          "train_loss": 6.5298,
+          "val_loss": 4.5101,
+          "val_bpc": 2.1578,
+          "val_ppl": 90.93,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 420,
+          "train_loss": 5.9143,
+          "val_loss": 4.176,
+          "val_bpc": 1.998,
+          "val_ppl": 65.1,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 560,
+          "train_loss": 5.5926,
+          "val_loss": 4.016,
+          "val_bpc": 1.9214,
+          "val_ppl": 55.48,
+          "moe_entropy": 0.9999
+        },
+        {
+          "step": 700,
+          "train_loss": 5.394,
+          "val_loss": 3.8875,
+          "val_bpc": 1.8599,
+          "val_ppl": 48.79,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 840,
+          "train_loss": 5.2276,
+          "val_loss": 3.7825,
+          "val_bpc": 1.8097,
+          "val_ppl": 43.93,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 980,
+          "train_loss": 5.1006,
+          "val_loss": 3.6969,
+          "val_bpc": 1.7687,
+          "val_ppl": 40.32,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1120,
+          "train_loss": 4.9922,
+          "val_loss": 3.6295,
+          "val_bpc": 1.7365,
+          "val_ppl": 37.69,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1260,
+          "train_loss": 4.9076,
+          "val_loss": 3.5832,
+          "val_bpc": 1.7144,
+          "val_ppl": 35.99,
+          "moe_entropy": 1.0
+        },
+        {
+          "step": 1400,
+          "train_loss": 4.8618,
+          "val_loss": 3.557,
+          "val_bpc": 1.7018,
+          "val_ppl": 35.06,
+          "moe_entropy": 1.0
+        }
+      ],
+      "checkpoint": "results_v3\\checkpoints\\frontier_hybrid_moe_mtp.pt"
+    }
+  },
+  "scaling": {
+    "train_scaling": {
+      "kda_deltanet_moe_mtp": [
+        {
+          "seq_len": 128,
+          "ms_per_step": 67.76,
+          "us_per_token": 529.35
+        },
+        {
+          "seq_len": 256,
+          "ms_per_step": 93.78,
+          "us_per_token": 366.32
+        },
+        {
+          "seq_len": 512,
+          "ms_per_step": 140.71,
+          "us_per_token": 274.83
+        },
+        {
+          "seq_len": 1024,
+          "ms_per_step": 294.72,
+          "us_per_token": 287.81
+        },
+        {
+          "seq_len": 2048,
+          "ms_per_step": 565.3,
+          "us_per_token": 276.03
+        },
+        {
+          "seq_len": 4096,
+          "ms_per_step": 1143.46,
+          "us_per_token": 279.17
+        }
+      ],
+      "frontier_hybrid_moe_mtp": [
+        {
+          "seq_len": 128,
+          "ms_per_step": 51.37,
+          "us_per_token": 401.37
+        },
+        {
+          "seq_len": 256,
+          "ms_per_step": 92.76,
+          "us_per_token": 362.33
+        },
+        {
+          "seq_len": 512,
+          "ms_per_step": 146.23,
+          "us_per_token": 285.61
+        },
+        {
+          "seq_len": 1024,
+          "ms_per_step": 332.75,
+          "us_per_token": 324.95
+        },
+        {
+          "seq_len": 2048,
+          "ms_per_step": 862.95,
+          "us_per_token": 421.36
+        },
+        {
+          "seq_len": 4096,
+          "ms_per_step": 2375.83,
+          "us_per_token": 580.04
+        }
+      ],
+      "transformer_gqa_rope": [
+        {
+          "seq_len": 128,
+          "ms_per_step": 23.95,
+          "us_per_token": 187.14
+        },
+        {
+          "seq_len": 256,
+          "ms_per_step": 45.19,
+          "us_per_token": 176.51
+        },
+        {
+          "seq_len": 512,
+          "ms_per_step": 118.69,
+          "us_per_token": 231.82
+        },
+        {
+          "seq_len": 1024,
+          "ms_per_step": 392.78,
+          "us_per_token": 383.58
+        },
+        {
+          "seq_len": 2048,
+          "ms_per_step": 1463.18,
+          "us_per_token": 714.44
+        },
+        {
+          "seq_len": 4096,
+          "ms_per_step": 5470.96,
+          "us_per_token": 1335.68
+        }
+      ]
+    },
+    "decode_scaling": {
+      "kda_deltanet_moe_mtp": [
+        {
+          "context_len": 64,
+          "ms_per_step": 4.205,
+          "state_kb": 102.5
+        },
+        {
+          "context_len": 256,
+          "ms_per_step": 3.859,
+          "state_kb": 102.5
+        },
+        {
+          "context_len": 1024,
+          "ms_per_step": 4.203,
+          "state_kb": 102.5
+        },
+        {
+          "context_len": 2048,
+          "ms_per_step": 3.939,
+          "state_kb": 102.5
+        },
+        {
+          "context_len": 4096,
+          "ms_per_step": 4.34,
+          "state_kb": 102.5
+        },
+        {
+          "context_len": 8192,
+          "ms_per_step": 4.238,
+          "state_kb": 102.5
+        }
+      ],
+      "frontier_hybrid_moe_mtp": [
+        {
+          "context_len": 64,
+          "ms_per_step": 4.199,
+          "state_kb": 95.88
+        },
+        {
+          "context_len": 256,
+          "ms_per_step": 4.139,
+          "state_kb": 143.88
+        },
+        {
+          "context_len": 1024,
+          "ms_per_step": 4.851,
+          "state_kb": 335.88
+        },
+        {
+          "context_len": 2048,
+          "ms_per_step": 4.223,
+          "state_kb": 591.88
+        },
+        {
+          "context_len": 4096,
+          "ms_per_step": 5.171,
+          "state_kb": 1103.88
+        },
+        {
+          "context_len": 8192,
+          "ms_per_step": 6.49,
+          "state_kb": 2127.88
+        }
+      ],
+      "transformer_gqa_rope": [
+        {
+          "context_len": 64,
+          "ms_per_step": 1.999,
+          "state_kb": 76.0
+        },
+        {
+          "context_len": 256,
+          "ms_per_step": 2.999,
+          "state_kb": 268.0
+        },
+        {
+          "context_len": 1024,
+          "ms_per_step": 3.374,
+          "state_kb": 1036.0
+        },
+        {
+          "context_len": 2048,
+          "ms_per_step": 4.517,
+          "state_kb": 2060.0
+        },
+        {
+          "context_len": 4096,
+          "ms_per_step": 6.284,
+          "state_kb": 4108.0
+        },
+        {
+          "context_len": 8192,
+          "ms_per_step": 12.824,
+          "state_kb": 8204.0
+        }
+      ]
+    }
+  },
+  "total_wall_seconds": 2138.88
+}

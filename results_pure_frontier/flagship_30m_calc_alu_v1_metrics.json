@@ -1,0 +1,706 @@
+{
+  "model": "30.23M Pure Dense Titans-TTT-MLP + Exact CalcALU Register Coprocessor (SFT + GRPO RLVR)",
+  "architecture": {
+    "params": 30225280,
+    "state_kb": 6288.0,
+    "attention_layers": 0,
+    "kv_cache": 0
+  },
+  "training": {
+    "sft_steps": 900,
+    "grpo_steps": 60,
+    "packed_examples": 78220,
+    "sft_minutes": 27.85,
+    "total_minutes": 34.03,
+    "peak_vram_gb": 7.55,
+    "parity_max_diff": 1.430511474609375e-05
+  },
+  "sft_summary": {
+    "id_avg": 100.0,
+    "orig_ood_avg": 77.5,
+    "orig_320": 88.8,
+    "hard_120": 40.0,
+    "whole_math_150": 13.3,
+    "all_590": 59.7
+  },
+  "grpo_summary": {
+    "id_avg": 100.0,
+    "orig_ood_avg": 77.5,
+    "orig_320": 88.8,
+    "hard_120": 40.0,
+    "whole_math_150": 13.3,
+    "all_590": 59.7
+  },
+  "selected_stage": "grpo",
+  "final_summary": {
+    "id_avg": 100.0,
+    "orig_ood_avg": 77.5,
+    "orig_320": 88.8,
+    "hard_120": 40.0,
+    "whole_math_150": 13.3,
+    "all_590": 59.7
+  },
+  "sft_history": [
+    {
+      "step": 300,
+      "id_avg": 83.1,
+      "orig_ood_avg": 65.0,
+      "orig_320": 74.1,
+      "hard_120": 14.2,
+      "whole_math_150": 3.3,
+      "all_590": 43.9
+    },
+    {
+      "step": 600,
+      "id_avg": 100.0,
+      "orig_ood_avg": 76.9,
+      "orig_320": 88.4,
+      "hard_120": 46.7,
+      "whole_math_150": 12.0,
+      "all_590": 60.5
+    },
+    {
+      "step": 900,
+      "id_avg": 100.0,
+      "orig_ood_avg": 77.5,
+      "orig_320": 88.8,
+      "hard_120": 40.0,
+      "whole_math_150": 13.3,
+      "all_590": 59.7
+    }
+  ],
+  "grpo_history": [],
+  "eval_original_320": {
+    "id_add_5d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 86666 + 26104",
+          "true": "112770",
+          "pred": "112770",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 86666 + 26104 => 112770"
+        },
+        {
+          "prompt": "Math: 12377 + 67592",
+          "true": "79969",
+          "pred": "79969",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 12377 + 67592 => 79969"
+        },
+        {
+          "prompt": "Math: 42892 + 52054",
+          "true": "94946",
+          "pred": "94946",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 42892 + 52054 => 94946"
+        }
+      ]
+    },
+    "id_sub_5d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 46753 - 72639",
+          "true": "-25886",
+          "pred": "-25886",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 46753 - 72639 => -25886"
+        },
+        {
+          "prompt": "Math: 47070 - 38243",
+          "true": "8827",
+          "pred": "8827",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 47070 - 38243 => 8827"
+        },
+        {
+          "prompt": "Math: 33539 - 17051",
+          "true": "16488",
+          "pred": "16488",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 33539 - 17051 => 16488"
+        }
+      ]
+    },
+    "id_mul_2d2d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 9814 * 4",
+          "true": "39256",
+          "pred": "39256",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 9814 * 4 => 39256"
+        },
+        {
+          "prompt": "Math: 20 * 70",
+          "true": "1400",
+          "pred": "1400",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 20 * 70 => 1400"
+        },
+        {
+          "prompt": "Math: 1537 * 5",
+          "true": "7685",
+          "pred": "7685",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 1537 * 5 => 7685"
+        }
+      ]
+    },
+    "id_algebra": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Solve: x + 6936 = 8930",
+          "true": "1994",
+          "pred": "1994",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 8930 - 6936 => 1994"
+        },
+        {
+          "prompt": "Solve: x - 4195 = 3868",
+          "true": "8063",
+          "pred": "8063",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 3868 + 4195 => 8063"
+        },
+        {
+          "prompt": "Solve: 3823 + x = 20",
+          "true": "-3803",
+          "pred": "-3803",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 20 - 3823 => -3803"
+        }
+      ]
+    },
+    "ood_chain_4_5": {
+      "exact_acc": 82.5,
+      "n_ok": 33,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 796 - 686 - 28 - 769 + 79",
+          "true": "-608",
+          "pred": "772",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 796 - 686 - 28 - 79 + 769 => 772"
+        },
+        {
+          "prompt": "Math: 29 + 905 + 89 - 28 + 59",
+          "true": "1054",
+          "pred": "1054",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 29 + 905 + 89 - 28 + 59 => 1054"
+        },
+        {
+          "prompt": "Math: 118 - 35 + 34 + 92 + 62",
+          "true": "271",
+          "pred": "271",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 118 - 35 + 34 + 92 + 62 => 271"
+        }
+      ]
+    },
+    "ood_word_unseen": {
+      "exact_acc": 32.5,
+      "n_ok": 13,
+      "n_total": 40,
+      "avg_calc_calls": 2.15,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Question: Everyone smiled as the music played softly. Out of 99 pinecones that Omar carefully saved, 29 were gifted to Milo. What number of pinecones still belongs to Omar?",
+          "true": "70",
+          "pred": "70",
+          "ok": true,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 99 => 99\nAnswer: A - 29 => 70"
+        },
+        {
+          "prompt": "Question: First, 5461 bookmarks were delivered to Hugo's house. Outside, little sparrows hopped along the fence. Later, 63 additional bookmarks arrived by wagon. Find the combined count of bookmarks.",
+          "true": "5524",
+          "pred": "40383",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 5 + 636 => 641\nAnswer: A * 63 => 40383"
+        },
+        {
+          "prompt": "Question: Lina arranged 7 shelves holding 74 origami cranes per shelf. The morning sky was bright blue. Then Cleo brought 684 more origami cranes to add. Altogether, how many origami cranes are there?",
+          "true": "1202",
+          "pred": "1202",
+          "ok": true,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 7 * 74 => 518\nAnswer: A + 684 => 1202"
+        }
+      ]
+    },
+    "ood_word_compare": {
+      "exact_acc": 95.0,
+      "n_ok": 38,
+      "n_total": 40,
+      "avg_calc_calls": 2.95,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Question: Felix owns 7 trays with 46 keychains each, while Nova owns 4 trays with 48 keychains each. How many keychains do Felix and Nova own combined?",
+          "true": "514",
+          "pred": "514",
+          "ok": true,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 7 * 46 => 322\nCalc: B = 4 * 48 => 192\nAnswer: A + B => 514"
+        },
+        {
+          "prompt": "Question: Hugo owns 78 glass jars. Milo owns 583 more glass jars than Hugo. How many glass jars do both friends have together?",
+          "true": "739",
+          "pred": "739",
+          "ok": true,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 78 => 78\nCalc: B = A + 583 => 661\nAnswer: A + B => 739"
+        },
+        {
+          "prompt": "Question: Soren owns 4 trays with 36 figurines each, while Freya owns 8 trays with 11 figurines each. How many figurines do Soren and Freya own combined?",
+          "true": "232",
+          "pred": "232",
+          "ok": true,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 4 * 36 => 144\nCalc: B = 8 * 11 => 88\nAnswer: A + B => 232"
+        }
+      ]
+    },
+    "ood_pemdas_combo": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 63 * 5 - 40 * 5",
+          "true": "115",
+          "pred": "115",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 63 * 5 - 40 * 5 => 115"
+        },
+        {
+          "prompt": "Math: 9 + 7 * 6 - 893",
+          "true": "-842",
+          "pred": "-842",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 9 + 7 * 6 - 893 => -842"
+        },
+        {
+          "prompt": "Math: 7 * 5 + 7 * 5",
+          "true": "70",
+          "pred": "70",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 7 * 5 + 7 * 5 => 70"
+        }
+      ]
+    }
+  },
+  "eval_hard_ood_120": {
+    "ood_hard_chain_6_7": {
+      "exact_acc": 6.7,
+      "n_ok": 2,
+      "n_total": 30,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 54 + 57 - 24 - 46 + 62 - 33 - 18",
+          "true": "52",
+          "pred": "297",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 54 + 57 - 24 - 46 - 62 + 318 => 297"
+        },
+        {
+          "prompt": "Math: 37 - 50 + 55 - 57 - 66 + 39 + 25",
+          "true": "-17",
+          "pred": "-15",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 37 - 50 + 55 - 57 - 65 + 39 + 26 => -15"
+        },
+        {
+          "prompt": "Math: 71 - 65 + 38 + 38 + 64 + 88 + 70",
+          "true": "304",
+          "pred": "146",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 71 - 65 + 38 + 38 + 64 => 146"
+        }
+      ]
+    },
+    "ood_hard_triple_mul": {
+      "exact_acc": 93.3,
+      "n_ok": 28,
+      "n_total": 30,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 33 * 4 - 94 * 4 + 55 * 4",
+          "true": "-24",
+          "pred": "-24",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 33 * 4 - 94 * 4 + 55 * 4 => -24"
+        },
+        {
+          "prompt": "Math: 7 * 9 + 5 * 5 + 73 * 9",
+          "true": "745",
+          "pred": "479",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 7 * 9 + 5 * 9 + 53 * 7 => 479"
+        },
+        {
+          "prompt": "Math: 7 * 8 + 4 * 7 + 5 * 3",
+          "true": "99",
+          "pred": "99",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 7 * 8 + 4 * 7 + 5 * 3 => 99"
+        }
+      ]
+    },
+    "ood_hard_word_cascade": {
+      "exact_acc": 10.0,
+      "n_ok": 3,
+      "n_total": 30,
+      "avg_calc_calls": 3.5,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Question: The small shop sat near the old stone bridge. Dante owns 18 teacups. Lina owns 8 more teacups than Dante. Hugo owns 2 more teacups than Lina. How many teacups do all three friends own together?",
+          "true": "72",
+          "pred": "46",
+          "ok": false,
+          "n_calls": 4,
+          "n_errs": 0,
+          "trace": "Calc: A = 18 => 18\nCalc: B = A + 8 => 26\nCalc: C = B + 2 => 28\nAnswer: A + C => 46"
+        },
+        {
+          "prompt": "Question: Zara owns 8 trays with 1 origami cranes each, while Priya owns 2 trays with 63 origami cranes each. A gentle breeze blew across the quiet village. Together they donated 49 origami cranes. How many origami cranes remain?",
+          "true": "85",
+          "pred": "65",
+          "ok": false,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 8 * 1 => 8\nCalc: B = 2 * 63 => 126\nAnswer: A + B - 69 => 65"
+        },
+        {
+          "prompt": "Question: The small shop sat near the old stone bridge. Priya owns 37 lanterns. Lina owns 6 more lanterns than Priya. Juno owns 7 more lanterns than Lina. How many lanterns do all three friends own together?",
+          "true": "130",
+          "pred": "50",
+          "ok": false,
+          "n_calls": 4,
+          "n_errs": 0,
+          "trace": "Calc: A = 37 => 37\nCalc: B = 6 => 6\nCalc: C = B + 7 => 13\nAnswer: A + C => 50"
+        }
+      ]
+    },
+    "ood_hard_add_6d": {
+      "exact_acc": 50.0,
+      "n_ok": 15,
+      "n_total": 30,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 173442 + 798977",
+          "true": "972419",
+          "pred": "972419",
+          "ok": true,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 173442 + 798977 => 972419"
+        },
+        {
+          "prompt": "Math: 836506 + 561664",
+          "true": "1398170",
+          "pred": "645314",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 83650 + 561664 => 645314"
+        },
+        {
+          "prompt": "Math: 987834 + 524596",
+          "true": "1512430",
+          "pred": "623379",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 98783 + 524596 => 623379"
+        }
+      ]
+    }
+  },
+  "eval_whole_math_150": {
+    "wm_big_arith_8_10d": {
+      "exact_acc": 33.3,
+      "n_ok": 10,
+      "n_total": 30,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Math: 549720396 + 20368228",
+          "true": "570088624",
+          "pred": "7533510",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 5497228 + 2036282 => 7533510"
+        },
+        {
+          "prompt": "Math: 8536606175 + 2876656726",
+          "true": "11413262901",
+          "pred": "88243340",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 85366675 + 2876665 => 88243340"
+        },
+        {
+          "prompt": "Math: 7332426033 + 3210027966",
+          "true": "10542453999",
+          "pred": "76536289",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 73326263 + 3210026 => 76536289"
+        }
+      ]
+    },
+    "wm_deep_pemdas_8_10op": {
+      "exact_acc": 23.3,
+      "n_ok": 7,
+      "n_total": 30,
+      "avg_calc_calls": 1.0,
+      "calc_errs": 3,
+      "examples": [
+        {
+          "prompt": "Math: 61 + 6 - 82 * 3 + 39 - 75 * 50 + 9 - 29",
+          "true": "-3910",
+          "pred": "-195",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 61 + 6 - 82 * 3 + 9 - 25 => -195"
+        },
+        {
+          "prompt": "Math: 2 + 5 - 4 * 9 + 8 - 1 * 2 + 3 - 31",
+          "true": "-51",
+          "pred": "-52",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 2 + 5 - 4 * 9 + 8 - 31 => -52"
+        },
+        {
+          "prompt": "Math: 72 + 61 - 5 * 2 + 3 - 6 * 10 + 7 - 8",
+          "true": "65",
+          "pred": "122",
+          "ok": false,
+          "n_calls": 1,
+          "n_errs": 0,
+          "trace": "Answer: 72 + 61 - 5 * 2 + 7 - 8 => 122"
+        }
+      ]
+    },
+    "wm_ood_algebra_hard": {
+      "exact_acc": 10.0,
+      "n_ok": 3,
+      "n_total": 30,
+      "avg_calc_calls": 2.0,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Solve: 16 * x + 401294 = 52180718",
+          "true": "3236214",
+          "pred": "323621.375",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 5218071 - 40129 => 5177942\nAnswer: A / 16 => 323621.375"
+        },
+        {
+          "prompt": "Solve: 8 * x - 87 = 6 * x + 1263",
+          "true": "675",
+          "pred": "675",
+          "ok": true,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 8 - 6 => 2\nCalc: B = 1263 + 87 => 1350\nAnswer: B / A => 675"
+        },
+        {
+          "prompt": "Solve: (x + 44) / 16 = 624",
+          "true": "9940",
+          "pred": "10688",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 624 + 44 => 668\nAnswer: A * 16 => 10688"
+        }
+      ]
+    },
+    "wm_poolB_word_big": {
+      "exact_acc": 0.0,
+      "n_ok": 0,
+      "n_total": 30,
+      "avg_calc_calls": 2.23,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Question: Everyone smiled as the music played softly. Nova owns 6857749 pinecones. Soren owns 66429109 more pinecones than Nova. How many pinecones do both friends own together?",
+          "true": "80144607",
+          "pred": "203587",
+          "ok": false,
+          "n_calls": 3,
+          "n_errs": 0,
+          "trace": "Calc: A = 68579 => 68579\nCalc: B = A + 66429 => 135008\nAnswer: A + B => 203587"
+        },
+        {
+          "prompt": "Question: Hugo stored 15393072 wooden flutes in the vault. Later, 943558 additional wooden flutes arrived. A gentle breeze blew across the quiet village. How many wooden flutes are in the vault now?",
+          "true": "16336630",
+          "pred": "248325",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 153970 => 153970\nAnswer: A + 94355 => 248325"
+        },
+        {
+          "prompt": "Question: Cleo owns 8 trays with 64945108 compasses each. Outside, little sparrows hopped along the fence. Then Cleo donated 635579 compasses. How many compasses remain?",
+          "true": "518925285",
+          "pred": "-11597",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 8 * 6495 => 51960\nAnswer: A - 63557 => -11597"
+        }
+      ]
+    },
+    "wm_poolB_applied_multi": {
+      "exact_acc": 0.0,
+      "n_ok": 0,
+      "n_total": 30,
+      "avg_calc_calls": 2.13,
+      "calc_errs": 0,
+      "examples": [
+        {
+          "prompt": "Question: A gentle breeze blew across the quiet village. Each tray of paintbrushes costs 720 dollars. After a 10% discount, how much do 3 trays cost?",
+          "true": "1944",
+          "pred": "216",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 720 / 10 => 72\nAnswer: A * 3 => 216"
+        },
+        {
+          "prompt": "Question: Zara splits 496 lanterns equally into 16 glass jars, then donates 3 full glass jars. Outside, little sparrows hopped along the fence. How many lanterns remain?",
+          "true": "403",
+          "pred": "506",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 496 + 16 => 512\nAnswer: A - 6 => 506"
+        },
+        {
+          "prompt": "Question: Theo builds a rectangular deck that is 14 meters wide and 15 meters long. The small shop sat near the old stone bridge. Flooring costs 17 dollars per square meter. What is the total flooring cost?",
+          "true": "3570",
+          "pred": "29",
+          "ok": false,
+          "n_calls": 2,
+          "n_errs": 0,
+          "trace": "Calc: A = 14 => 14\nAnswer: A + 15 => 29"
+        }
+      ]
+    }
+  },
+  "tinystories_retention": {
+    "pre_ft_ppl_512": 5.27,
+    "sft_ppl_512": 6.27,
+    "post_ft_ppl_512": 6.27,
+    "post_ft_ppl_2048": 6.16,
+    "bpc_512": 0.6646,
+    "spurious_calc_calls_in_20_stories": 0,
+    "sample_story": "Once upon a time, there was a little fox named Pip. Pip lived on a big tree with many friends. One day, Pip saw a small hole in the tree. He wanted to see what was inside.\nPip asked his friend, a kind bird named Chirpy, \"What is in the hole?\" Chirpy said, \"It's a hole in the tree. It is not safe for you.\" Pip thought for a moment and said, \"I don't know, let's find out!\" They walked and walked until they found a small hole in the ground.\nPip was curious"
+  },
+  "checkpoints": {
+    "fp16_path": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_calc_fp16.pt",
+    "fp16_mb": 61.74,
+    "int8_path": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_calc_int8.pt",
+    "int8_mb": 38.74
+  }
+}

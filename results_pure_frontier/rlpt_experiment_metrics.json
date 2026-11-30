@@ -1,0 +1,200 @@
+{
+  "experiment": "RLPT (arXiv:2509.19249) vs Matched-Compute NTP on FineWeb-Edu + Dolly 15k",
+  "params": 15143256,
+  "base_steps": 700,
+  "ab_steps": 100,
+  "group_size": 6,
+  "timing_minutes": {
+    "total": 21.68,
+    "ntp_branch": 0.87,
+    "rlpt_branch": 11.29
+  },
+  "base": {
+    "fineweb_ppl_512": 131.78,
+    "fineweb_ppl_1024": 135.92,
+    "dolly_ppl_512": 88.63,
+    "n_eval": 48,
+    "cold_seg_ppl": 142.11,
+    "thought_seg_ppl": 150.38,
+    "mean_delta_ll": -0.0566,
+    "pct_positive_gain": 10.4,
+    "mean_content_f1": 0.66,
+    "format_rate": 47.9,
+    "samples": [
+      {
+        "prefix": "But when we look on the other side, many risks are involved too. Choking is one of the major accidents seen among children while playing with toys. Children tend to put objects in their mouths while playing and these lea",
+        "target": "So, it is very much essential to check out the toys of the children and supervise how they are playing with them.",
+        "thought": "Key focus: https://www.wikipedia.org/dis.html.",
+        "pred": "The following is the most important way to make a good way to get a good way to get a good way to get a good way to get a good way",
+        "cold_ppl": 39.87,
+        "thought_ppl": 42.65,
+        "delta_ll": -0.0672,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "This year the children will be participating in weekly Squirrel School sessions. In each session the children will be developing their characteristics of effective learning; Playing and exploring, Active learning, Creati",
+        "target": "The artists will work alongside our Atelierista, Jo, who will guide the children to develop their artistic expression and techniques.",
+        "thought": "Key focus: \u201cthe first time we have to do it, and I think it's a good way to do.",
+        "pred": "The first thing that we have to do this is to be able to get a good way to get a good way to get a good",
+        "cold_ppl": 216.77,
+        "thought_ppl": 229.6,
+        "delta_ll": -0.0575,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "A continent, located primarily in the eastern and northern hemispheres. Regional specific tags (to be preferred where relevant) are listed in `tag info`.",
+        "target": "Asia is bounded on the east by the Pacific Ocean, on the south by the Indian Ocean and on the north by the Arctic Ocean.",
+        "thought": "Key focus: 100,000,000,000,000,000,000,000,000,000,000,000,000",
+        "pred": "Key focus: 100,000,000,000,000,000,000,000,000,000,000,000,000",
+        "cold_ppl": 62.91,
+        "thought_ppl": 65.87,
+        "delta_ll": -0.0459,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "The distance between structures is approximately 200 miles. The major effort was digging guy a guy anchor hole five feet deep in the rock to replace a dead end guy on a telephone cable facility. Also, the effort was made",
+        "target": "Much more is still needed and no availability has been found yet.",
+        "thought": "Key focus: 100,000, 10,000, 10,000, 10,000, 10,000, 10,000, 10",
+        "pred": "Key focus: 100,000, 10,000, 10,000, 10,000, 10,000, 10,000, 10",
+        "cold_ppl": 213.18,
+        "thought_ppl": 247.11,
+        "delta_ll": -0.1477,
+        "content_f1": 0.0
+      }
+    ]
+  },
+  "branch_a_ntp": {
+    "fineweb_ppl_512": 150.32,
+    "fineweb_ppl_1024": 154.76,
+    "dolly_ppl_512": 99.59,
+    "n_eval": 48,
+    "cold_seg_ppl": 163.18,
+    "thought_seg_ppl": 169.09,
+    "mean_delta_ll": -0.0356,
+    "pct_positive_gain": 25.0,
+    "mean_content_f1": 0.82,
+    "format_rate": 0.0,
+    "samples": [
+      {
+        "prefix": "But when we look on the other side, many risks are involved too. Choking is one of the major accidents seen among children while playing with toys. Children tend to put objects in their mouths while playing and these lea",
+        "target": "So, it is very much essential to check out the toys of the children and supervise how they are playing with them.",
+        "thought": "However, they did not agree on what is the first time.",
+        "pred": "However, they did not agree on what is the first time.",
+        "cold_ppl": 53.69,
+        "thought_ppl": 56.1,
+        "delta_ll": -0.0438,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "This year the children will be participating in weekly Squirrel School sessions. In each session the children will be developing their characteristics of effective learning; Playing and exploring, Active learning, Creati",
+        "target": "The artists will work alongside our Atelierista, Jo, who will guide the children to develop their artistic expression and techniques.",
+        "thought": "However, they did not agree on what the people would be given to the people.",
+        "pred": "However, they did not agree on what the people would be given to the people.",
+        "cold_ppl": 290.65,
+        "thought_ppl": 299.17,
+        "delta_ll": -0.0289,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "A continent, located primarily in the eastern and northern hemispheres. Regional specific tags (to be preferred where relevant) are listed in `tag info`.",
+        "target": "Asia is bounded on the east by the Pacific Ocean, on the south by the Indian Ocean and on the north by the Arctic Ocean.",
+        "thought": "However, they did not agree on what the 1990s.",
+        "pred": "However, they did not agree on what the 1990s.",
+        "cold_ppl": 84.25,
+        "thought_ppl": 88.33,
+        "delta_ll": -0.0473,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "The distance between structures is approximately 200 miles. The major effort was digging guy a guy anchor hole five feet deep in the rock to replace a dead end guy on a telephone cable facility. Also, the effort was made",
+        "target": "Much more is still needed and no availability has been found yet.",
+        "thought": "However, the first-defined, the first-defined, and the first-defined, the first-deficient, the first-deficient, and the first-defined, the first-deficient,",
+        "pred": "However, the first-defined, the first-defined, and the first-defined, the first-deficient, the first-deficient, and the first-defined, the first-deficient,",
+        "cold_ppl": 295.96,
+        "thought_ppl": 292.34,
+        "delta_ll": 0.0123,
+        "content_f1": 0.0
+      }
+    ]
+  },
+  "branch_b_rlpt": {
+    "fineweb_ppl_512": 148.54,
+    "fineweb_ppl_1024": 153.18,
+    "dolly_ppl_512": 99.16,
+    "n_eval": 48,
+    "cold_seg_ppl": 163.42,
+    "thought_seg_ppl": 166.59,
+    "mean_delta_ll": -0.0192,
+    "pct_positive_gain": 29.2,
+    "mean_content_f1": 0.81,
+    "format_rate": 93.8,
+    "samples": [
+      {
+        "prefix": "But when we look on the other side, many risks are involved too. Choking is one of the major accidents seen among children while playing with toys. Children tend to put objects in their mouths while playing and these lea",
+        "target": "So, it is very much essential to check out the toys of the children and supervise how they are playing with them.",
+        "thought": "-definced, the most important way to the world.",
+        "pred": "The most important way to the world is to be a good way to the world.",
+        "cold_ppl": 42.5,
+        "thought_ppl": 43.45,
+        "delta_ll": -0.0221,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "This year the children will be participating in weekly Squirrel School sessions. In each session the children will be developing their characteristics of effective learning; Playing and exploring, Active learning, Creati",
+        "target": "The artists will work alongside our Atelierista, Jo, who will guide the children to develop their artistic expression and techniques.",
+        "thought": "-definition of the world",
+        "pred": "The first thing is to be the most important way to the world.",
+        "cold_ppl": 265.9,
+        "thought_ppl": 273.11,
+        "delta_ll": -0.0268,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "A continent, located primarily in the eastern and northern hemispheres. Regional specific tags (to be preferred where relevant) are listed in `tag info`.",
+        "target": "Asia is bounded on the east by the Pacific Ocean, on the south by the Indian Ocean and on the north by the Arctic Ocean.",
+        "thought": "-definition of the country",
+        "pred": "The first-source is a very important way to the world.",
+        "cold_ppl": 89.39,
+        "thought_ppl": 95.52,
+        "delta_ll": -0.0664,
+        "content_f1": 0.0
+      },
+      {
+        "prefix": "The distance between structures is approximately 200 miles. The major effort was digging guy a guy anchor hole five feet deep in the rock to replace a dead end guy on a telephone cable facility. Also, the effort was made",
+        "target": "Much more is still needed and no availability has been found yet.",
+        "thought": "-definition of the area",
+        "pred": "The most important way to the area is to be the most important way to the same.",
+        "cold_ppl": 268.82,
+        "thought_ppl": 283.81,
+        "delta_ll": -0.0543,
+        "content_f1": 0.0
+      }
+    ]
+  },
+  "rlpt_history": [
+    {
+      "ep": 20,
+      "best_delta_ll": 0.0067,
+      "best_f1": 0.93,
+      "mean_reward": 0.0202
+    },
+    {
+      "ep": 40,
+      "best_delta_ll": 0.0177,
+      "best_f1": 0.0,
+      "mean_reward": 0.032
+    },
+    {
+      "ep": 80,
+      "best_delta_ll": 0.0068,
+      "best_f1": 4.27,
+      "mean_reward": 0.1016
+    },
+    {
+      "ep": 100,
+      "best_delta_ll": -0.009,
+      "best_f1": 3.23,
+      "mean_reward": 0.09
+    }
+  ]
+}

@@ -1,0 +1,1564 @@
+{
+  "config": {
+    "dataset": "data\\tiny_shakespeare.txt",
+    "vocab_size": 65,
+    "train_chars": 1003854,
+    "val_chars": 111540,
+    "steps": 900,
+    "batch_size": 24,
+    "seq_len": 128,
+    "lr": 0.003,
+    "total_wall_seconds": 156.92
+  },
+  "models": {
+    "vanilla_rnn": {
+      "name": "vanilla_rnn",
+      "group": "core",
+      "params": 314195,
+      "train_seconds": 237.24,
+      "best_val_loss": 1.7255,
+      "eval_val_loss": 1.7138,
+      "val_bpc": 2.4725,
+      "val_ppl": 5.55,
+      "extrapolation": {
+        "128": 1.7138,
+        "256": 1.6972,
+        "512": 1.6969
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1638,
+          "val_loss": 4.1528,
+          "val_bpc": 5.9913,
+          "val_ppl": 63.613,
+          "elapsed_s": 1.14
+        },
+        {
+          "step": 90,
+          "train_loss": 2.8447,
+          "val_loss": 2.1857,
+          "val_bpc": 3.1532,
+          "val_ppl": 8.896,
+          "elapsed_s": 24.26
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0717,
+          "val_loss": 1.9705,
+          "val_bpc": 2.8428,
+          "val_ppl": 7.174,
+          "elapsed_s": 47.82
+        },
+        {
+          "step": 270,
+          "train_loss": 1.9036,
+          "val_loss": 1.8991,
+          "val_bpc": 2.7398,
+          "val_ppl": 6.68,
+          "elapsed_s": 70.97
+        },
+        {
+          "step": 360,
+          "train_loss": 1.8146,
+          "val_loss": 1.853,
+          "val_bpc": 2.6733,
+          "val_ppl": 6.379,
+          "elapsed_s": 93.42
+        },
+        {
+          "step": 450,
+          "train_loss": 1.7683,
+          "val_loss": 1.8035,
+          "val_bpc": 2.602,
+          "val_ppl": 6.071,
+          "elapsed_s": 117.08
+        },
+        {
+          "step": 540,
+          "train_loss": 1.7233,
+          "val_loss": 1.7802,
+          "val_bpc": 2.5683,
+          "val_ppl": 5.931,
+          "elapsed_s": 140.69
+        },
+        {
+          "step": 630,
+          "train_loss": 1.695,
+          "val_loss": 1.7623,
+          "val_bpc": 2.5424,
+          "val_ppl": 5.826,
+          "elapsed_s": 162.88
+        },
+        {
+          "step": 720,
+          "train_loss": 1.6789,
+          "val_loss": 1.7458,
+          "val_bpc": 2.5187,
+          "val_ppl": 5.731,
+          "elapsed_s": 186.93
+        },
+        {
+          "step": 810,
+          "train_loss": 1.6688,
+          "val_loss": 1.7325,
+          "val_bpc": 2.4994,
+          "val_ppl": 5.655,
+          "elapsed_s": 212.89
+        },
+        {
+          "step": 900,
+          "train_loss": 1.6505,
+          "val_loss": 1.7255,
+          "val_bpc": 2.4894,
+          "val_ppl": 5.616,
+          "elapsed_s": 237.24
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, which his part then,\nCome, you dead is the best to them, my lord, and not still let they that what make the nanger'd of set of this anstance them as you that we in you may he do our touch of slains\nThat had his courted\nSirst prother,\nAnd to the body, I can the",
+      "checkpoint": "results\\checkpoints\\vanilla_rnn.pt"
+    },
+    "vanilla_gru": {
+      "name": "vanilla_gru",
+      "group": "core",
+      "params": 311953,
+      "train_seconds": 389.02,
+      "best_val_loss": 1.8794,
+      "eval_val_loss": 1.8681,
+      "val_bpc": 2.6951,
+      "val_ppl": 6.476,
+      "extrapolation": {
+        "128": 1.8681,
+        "256": 1.8558,
+        "512": 1.8535
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1785,
+          "val_loss": 4.173,
+          "val_bpc": 6.0204,
+          "val_ppl": 64.912,
+          "elapsed_s": 1.59
+        },
+        {
+          "step": 90,
+          "train_loss": 3.4549,
+          "val_loss": 3.0669,
+          "val_bpc": 4.4246,
+          "val_ppl": 21.476,
+          "elapsed_s": 35.31
+        },
+        {
+          "step": 180,
+          "train_loss": 2.7545,
+          "val_loss": 2.4882,
+          "val_bpc": 3.5897,
+          "val_ppl": 12.04,
+          "elapsed_s": 69.8
+        },
+        {
+          "step": 270,
+          "train_loss": 2.3723,
+          "val_loss": 2.2226,
+          "val_bpc": 3.2066,
+          "val_ppl": 9.232,
+          "elapsed_s": 103.26
+        },
+        {
+          "step": 360,
+          "train_loss": 2.1708,
+          "val_loss": 2.1088,
+          "val_bpc": 3.0423,
+          "val_ppl": 8.238,
+          "elapsed_s": 138.86
+        },
+        {
+          "step": 450,
+          "train_loss": 2.0688,
+          "val_loss": 2.0181,
+          "val_bpc": 2.9115,
+          "val_ppl": 7.524,
+          "elapsed_s": 172.76
+        },
+        {
+          "step": 540,
+          "train_loss": 1.9792,
+          "val_loss": 1.9626,
+          "val_bpc": 2.8314,
+          "val_ppl": 7.117,
+          "elapsed_s": 209.36
+        },
+        {
+          "step": 630,
+          "train_loss": 1.9222,
+          "val_loss": 1.9286,
+          "val_bpc": 2.7824,
+          "val_ppl": 6.88,
+          "elapsed_s": 247.37
+        },
+        {
+          "step": 720,
+          "train_loss": 1.8858,
+          "val_loss": 1.9047,
+          "val_bpc": 2.7479,
+          "val_ppl": 6.717,
+          "elapsed_s": 312.62
+        },
+        {
+          "step": 810,
+          "train_loss": 1.8673,
+          "val_loss": 1.887,
+          "val_bpc": 2.7224,
+          "val_ppl": 6.6,
+          "elapsed_s": 347.13
+        },
+        {
+          "step": 900,
+          "train_loss": 1.8462,
+          "val_loss": 1.8794,
+          "val_bpc": 2.7114,
+          "val_ppl": 6.55,
+          "elapsed_s": 389.02
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, whing,\nAnd leave thas the wame me and he weet.\n\nMORYO:\nI presceted all he sanged of the more to can the sowliog\nThou have mer their that brace dantal'd with to prean\nhother. all I wands my done this may\nAnd wander leart, whoad the sleak for the king.\n\nMENWARCE",
+      "checkpoint": "results\\checkpoints\\vanilla_gru.pt"
+    },
+    "res_gru": {
+      "name": "res_gru",
+      "group": "core",
+      "params": 318305,
+      "pe_scale": -0.00135,
+      "train_seconds": 252.65,
+      "best_val_loss": 1.6649,
+      "eval_val_loss": 1.6467,
+      "val_bpc": 2.3757,
+      "val_ppl": 5.19,
+      "extrapolation": {
+        "128": 1.6467,
+        "256": 1.6317,
+        "512": 1.6279
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1682,
+          "val_loss": 4.1538,
+          "val_bpc": 5.9926,
+          "val_ppl": 63.674,
+          "elapsed_s": 1.0
+        },
+        {
+          "step": 90,
+          "train_loss": 2.9136,
+          "val_loss": 2.1949,
+          "val_bpc": 3.1665,
+          "val_ppl": 8.979,
+          "elapsed_s": 25.11
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0467,
+          "val_loss": 1.9351,
+          "val_bpc": 2.7918,
+          "val_ppl": 6.925,
+          "elapsed_s": 49.98
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8387,
+          "val_loss": 1.869,
+          "val_bpc": 2.6965,
+          "val_ppl": 6.482,
+          "elapsed_s": 75.44
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7303,
+          "val_loss": 1.8023,
+          "val_bpc": 2.6002,
+          "val_ppl": 6.064,
+          "elapsed_s": 100.71
+        },
+        {
+          "step": 450,
+          "train_loss": 1.6747,
+          "val_loss": 1.7503,
+          "val_bpc": 2.5251,
+          "val_ppl": 5.756,
+          "elapsed_s": 126.43
+        },
+        {
+          "step": 540,
+          "train_loss": 1.6236,
+          "val_loss": 1.7226,
+          "val_bpc": 2.4852,
+          "val_ppl": 5.599,
+          "elapsed_s": 151.97
+        },
+        {
+          "step": 630,
+          "train_loss": 1.5918,
+          "val_loss": 1.7078,
+          "val_bpc": 2.4638,
+          "val_ppl": 5.517,
+          "elapsed_s": 177.5
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5762,
+          "val_loss": 1.6836,
+          "val_bpc": 2.4289,
+          "val_ppl": 5.385,
+          "elapsed_s": 203.94
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5639,
+          "val_loss": 1.6649,
+          "val_bpc": 2.402,
+          "val_ppl": 5.285,
+          "elapsed_s": 228.43
+        },
+        {
+          "step": 900,
+          "train_loss": 1.5433,
+          "val_loss": 1.6649,
+          "val_bpc": 2.402,
+          "val_ppl": 5.285,
+          "elapsed_s": 252.65
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, sir?\nThe counter than the wish it for my how a ams of her;\nWho have not to but it not would in thy death.\n\nCAPULET:\nWhat that thee me:\nIf have late of honour and seat her serving for their fless,\nOr arry, thou words thou when the present,\nThe grow to a triff; ",
+      "checkpoint": "results\\checkpoints\\res_gru.pt"
+    },
+    "wkv_softmax_rnn": {
+      "name": "wkv_softmax_rnn",
+      "group": "core",
+      "params": 312833,
+      "pe_scale": 0.00079,
+      "train_seconds": 357.29,
+      "best_val_loss": 1.738,
+      "eval_val_loss": 1.723,
+      "val_bpc": 2.4858,
+      "val_ppl": 5.601,
+      "extrapolation": {
+        "128": 1.723,
+        "256": 1.7036,
+        "512": 1.7009
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.2538,
+          "val_loss": 4.2018,
+          "val_bpc": 6.0619,
+          "val_ppl": 66.804,
+          "elapsed_s": 2.03
+        },
+        {
+          "step": 90,
+          "train_loss": 2.946,
+          "val_loss": 2.3373,
+          "val_bpc": 3.372,
+          "val_ppl": 10.353,
+          "elapsed_s": 36.19
+        },
+        {
+          "step": 180,
+          "train_loss": 2.2126,
+          "val_loss": 2.0937,
+          "val_bpc": 3.0205,
+          "val_ppl": 8.115,
+          "elapsed_s": 71.26
+        },
+        {
+          "step": 270,
+          "train_loss": 2.0089,
+          "val_loss": 1.9677,
+          "val_bpc": 2.8388,
+          "val_ppl": 7.154,
+          "elapsed_s": 106.23
+        },
+        {
+          "step": 360,
+          "train_loss": 1.879,
+          "val_loss": 1.9016,
+          "val_bpc": 2.7435,
+          "val_ppl": 6.697,
+          "elapsed_s": 141.54
+        },
+        {
+          "step": 450,
+          "train_loss": 1.8046,
+          "val_loss": 1.8616,
+          "val_bpc": 2.6857,
+          "val_ppl": 6.434,
+          "elapsed_s": 176.51
+        },
+        {
+          "step": 540,
+          "train_loss": 1.7342,
+          "val_loss": 1.8276,
+          "val_bpc": 2.6367,
+          "val_ppl": 6.219,
+          "elapsed_s": 211.96
+        },
+        {
+          "step": 630,
+          "train_loss": 1.687,
+          "val_loss": 1.7977,
+          "val_bpc": 2.5936,
+          "val_ppl": 6.036,
+          "elapsed_s": 246.25
+        },
+        {
+          "step": 720,
+          "train_loss": 1.657,
+          "val_loss": 1.7635,
+          "val_bpc": 2.5442,
+          "val_ppl": 5.833,
+          "elapsed_s": 282.61
+        },
+        {
+          "step": 810,
+          "train_loss": 1.6354,
+          "val_loss": 1.7437,
+          "val_bpc": 2.5156,
+          "val_ppl": 5.718,
+          "elapsed_s": 319.99
+        },
+        {
+          "step": 900,
+          "train_loss": 1.6086,
+          "val_loss": 1.738,
+          "val_bpc": 2.5074,
+          "val_ppl": 5.686,
+          "elapsed_s": 357.29
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, which she see the paster\nHow common heart, my such thee, my said be him\nTo his hath and cannot noble the man, but a haves.\n\nKING EDWARD IV:\nThe cruch it that her a many thing with his had\nWorning said mothing one thou say fitter to cannot my the hands be death",
+      "checkpoint": "results\\checkpoints\\wkv_softmax_rnn.pt"
+    },
+    "softmax_state_rnn": {
+      "name": "softmax_state_rnn",
+      "group": "core",
+      "params": 318929,
+      "pe_scale": 0.00141,
+      "train_seconds": 225.85,
+      "best_val_loss": 1.6996,
+      "eval_val_loss": 1.6793,
+      "val_bpc": 2.4227,
+      "val_ppl": 5.362,
+      "extrapolation": {
+        "128": 1.6793,
+        "256": 1.6583,
+        "512": 1.6561
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1811,
+          "val_loss": 4.155,
+          "val_bpc": 5.9944,
+          "val_ppl": 63.752,
+          "elapsed_s": 1.16
+        },
+        {
+          "step": 90,
+          "train_loss": 2.7467,
+          "val_loss": 2.1686,
+          "val_bpc": 3.1286,
+          "val_ppl": 8.746,
+          "elapsed_s": 22.62
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0305,
+          "val_loss": 1.9792,
+          "val_bpc": 2.8553,
+          "val_ppl": 7.237,
+          "elapsed_s": 44.52
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8547,
+          "val_loss": 1.9117,
+          "val_bpc": 2.758,
+          "val_ppl": 6.765,
+          "elapsed_s": 67.17
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7499,
+          "val_loss": 1.8598,
+          "val_bpc": 2.6832,
+          "val_ppl": 6.423,
+          "elapsed_s": 89.31
+        },
+        {
+          "step": 450,
+          "train_loss": 1.6954,
+          "val_loss": 1.8059,
+          "val_bpc": 2.6053,
+          "val_ppl": 6.085,
+          "elapsed_s": 111.84
+        },
+        {
+          "step": 540,
+          "train_loss": 1.6395,
+          "val_loss": 1.7772,
+          "val_bpc": 2.5639,
+          "val_ppl": 5.913,
+          "elapsed_s": 134.42
+        },
+        {
+          "step": 630,
+          "train_loss": 1.6006,
+          "val_loss": 1.7596,
+          "val_bpc": 2.5385,
+          "val_ppl": 5.81,
+          "elapsed_s": 157.68
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5777,
+          "val_loss": 1.7233,
+          "val_bpc": 2.4861,
+          "val_ppl": 5.603,
+          "elapsed_s": 180.52
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5585,
+          "val_loss": 1.6996,
+          "val_bpc": 2.4521,
+          "val_ppl": 5.472,
+          "elapsed_s": 203.69
+        },
+        {
+          "step": 900,
+          "train_loss": 1.5354,
+          "val_loss": 1.7,
+          "val_bpc": 2.4525,
+          "val_ppl": 5.474,
+          "elapsed_s": 225.85
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, sir!\nAy, when the breathed fear; and so shall seer them.\n\nKING RICHARD II:\nAs thereof all the tongue of the all that a purge.\n\nCOMINIUS:\nWhat will be his toward to be here.\n\nFirst Cerchard:\nBut that men an your king.\n\nGLOUCESTER:\nWhat is the more remembery to ",
+      "checkpoint": "results\\checkpoints\\softmax_state_rnn.pt"
+    },
+    "transformer": {
+      "name": "transformer",
+      "group": "core",
+      "params": 316385,
+      "pe_scale": 0.09558,
+      "train_seconds": 212.78,
+      "best_val_loss": 2.095,
+      "eval_val_loss": 2.0898,
+      "val_bpc": 3.0149,
+      "val_ppl": 8.083,
+      "extrapolation": {
+        "128": 2.0898,
+        "256": 2.3977,
+        "512": 2.6221
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1996,
+          "val_loss": 4.1509,
+          "val_bpc": 5.9885,
+          "val_ppl": 63.492,
+          "elapsed_s": 0.78
+        },
+        {
+          "step": 90,
+          "train_loss": 2.9462,
+          "val_loss": 2.5236,
+          "val_bpc": 3.6407,
+          "val_ppl": 12.473,
+          "elapsed_s": 21.27
+        },
+        {
+          "step": 180,
+          "train_loss": 2.5014,
+          "val_loss": 2.4526,
+          "val_bpc": 3.5384,
+          "val_ppl": 11.619,
+          "elapsed_s": 42.25
+        },
+        {
+          "step": 270,
+          "train_loss": 2.4518,
+          "val_loss": 2.4426,
+          "val_bpc": 3.524,
+          "val_ppl": 11.503,
+          "elapsed_s": 63.81
+        },
+        {
+          "step": 360,
+          "train_loss": 2.3998,
+          "val_loss": 2.3589,
+          "val_bpc": 3.4032,
+          "val_ppl": 10.58,
+          "elapsed_s": 85.09
+        },
+        {
+          "step": 450,
+          "train_loss": 2.3341,
+          "val_loss": 2.2689,
+          "val_bpc": 3.2733,
+          "val_ppl": 9.668,
+          "elapsed_s": 106.39
+        },
+        {
+          "step": 540,
+          "train_loss": 2.2621,
+          "val_loss": 2.2129,
+          "val_bpc": 3.1925,
+          "val_ppl": 9.142,
+          "elapsed_s": 127.8
+        },
+        {
+          "step": 630,
+          "train_loss": 2.2054,
+          "val_loss": 2.1658,
+          "val_bpc": 3.1246,
+          "val_ppl": 8.722,
+          "elapsed_s": 149.12
+        },
+        {
+          "step": 720,
+          "train_loss": 2.1649,
+          "val_loss": 2.1306,
+          "val_bpc": 3.0739,
+          "val_ppl": 8.42,
+          "elapsed_s": 170.45
+        },
+        {
+          "step": 810,
+          "train_loss": 2.1396,
+          "val_loss": 2.101,
+          "val_bpc": 3.0312,
+          "val_ppl": 8.175,
+          "elapsed_s": 191.29
+        },
+        {
+          "step": 900,
+          "train_loss": 2.1135,
+          "val_loss": 2.095,
+          "val_bpc": 3.0224,
+          "val_ppl": 8.125,
+          "elapsed_s": 212.78
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, shingher hepe the weard\nThis look of arer cin there thim by ath thers wart\nWe then leanghe if cote we y thene hendset t omust t tincala hees ouriss momend imererer hen me omoue le arert hea in.\nAngr menen agheale t nd houeen, t mean an ther the st t t, meithe ",
+      "checkpoint": "results\\checkpoints\\transformer.pt"
+    },
+    "transformer_rope": {
+      "name": "transformer_rope",
+      "group": "core",
+      "params": 316384,
+      "pe_scale": null,
+      "train_seconds": 151.54,
+      "best_val_loss": 1.7889,
+      "eval_val_loss": 1.7702,
+      "val_bpc": 2.5539,
+      "val_ppl": 5.872,
+      "extrapolation": {
+        "128": 1.7702,
+        "256": 1.9854,
+        "512": 2.6428
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1882,
+          "val_loss": 4.1463,
+          "val_bpc": 5.9819,
+          "val_ppl": 63.201,
+          "elapsed_s": 0.49
+        },
+        {
+          "step": 90,
+          "train_loss": 2.8335,
+          "val_loss": 2.2991,
+          "val_bpc": 3.3169,
+          "val_ppl": 9.965,
+          "elapsed_s": 15.56
+        },
+        {
+          "step": 180,
+          "train_loss": 2.2422,
+          "val_loss": 2.126,
+          "val_bpc": 3.0672,
+          "val_ppl": 8.382,
+          "elapsed_s": 30.65
+        },
+        {
+          "step": 270,
+          "train_loss": 2.0897,
+          "val_loss": 2.0323,
+          "val_bpc": 2.932,
+          "val_ppl": 7.631,
+          "elapsed_s": 45.89
+        },
+        {
+          "step": 360,
+          "train_loss": 1.9803,
+          "val_loss": 1.9617,
+          "val_bpc": 2.8301,
+          "val_ppl": 7.111,
+          "elapsed_s": 61.09
+        },
+        {
+          "step": 450,
+          "train_loss": 1.9124,
+          "val_loss": 1.9075,
+          "val_bpc": 2.7519,
+          "val_ppl": 6.736,
+          "elapsed_s": 76.43
+        },
+        {
+          "step": 540,
+          "train_loss": 1.8426,
+          "val_loss": 1.8747,
+          "val_bpc": 2.7046,
+          "val_ppl": 6.519,
+          "elapsed_s": 91.72
+        },
+        {
+          "step": 630,
+          "train_loss": 1.7957,
+          "val_loss": 1.8468,
+          "val_bpc": 2.6644,
+          "val_ppl": 6.34,
+          "elapsed_s": 106.83
+        },
+        {
+          "step": 720,
+          "train_loss": 1.7621,
+          "val_loss": 1.8231,
+          "val_bpc": 2.6302,
+          "val_ppl": 6.191,
+          "elapsed_s": 121.94
+        },
+        {
+          "step": 810,
+          "train_loss": 1.7414,
+          "val_loss": 1.7947,
+          "val_bpc": 2.5893,
+          "val_ppl": 6.018,
+          "elapsed_s": 137.08
+        },
+        {
+          "step": 900,
+          "train_loss": 1.7159,
+          "val_loss": 1.7889,
+          "val_bpc": 2.5808,
+          "val_ppl": 5.983,
+          "elapsed_s": 151.54
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, so with langer,\nHer the sward that than and to grace to came\nhim bear seep our may not stranged charget the give the man's not that my wors,\nTheyen your that hath feart thenremake\nA yoursearceappaliellofforeweas thetidesthawhoforesthareareveaddeasthatheattthee",
+      "checkpoint": "results\\checkpoints\\transformer_rope.pt"
+    },
+    "abl_no_residual": {
+      "name": "abl_no_residual",
+      "group": "ablation",
+      "params": 318929,
+      "pe_scale": 0.02261,
+      "train_seconds": 218.63,
+      "best_val_loss": 3.3176,
+      "eval_val_loss": 3.3285,
+      "val_bpc": 4.802,
+      "val_ppl": 27.896,
+      "extrapolation": {
+        "128": 3.3285,
+        "256": 3.3237,
+        "512": 3.3271
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1944,
+          "val_loss": 4.1535,
+          "val_bpc": 5.9923,
+          "val_ppl": 63.659,
+          "elapsed_s": 1.17
+        },
+        {
+          "step": 90,
+          "train_loss": 3.4235,
+          "val_loss": 3.3433,
+          "val_bpc": 4.8234,
+          "val_ppl": 28.314,
+          "elapsed_s": 22.12
+        },
+        {
+          "step": 180,
+          "train_loss": 3.3168,
+          "val_loss": 3.3176,
+          "val_bpc": 4.7863,
+          "val_ppl": 27.595,
+          "elapsed_s": 43.76
+        },
+        {
+          "step": 270,
+          "train_loss": 3.3114,
+          "val_loss": 3.342,
+          "val_bpc": 4.8215,
+          "val_ppl": 28.275,
+          "elapsed_s": 66.43
+        },
+        {
+          "step": 360,
+          "train_loss": 3.3133,
+          "val_loss": 3.3443,
+          "val_bpc": 4.8248,
+          "val_ppl": 28.341,
+          "elapsed_s": 89.38
+        },
+        {
+          "step": 450,
+          "train_loss": 3.3121,
+          "val_loss": 3.3487,
+          "val_bpc": 4.8312,
+          "val_ppl": 28.467,
+          "elapsed_s": 112.38
+        },
+        {
+          "step": 540,
+          "train_loss": 3.3093,
+          "val_loss": 3.3418,
+          "val_bpc": 4.8212,
+          "val_ppl": 28.271,
+          "elapsed_s": 135.55
+        },
+        {
+          "step": 630,
+          "train_loss": 3.3093,
+          "val_loss": 3.3388,
+          "val_bpc": 4.8168,
+          "val_ppl": 28.185,
+          "elapsed_s": 158.03
+        },
+        {
+          "step": 720,
+          "train_loss": 3.3048,
+          "val_loss": 3.3381,
+          "val_bpc": 4.8158,
+          "val_ppl": 28.165,
+          "elapsed_s": 178.07
+        },
+        {
+          "step": 810,
+          "train_loss": 3.3088,
+          "val_loss": 3.3384,
+          "val_bpc": 4.8163,
+          "val_ppl": 28.175,
+          "elapsed_s": 198.33
+        },
+        {
+          "step": 900,
+          "train_loss": 3.3051,
+          "val_loss": 3.3394,
+          "val_bpc": 4.8178,
+          "val_ppl": 28.203,
+          "elapsed_s": 218.63
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, ogio eecmo i e  r sleu   hfuau ro f aee et s e y i    tehnstecre   eouso o lt  abt u  nthe ih eimt h  h,g se,ca   tli   nosetn  ga\nntc\nrtnisI  uopooahano aha e   eua pas  taaia ylceerIa a tossi, tnasn ooo ewtytaey yucitot iohd  s e ie f i er r   og e sii ie sm",
+      "checkpoint": "results\\checkpoints\\abl_no_residual.pt"
+    },
+    "abl_no_layernorm": {
+      "name": "abl_no_layernorm",
+      "group": "ablation",
+      "params": 317201,
+      "pe_scale": 0.0026,
+      "train_seconds": 218.4,
+      "best_val_loss": 1.9364,
+      "eval_val_loss": 1.9228,
+      "val_bpc": 2.774,
+      "val_ppl": 6.84,
+      "extrapolation": {
+        "128": 1.9228,
+        "256": 1.9123,
+        "512": 1.9144
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1745,
+          "val_loss": 4.1744,
+          "val_bpc": 6.0224,
+          "val_ppl": 65.001,
+          "elapsed_s": 1.19
+        },
+        {
+          "step": 90,
+          "train_loss": 3.4136,
+          "val_loss": 2.915,
+          "val_bpc": 4.2054,
+          "val_ppl": 18.449,
+          "elapsed_s": 22.25
+        },
+        {
+          "step": 180,
+          "train_loss": 2.6992,
+          "val_loss": 2.5041,
+          "val_bpc": 3.6127,
+          "val_ppl": 12.233,
+          "elapsed_s": 45.56
+        },
+        {
+          "step": 270,
+          "train_loss": 2.3989,
+          "val_loss": 2.2703,
+          "val_bpc": 3.2753,
+          "val_ppl": 9.682,
+          "elapsed_s": 68.48
+        },
+        {
+          "step": 360,
+          "train_loss": 2.2268,
+          "val_loss": 2.1736,
+          "val_bpc": 3.1359,
+          "val_ppl": 8.79,
+          "elapsed_s": 91.29
+        },
+        {
+          "step": 450,
+          "train_loss": 2.1314,
+          "val_loss": 2.0757,
+          "val_bpc": 2.9946,
+          "val_ppl": 7.97,
+          "elapsed_s": 114.26
+        },
+        {
+          "step": 540,
+          "train_loss": 2.0436,
+          "val_loss": 2.0276,
+          "val_bpc": 2.9252,
+          "val_ppl": 7.596,
+          "elapsed_s": 137.41
+        },
+        {
+          "step": 630,
+          "train_loss": 1.9769,
+          "val_loss": 1.9952,
+          "val_bpc": 2.8785,
+          "val_ppl": 7.354,
+          "elapsed_s": 157.76
+        },
+        {
+          "step": 720,
+          "train_loss": 1.9393,
+          "val_loss": 1.9672,
+          "val_bpc": 2.838,
+          "val_ppl": 7.15,
+          "elapsed_s": 178.0
+        },
+        {
+          "step": 810,
+          "train_loss": 1.9134,
+          "val_loss": 1.9469,
+          "val_bpc": 2.8088,
+          "val_ppl": 7.007,
+          "elapsed_s": 198.32
+        },
+        {
+          "step": 900,
+          "train_loss": 1.8885,
+          "val_loss": 1.9364,
+          "val_bpc": 2.7936,
+          "val_ppl": 6.934,
+          "elapsed_s": 218.4
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, why some an the mait prean lived\nTo bester beath in thing master merems.\n\nLADY YORK:\nAnd he dot crom the will my traster:\nBy may will now sire poir boint mester pan that thy love.\n\nLEONTES:\nHe for you home, surn I gan, with on thee farten and the in the that n",
+      "checkpoint": "results\\checkpoints\\abl_no_layernorm.pt"
+    },
+    "abl_no_pe": {
+      "name": "abl_no_pe",
+      "group": "ablation",
+      "params": 318928,
+      "train_seconds": 350.01,
+      "best_val_loss": 1.678,
+      "eval_val_loss": 1.6634,
+      "val_bpc": 2.3998,
+      "val_ppl": 5.277,
+      "extrapolation": {
+        "128": 1.6634,
+        "256": 1.6414,
+        "512": 1.6352
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1815,
+          "val_loss": 4.1559,
+          "val_bpc": 5.9957,
+          "val_ppl": 63.809,
+          "elapsed_s": 2.26
+        },
+        {
+          "step": 90,
+          "train_loss": 2.6881,
+          "val_loss": 2.1296,
+          "val_bpc": 3.0724,
+          "val_ppl": 8.412,
+          "elapsed_s": 37.39
+        },
+        {
+          "step": 180,
+          "train_loss": 1.9904,
+          "val_loss": 1.9592,
+          "val_bpc": 2.8265,
+          "val_ppl": 7.094,
+          "elapsed_s": 72.92
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8232,
+          "val_loss": 1.8908,
+          "val_bpc": 2.7278,
+          "val_ppl": 6.625,
+          "elapsed_s": 109.37
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7256,
+          "val_loss": 1.8376,
+          "val_bpc": 2.6511,
+          "val_ppl": 6.282,
+          "elapsed_s": 142.93
+        },
+        {
+          "step": 450,
+          "train_loss": 1.6721,
+          "val_loss": 1.774,
+          "val_bpc": 2.5593,
+          "val_ppl": 5.894,
+          "elapsed_s": 178.98
+        },
+        {
+          "step": 540,
+          "train_loss": 1.6189,
+          "val_loss": 1.7538,
+          "val_bpc": 2.5303,
+          "val_ppl": 5.777,
+          "elapsed_s": 215.64
+        },
+        {
+          "step": 630,
+          "train_loss": 1.5819,
+          "val_loss": 1.7334,
+          "val_bpc": 2.5008,
+          "val_ppl": 5.66,
+          "elapsed_s": 251.84
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5592,
+          "val_loss": 1.6945,
+          "val_bpc": 2.4447,
+          "val_ppl": 5.444,
+          "elapsed_s": 285.18
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5381,
+          "val_loss": 1.6814,
+          "val_bpc": 2.4258,
+          "val_ppl": 5.373,
+          "elapsed_s": 315.7
+        },
+        {
+          "step": 900,
+          "train_loss": 1.518,
+          "val_loss": 1.678,
+          "val_bpc": 2.4209,
+          "val_ppl": 5.355,
+          "elapsed_s": 350.01
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, but to the great made:\nWhich love me stay of my lord, we do me,\nAnd not to have resortent to the come my prince.\n\nLADY CAPULET:\nWell, were stander'd fee, I'll be still stay!\n\nFirst Servant:\nStand misined, thou to the done days thee can a pass,\nAnd they deterta",
+      "checkpoint": "results\\checkpoints\\abl_no_pe.pt"
+    },
+    "abl_learned_pe": {
+      "name": "abl_learned_pe",
+      "group": "ablation",
+      "params": 331216,
+      "train_seconds": 350.09,
+      "best_val_loss": 1.6865,
+      "eval_val_loss": 1.6739,
+      "val_bpc": 2.4149,
+      "val_ppl": 5.333,
+      "extrapolation": {
+        "128": 1.6739,
+        "256": 1.657,
+        "512": 1.6561
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.2075,
+          "val_loss": 4.1859,
+          "val_bpc": 6.039,
+          "val_ppl": 65.753,
+          "elapsed_s": 2.53
+        },
+        {
+          "step": 90,
+          "train_loss": 2.7533,
+          "val_loss": 2.1704,
+          "val_bpc": 3.1312,
+          "val_ppl": 8.762,
+          "elapsed_s": 37.25
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0399,
+          "val_loss": 1.9782,
+          "val_bpc": 2.854,
+          "val_ppl": 7.23,
+          "elapsed_s": 71.22
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8669,
+          "val_loss": 1.9132,
+          "val_bpc": 2.7602,
+          "val_ppl": 6.775,
+          "elapsed_s": 108.15
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7593,
+          "val_loss": 1.8503,
+          "val_bpc": 2.6694,
+          "val_ppl": 6.362,
+          "elapsed_s": 143.07
+        },
+        {
+          "step": 450,
+          "train_loss": 1.7004,
+          "val_loss": 1.7947,
+          "val_bpc": 2.5892,
+          "val_ppl": 6.018,
+          "elapsed_s": 176.91
+        },
+        {
+          "step": 540,
+          "train_loss": 1.642,
+          "val_loss": 1.7666,
+          "val_bpc": 2.5487,
+          "val_ppl": 5.851,
+          "elapsed_s": 214.0
+        },
+        {
+          "step": 630,
+          "train_loss": 1.6017,
+          "val_loss": 1.7469,
+          "val_bpc": 2.5202,
+          "val_ppl": 5.737,
+          "elapsed_s": 250.26
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5782,
+          "val_loss": 1.7083,
+          "val_bpc": 2.4646,
+          "val_ppl": 5.52,
+          "elapsed_s": 282.06
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5596,
+          "val_loss": 1.6883,
+          "val_bpc": 2.4357,
+          "val_ppl": 5.41,
+          "elapsed_s": 313.45
+        },
+        {
+          "step": 900,
+          "train_loss": 1.534,
+          "val_loss": 1.6865,
+          "val_bpc": 2.4331,
+          "val_ppl": 5.4,
+          "elapsed_s": 350.08
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, sirraw the loves?\nO such from the long of the stas and sweet\none in my than a plains of part.\n\nBRUTUS:\nWhat from the best she shameteds of seems;\nIs you art to think he sear fear that a make\nThe wight spore howself procuseds comest it my bed\nFor my sovereignes",
+      "checkpoint": "results\\checkpoints\\abl_learned_pe.pt"
+    },
+    "abl_no_softmax_norm": {
+      "name": "abl_no_softmax_norm",
+      "group": "ablation",
+      "params": 318929,
+      "pe_scale": 0.0004,
+      "train_seconds": 199.4,
+      "best_val_loss": 1.6907,
+      "eval_val_loss": 1.6733,
+      "val_bpc": 2.4141,
+      "val_ppl": 5.33,
+      "extrapolation": {
+        "128": 1.6733,
+        "256": 1.653,
+        "512": 1.6508
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.1811,
+          "val_loss": 4.155,
+          "val_bpc": 5.9944,
+          "val_ppl": 63.752,
+          "elapsed_s": 1.09
+        },
+        {
+          "step": 90,
+          "train_loss": 2.7421,
+          "val_loss": 2.1726,
+          "val_bpc": 3.1344,
+          "val_ppl": 8.781,
+          "elapsed_s": 21.57
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0256,
+          "val_loss": 1.9776,
+          "val_bpc": 2.853,
+          "val_ppl": 7.225,
+          "elapsed_s": 42.13
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8575,
+          "val_loss": 1.9113,
+          "val_bpc": 2.7575,
+          "val_ppl": 6.762,
+          "elapsed_s": 63.18
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7545,
+          "val_loss": 1.8495,
+          "val_bpc": 2.6682,
+          "val_ppl": 6.356,
+          "elapsed_s": 84.57
+        },
+        {
+          "step": 450,
+          "train_loss": 1.7025,
+          "val_loss": 1.7887,
+          "val_bpc": 2.5805,
+          "val_ppl": 5.982,
+          "elapsed_s": 105.78
+        },
+        {
+          "step": 540,
+          "train_loss": 1.6478,
+          "val_loss": 1.7696,
+          "val_bpc": 2.553,
+          "val_ppl": 5.869,
+          "elapsed_s": 125.41
+        },
+        {
+          "step": 630,
+          "train_loss": 1.6107,
+          "val_loss": 1.7569,
+          "val_bpc": 2.5347,
+          "val_ppl": 5.795,
+          "elapsed_s": 144.06
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5875,
+          "val_loss": 1.7158,
+          "val_bpc": 2.4754,
+          "val_ppl": 5.561,
+          "elapsed_s": 162.83
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5695,
+          "val_loss": 1.6909,
+          "val_bpc": 2.4394,
+          "val_ppl": 5.424,
+          "elapsed_s": 181.44
+        },
+        {
+          "step": 900,
+          "train_loss": 1.5453,
+          "val_loss": 1.6907,
+          "val_bpc": 2.4392,
+          "val_ppl": 5.423,
+          "elapsed_s": 199.4
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, but to have\nnot in little shall be thee of your for than I am fair\nAnd who land the stoles the this contry;\nI'll tell that his throod some words: which a casting as that the lovest\nAnd the worthy fear holds to but I.\n\nPRINCE EDWARD:\nI will and the cannot comes",
+      "checkpoint": "results\\checkpoints\\abl_no_softmax_norm.pt"
+    },
+    "abl_res_gru_no_pe": {
+      "name": "abl_res_gru_no_pe",
+      "group": "ablation",
+      "params": 318304,
+      "train_seconds": 311.09,
+      "best_val_loss": 1.6686,
+      "eval_val_loss": 1.6548,
+      "val_bpc": 2.3874,
+      "val_ppl": 5.232,
+      "extrapolation": {
+        "128": 1.6548,
+        "256": 1.6344,
+        "512": 1.6305
+      },
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 4.196,
+          "val_loss": 4.1892,
+          "val_bpc": 6.0437,
+          "val_ppl": 65.969,
+          "elapsed_s": 7.01
+        },
+        {
+          "step": 90,
+          "train_loss": 2.8625,
+          "val_loss": 2.1729,
+          "val_bpc": 3.1349,
+          "val_ppl": 8.784,
+          "elapsed_s": 105.07
+        },
+        {
+          "step": 180,
+          "train_loss": 2.0324,
+          "val_loss": 1.9287,
+          "val_bpc": 2.7826,
+          "val_ppl": 6.881,
+          "elapsed_s": 135.89
+        },
+        {
+          "step": 270,
+          "train_loss": 1.8333,
+          "val_loss": 1.8626,
+          "val_bpc": 2.6871,
+          "val_ppl": 6.44,
+          "elapsed_s": 166.91
+        },
+        {
+          "step": 360,
+          "train_loss": 1.7259,
+          "val_loss": 1.7965,
+          "val_bpc": 2.5918,
+          "val_ppl": 6.028,
+          "elapsed_s": 197.47
+        },
+        {
+          "step": 450,
+          "train_loss": 1.6728,
+          "val_loss": 1.7474,
+          "val_bpc": 2.521,
+          "val_ppl": 5.74,
+          "elapsed_s": 220.69
+        },
+        {
+          "step": 540,
+          "train_loss": 1.6197,
+          "val_loss": 1.7251,
+          "val_bpc": 2.4888,
+          "val_ppl": 5.613,
+          "elapsed_s": 238.71
+        },
+        {
+          "step": 630,
+          "train_loss": 1.5896,
+          "val_loss": 1.7077,
+          "val_bpc": 2.4637,
+          "val_ppl": 5.516,
+          "elapsed_s": 256.41
+        },
+        {
+          "step": 720,
+          "train_loss": 1.5734,
+          "val_loss": 1.6855,
+          "val_bpc": 2.4317,
+          "val_ppl": 5.395,
+          "elapsed_s": 274.06
+        },
+        {
+          "step": 810,
+          "train_loss": 1.5602,
+          "val_loss": 1.6686,
+          "val_bpc": 2.4073,
+          "val_ppl": 5.305,
+          "elapsed_s": 292.33
+        },
+        {
+          "step": 900,
+          "train_loss": 1.5403,
+          "val_loss": 1.671,
+          "val_bpc": 2.4107,
+          "val_ppl": 5.317,
+          "elapsed_s": 311.09
+        }
+      ],
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, sir?\nAs what with some heart not to bear a deserved.\n\nCAMILLO:\nThe blood in my bring as one for the such a steal\nThe heavens with freems, we dead it one that with his life,\nSo must say to his grace of yourself.\n\nANGELO:\nThat do some men let the day and being:\n",
+      "checkpoint": "results\\checkpoints\\abl_res_gru_no_pe.pt"
+    }
+  },
+  "inference_scaling": {
+    "res_gru": [
+      {
+        "context_len": 64,
+        "ms_per_token": 0.881,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 128,
+        "ms_per_token": 0.837,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 256,
+        "ms_per_token": 0.774,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 512,
+        "ms_per_token": 0.863,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 1024,
+        "ms_per_token": 0.806,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 2048,
+        "ms_per_token": 0.816,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 4096,
+        "ms_per_token": 0.927,
+        "state_kb": 1.5
+      }
+    ],
+    "wkv_softmax_rnn": [
+      {
+        "context_len": 64,
+        "ms_per_token": 1.553,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 128,
+        "ms_per_token": 1.357,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 256,
+        "ms_per_token": 1.578,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 512,
+        "ms_per_token": 1.533,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 1024,
+        "ms_per_token": 1.618,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 2048,
+        "ms_per_token": 1.433,
+        "state_kb": 3.5
+      },
+      {
+        "context_len": 4096,
+        "ms_per_token": 1.651,
+        "state_kb": 3.5
+      }
+    ],
+    "softmax_state_rnn": [
+      {
+        "context_len": 64,
+        "ms_per_token": 1.835,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 128,
+        "ms_per_token": 1.698,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 256,
+        "ms_per_token": 1.701,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 512,
+        "ms_per_token": 1.584,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 1024,
+        "ms_per_token": 1.8,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 2048,
+        "ms_per_token": 1.522,
+        "state_kb": 39.0
+      },
+      {
+        "context_len": 4096,
+        "ms_per_token": 1.474,
+        "state_kb": 39.0
+      }
+    ],
+    "transformer": [
+      {
+        "context_len": 64,
+        "ms_per_token": 1.032,
+        "state_kb": 240.0
+      },
+      {
+        "context_len": 128,
+        "ms_per_token": 1.134,
+        "state_kb": 432.0
+      },
+      {
+        "context_len": 256,
+        "ms_per_token": 1.381,
+        "state_kb": 816.0
+      },
+      {
+        "context_len": 512,
+        "ms_per_token": 1.456,
+        "state_kb": 1584.0
+      },
+      {
+        "context_len": 1024,
+        "ms_per_token": 1.899,
+        "state_kb": 3120.0
+      },
+      {
+        "context_len": 2048,
+        "ms_per_token": 3.51,
+        "state_kb": 6192.0
+      },
+      {
+        "context_len": 4096,
+        "ms_per_token": 10.131,
+        "state_kb": 12336.0
+      }
+    ]
+  }
+}

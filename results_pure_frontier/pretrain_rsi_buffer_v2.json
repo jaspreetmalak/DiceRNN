@@ -1,0 +1,388 @@
+{
+  "stats": {
+    "cycles": 5,
+    "conjectures_valid": 13,
+    "self_solved": 0,
+    "compressed_laws": 0,
+    "hindsight_verified": 13
+  },
+  "laws": [
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -3,
+        3,
+        15,
+        33,
+        57
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        267,
+        627,
+        1797
+      ],
+      "code": "t = n * n\ny = t * 3\nt = n * 3\ny = y - t\ny = y - 3\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        6,
+        10,
+        16,
+        24,
+        34
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        114,
+        244,
+        654
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s + 4\nreturn s",
+      "n_ops": 9
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        5,
+        9,
+        15,
+        23,
+        33
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        113,
+        243,
+        653
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s + 3\nreturn s",
+      "n_ops": 9
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -1,
+        3,
+        9,
+        17,
+        27
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        107,
+        237,
+        647
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s - 3\nreturn s",
+      "n_ops": 9
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -6,
+        1,
+        16,
+        39,
+        70
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        345,
+        820,
+        2370
+      ],
+      "code": "t = n * n\ny = t * 4\nt = n * 5\ny = y - t\ny = y - 5\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        3,
+        7,
+        15,
+        27,
+        43
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        183,
+        423,
+        1203
+      ],
+      "code": "t = n * n\ny = t * 2\nt = n * 2\ny = y - t\ny = y + 3\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        4,
+        12,
+        24,
+        40,
+        60
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        220,
+        480,
+        1300
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\nreturn s",
+      "n_ops": 7
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -6,
+        -5,
+        0,
+        9,
+        22
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        147,
+        372,
+        1122
+      ],
+      "code": "t = n * n\ny = t * 2\nt = n * 5\ny = y - t\ny = y - 3\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -1,
+        8,
+        25,
+        50,
+        83
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        368,
+        853,
+        2423
+      ],
+      "code": "t = n * n\ny = t * 4\nt = n * 3\ny = y - t\ny = y - 2\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        -5,
+        -4,
+        1,
+        10,
+        23
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        148,
+        373,
+        1123
+      ],
+      "code": "t = n * n\ny = t * 2\nt = n * 5\ny = y - t\ny = y - 2\nreturn y",
+      "n_ops": 6
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        5,
+        12,
+        29,
+        70,
+        169
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        13860,
+        1136689,
+        7645370045
+      ],
+      "code": "a = 2\nb = 5\nfor i in range(n):\n    c = b * 2 + a\n    a = b\n    b = c\nreturn a",
+      "n_ops": 8
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        3,
+        7,
+        13,
+        21,
+        31
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        111,
+        241,
+        651
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s + 1\nreturn s",
+      "n_ops": 9
+    },
+    {
+      "kind": "hindsight_repair",
+      "xs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ys": [
+        2,
+        8,
+        17,
+        29,
+        44
+      ],
+      "ood_xs": [
+        10,
+        15,
+        25
+      ],
+      "ood_ys": [
+        164,
+        359,
+        974
+      ],
+      "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 3\n    s = s + t\ns = s - 1\nreturn s",
+      "n_ops": 9
+    }
+  ]
+}

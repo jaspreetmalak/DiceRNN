@@ -1,0 +1,362 @@
+{
+  "experiment": "RLPT V2 (Anti-Hack, Zero-Drift, Positive-Gain Gated) vs Matched-Compute NTP V2 on FineWeb-Edu + Dolly 15k",
+  "params": 15143256,
+  "extra_base_steps": 800,
+  "ab_steps": 100,
+  "group_size": 6,
+  "rlpt_lr": 6e-05,
+  "kl_beta": 0.08,
+  "pos_star_episodes": 39,
+  "timing_minutes": {
+    "total": 20.13,
+    "ntp_branch": 1.01,
+    "rlpt_branch": 8.5
+  },
+  "base_v2": {
+    "fineweb_ppl_512": 82.69,
+    "fineweb_ppl_1024": 86.9,
+    "dolly_ppl_512": 56.69,
+    "unseen_random_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 96.31,
+      "thought_seg_ppl": 99.42,
+      "mean_delta_ll": -0.0317,
+      "pct_positive_gain": 43.8,
+      "mean_content_f1": 0.19,
+      "format_rate": 58.3,
+      "samples": [
+        {
+          "prefix": "You can read four articles free per month. To have complete access to the thousands of philosophy articles on this site, please\nThe Absurd Heroics of Monsieur Meursault\nAlex Holzman asks what a hero is, and if Camus\u2019 inf",
+          "target": "Something about the \u2018greatness\u2019 of heroes lends context to and brings to vivid life the events in which they took part and often come to represent.",
+          "thought": "Topic: a, and a,",
+          "pred": "The word \u201csmall\u201d is a great way to understand the truth.",
+          "cold_ppl": 113.61,
+          "thought_ppl": 120.22,
+          "delta_ll": -0.0566,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Difference Between Technical Design and Conceptual Design in Software Engineering\nWhat is Software Design? Software design is a process to convert the user requirements into client requirements user interface form, that ",
+          "target": "To transform requirements into a working system designers must satisfy both customers and therefore the system builders.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 202.04,
+          "thought_ppl": 201.76,
+          "delta_ll": 0.0014,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Transmitting information from one healthcare specialist to another has always been an issue, and even with the introduction of the latest information technologies into the healthcare field, little has changed. The proble",
+          "target": "However, with the introduction of informational technologies in the XXI century, the problem seemed to have been solved (Streeter, 2010).",
+          "thought": "Topic: a, and a,",
+          "pred": "The following are the most important types of information, including:",
+          "cold_ppl": 41.33,
+          "thought_ppl": 44.34,
+          "delta_ll": -0.0704,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "The APC protein has long been known for its critical role in preventing colorectal cancer. When APC is inactivated, the development of colorectal cancer is triggered. Inactivation of APC is responsible for the vast major",
+          "target": "APC works in a pathway that allows one cell to communicate with its neighbors.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 86.56,
+          "thought_ppl": 86.39,
+          "delta_ll": 0.0019,
+          "content_f1": 0.0
+        }
+      ]
+    },
+    "unseen_causal_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 82.49,
+      "thought_seg_ppl": 84.44,
+      "mean_delta_ll": -0.0234,
+      "pct_positive_gain": 31.2,
+      "mean_content_f1": 0.71,
+      "format_rate": 37.5,
+      "samples": [
+        {
+          "prefix": "For reasons of administrative economy and expediency, these taxes are levied on the trader or manufacturer, who then has the option of passing the tax on to the consumer through the purchase price. Excise taxes are levie",
+          "target": "This is because in the case of importation from third countries, the regulations for customs duties apply by dynamic reference on the basis of the individual excise tax laws.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 118.77,
+          "thought_ppl": 118.83,
+          "delta_ll": -0.0005,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "It is difficult to establish greenery in Abu Dhabi, while commercial agricultural forms have been sought as a coveted measure to keep up with the modern era ever since the 1950s. However, the results of it did not always",
+          "target": "The government, however, has classified 85% of this area to a \u201cnaturally-degraded\u201d.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 57.9,
+          "thought_ppl": 57.66,
+          "delta_ll": 0.0041,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "You may have heard the term \"zero waste\" and wondered what it actually means. Zero Waste is a way of life characterized by sustainability, reuse, and minimalism.",
+          "target": "This means recycling, composting, and reusing as much stuff as you can.",
+          "thought": "Topic: a, unpredictable,",
+          "pred": "The most important thing to do is to be the most important thing to do.",
+          "cold_ppl": 55.31,
+          "thought_ppl": 60.52,
+          "delta_ll": -0.0901,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Your car battery allows you to utilize many of the features that you use on a daily basis. Whether it\u2019s charging your phone, cooling down with your air conditioner, or listening to music; electricity is needed to power t",
+          "target": "Thus, it is inevitable that you understand how to maintain your battery to get the most out of it.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 26.8,
+          "thought_ppl": 26.82,
+          "delta_ll": -0.0009,
+          "content_f1": 0.0
+        }
+      ]
+    }
+  },
+  "branch_a_ntp_v2": {
+    "fineweb_ppl_512": 83.72,
+    "fineweb_ppl_1024": 88.03,
+    "dolly_ppl_512": 57.14,
+    "unseen_random_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 96.53,
+      "thought_seg_ppl": 99.01,
+      "mean_delta_ll": -0.0254,
+      "pct_positive_gain": 31.2,
+      "mean_content_f1": 0.0,
+      "format_rate": 41.7,
+      "samples": [
+        {
+          "prefix": "You can read four articles free per month. To have complete access to the thousands of philosophy articles on this site, please\nThe Absurd Heroics of Monsieur Meursault\nAlex Holzman asks what a hero is, and if Camus\u2019 inf",
+          "target": "Something about the \u2018greatness\u2019 of heroes lends context to and brings to vivid life the events in which they took part and often come to represent.",
+          "thought": "Topic: a, and a,",
+          "pred": "The word \u201csmall\u201d is a great way to learn about the world\u2019s most important and important.",
+          "cold_ppl": 113.6,
+          "thought_ppl": 119.87,
+          "delta_ll": -0.0537,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Difference Between Technical Design and Conceptual Design in Software Engineering\nWhat is Software Design? Software design is a process to convert the user requirements into client requirements user interface form, that ",
+          "target": "To transform requirements into a working system designers must satisfy both customers and therefore the system builders.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 207.65,
+          "thought_ppl": 207.36,
+          "delta_ll": 0.0014,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Transmitting information from one healthcare specialist to another has always been an issue, and even with the introduction of the latest information technologies into the healthcare field, little has changed. The proble",
+          "target": "However, with the introduction of informational technologies in the XXI century, the problem seemed to have been solved (Streeter, 2010).",
+          "thought": "Topic: a, and a,",
+          "pred": "The most important thing to do is to be the most important thing to do.",
+          "cold_ppl": 41.32,
+          "thought_ppl": 46.05,
+          "delta_ll": -0.1083,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "The APC protein has long been known for its critical role in preventing colorectal cancer. When APC is inactivated, the development of colorectal cancer is triggered. Inactivation of APC is responsible for the vast major",
+          "target": "APC works in a pathway that allows one cell to communicate with its neighbors.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 86.23,
+          "thought_ppl": 86.41,
+          "delta_ll": -0.0021,
+          "content_f1": 0.0
+        }
+      ]
+    },
+    "unseen_causal_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 81.29,
+      "thought_seg_ppl": 81.87,
+      "mean_delta_ll": -0.0071,
+      "pct_positive_gain": 50.0,
+      "mean_content_f1": 0.38,
+      "format_rate": 29.2,
+      "samples": [
+        {
+          "prefix": "For reasons of administrative economy and expediency, these taxes are levied on the trader or manufacturer, who then has the option of passing the tax on to the consumer through the purchase price. Excise taxes are levie",
+          "target": "This is because in the case of importation from third countries, the regulations for customs duties apply by dynamic reference on the basis of the individual excise tax laws.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 118.1,
+          "thought_ppl": 118.15,
+          "delta_ll": -0.0004,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "It is difficult to establish greenery in Abu Dhabi, while commercial agricultural forms have been sought as a coveted measure to keep up with the modern era ever since the 1950s. However, the results of it did not always",
+          "target": "The government, however, has classified 85% of this area to a \u201cnaturally-degraded\u201d.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 54.19,
+          "thought_ppl": 54.16,
+          "delta_ll": 0.0006,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "You may have heard the term \"zero waste\" and wondered what it actually means. Zero Waste is a way of life characterized by sustainability, reuse, and minimalism.",
+          "target": "This means recycling, composting, and reusing as much stuff as you can.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 51.01,
+          "thought_ppl": 51.06,
+          "delta_ll": -0.0008,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Your car battery allows you to utilize many of the features that you use on a daily basis. Whether it\u2019s charging your phone, cooling down with your air conditioner, or listening to music; electricity is needed to power t",
+          "target": "Thus, it is inevitable that you understand how to maintain your battery to get the most out of it.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 25.76,
+          "thought_ppl": 25.84,
+          "delta_ll": -0.0029,
+          "content_f1": 0.0
+        }
+      ]
+    }
+  },
+  "branch_b_rlpt_v2": {
+    "fineweb_ppl_512": 82.97,
+    "fineweb_ppl_1024": 87.26,
+    "dolly_ppl_512": 56.8,
+    "unseen_random_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 97.15,
+      "thought_seg_ppl": 97.95,
+      "mean_delta_ll": -0.0082,
+      "pct_positive_gain": 39.6,
+      "mean_content_f1": 1.09,
+      "format_rate": 83.3,
+      "samples": [
+        {
+          "prefix": "You can read four articles free per month. To have complete access to the thousands of philosophy articles on this site, please\nThe Absurd Heroics of Monsieur Meursault\nAlex Holzman asks what a hero is, and if Camus\u2019 inf",
+          "target": "Something about the \u2018greatness\u2019 of heroes lends context to and brings to vivid life the events in which they took part and often come to represent.",
+          "thought": "Topic and social media, including the American Society of the United States",
+          "pred": "The following are the most important and important.",
+          "cold_ppl": 114.87,
+          "thought_ppl": 118.75,
+          "delta_ll": -0.0332,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Difference Between Technical Design and Conceptual Design in Software Engineering\nWhat is Software Design? Software design is a process to convert the user requirements into client requirements user interface form, that ",
+          "target": "To transform requirements into a working system designers must satisfy both customers and therefore the system builders.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 197.41,
+          "thought_ppl": 197.5,
+          "delta_ll": -0.0005,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Transmitting information from one healthcare specialist to another has always been an issue, and even with the introduction of the latest information technologies into the healthcare field, little has changed. The proble",
+          "target": "However, with the introduction of informational technologies in the XXI century, the problem seemed to have been solved (Streeter, 2010).",
+          "thought": "Topic and social media, including, and other, social, and social media",
+          "pred": "The study of the study is the first to be the most important of the world\u2019s most important and important.",
+          "cold_ppl": 40.96,
+          "thought_ppl": 42.77,
+          "delta_ll": -0.0433,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "The APC protein has long been known for its critical role in preventing colorectal cancer. When APC is inactivated, the development of colorectal cancer is triggered. Inactivation of APC is responsible for the vast major",
+          "target": "APC works in a pathway that allows one cell to communicate with its neighbors.",
+          "thought": "Topic and cancer cells",
+          "pred": "The study of the disease is the most common, and the study is the most common factor in the disease.",
+          "cold_ppl": 92.94,
+          "thought_ppl": 86.2,
+          "delta_ll": 0.0753,
+          "content_f1": 0.0
+        }
+      ]
+    },
+    "unseen_causal_48": {
+      "n_eval": 48,
+      "cold_seg_ppl": 82.11,
+      "thought_seg_ppl": 83.81,
+      "mean_delta_ll": -0.0205,
+      "pct_positive_gain": 43.8,
+      "mean_content_f1": 1.21,
+      "format_rate": 91.7,
+      "samples": [
+        {
+          "prefix": "For reasons of administrative economy and expediency, these taxes are levied on the trader or manufacturer, who then has the option of passing the tax on to the consumer through the purchase price. Excise taxes are levie",
+          "target": "This is because in the case of importation from third countries, the regulations for customs duties apply by dynamic reference on the basis of the individual excise tax laws.",
+          "thought": "",
+          "pred": "",
+          "cold_ppl": 119.83,
+          "thought_ppl": 120.05,
+          "delta_ll": -0.0019,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "It is difficult to establish greenery in Abu Dhabi, while commercial agricultural forms have been sought as a coveted measure to keep up with the modern era ever since the 1950s. However, the results of it did not always",
+          "target": "The government, however, has classified 85% of this area to a \u201cnaturally-degraded\u201d.",
+          "thought": "Topic and other species of fish",
+          "pred": "The first of the most common species of the world\u2019s most common species is the largest of the world\u2019s most common species.",
+          "cold_ppl": 54.72,
+          "thought_ppl": 54.5,
+          "delta_ll": 0.0039,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "You may have heard the term \"zero waste\" and wondered what it actually means. Zero Waste is a way of life characterized by sustainability, reuse, and minimalism.",
+          "target": "This means recycling, composting, and reusing as much stuff as you can.",
+          "thought": "Topic and social media, including, and other factors",
+          "pred": "The study of the study is the first to be the first to be the most important.",
+          "cold_ppl": 54.26,
+          "thought_ppl": 63.22,
+          "delta_ll": -0.1528,
+          "content_f1": 0.0
+        },
+        {
+          "prefix": "Your car battery allows you to utilize many of the features that you use on a daily basis. Whether it\u2019s charging your phone, cooling down with your air conditioner, or listening to music; electricity is needed to power t",
+          "target": "Thus, it is inevitable that you understand how to maintain your battery to get the most out of it.",
+          "thought": "Topic and other materials",
+          "pred": "The first step of the data is to be used in the Internet.",
+          "cold_ppl": 24.27,
+          "thought_ppl": 23.87,
+          "delta_ll": 0.0167,
+          "content_f1": 0.0
+        }
+      ]
+    }
+  },
+  "rlpt_history": [
+    {
+      "ep": 20,
+      "best_delta_ll": -0.0264,
+      "best_f1": 3.4,
+      "pos_star_count": 5
+    },
+    {
+      "ep": 40,
+      "best_delta_ll": -0.0081,
+      "best_f1": 5.51,
+      "pos_star_count": 12
+    },
+    {
+      "ep": 80,
+      "best_delta_ll": -0.0064,
+      "best_f1": 3.49,
+      "pos_star_count": 28
+    },
+    {
+      "ep": 100,
+      "best_delta_ll": 0.0542,
+      "best_f1": 1.74,
+      "pos_star_count": 39
+    }
+  ]
+}

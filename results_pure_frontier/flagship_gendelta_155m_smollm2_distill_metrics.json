@@ -1,0 +1,186 @@
+{
+  "name": "flagship_gendelta_155m_smollm2_distill",
+  "corpus": "smollm2_135m_mohawk+smollm2_1.7b_kd+no_robots+clean_smoltalk+cosmo+simplewiki+layer28_experts",
+  "chat_format": "chatml",
+  "stop_token_ids": [
+    0,
+    2
+  ],
+  "model_kwargs": {
+    "vocab_size": 49152,
+    "d_model": 576,
+    "n_layers": 30,
+    "n_heads": 9,
+    "d_ff": 1536,
+    "cell_kind": "gendelta_vfirst",
+    "conv_kernel": 4,
+    "eos_id": 0,
+    "calc_expert_layer": 28,
+    "vm_expert_layer": 28,
+    "calc_digits": 24,
+    "vm_max_cycles": 2048,
+    "stable_gates": true,
+    "gate_mode": "long_stable",
+    "detach_router_input": true,
+    "rms_norm_eps": 1e-05
+  },
+  "tokenizer_path": "results_gpu/smollm2_tokenizer.json",
+  "val_ppl": 7.56,
+  "antidoom_ftpo": true,
+  "weight_space_alu": true,
+  "weight_space_vm": true,
+  "summary": {
+    "val_ppl": 7.56,
+    "greedy_loop_rate": 31.2,
+    "greedy_unique_4gram": 77.7,
+    "spurious_execs_20": 0
+  },
+  "params": 183506397,
+  "state_kb": 5130.0,
+  "wall_minutes": 115.18,
+  "fp16_mb": 404.52,
+  "int8_mb": 259.42,
+  "stage1_history": [
+    {
+      "step": 200,
+      "rel_mse": 0.3937,
+      "mean_cos": 0.755,
+      "val_ppl": 9.71,
+      "min": 4.9
+    },
+    {
+      "step": 400,
+      "rel_mse": 0.1111,
+      "mean_cos": 0.9441,
+      "val_ppl": 8.51,
+      "min": 9.8
+    },
+    {
+      "step": 600,
+      "rel_mse": 0.0895,
+      "mean_cos": 0.9552,
+      "val_ppl": 8.1,
+      "min": 14.6
+    },
+    {
+      "step": 800,
+      "rel_mse": 0.0799,
+      "mean_cos": 0.9601,
+      "val_ppl": 7.94,
+      "min": 19.5
+    },
+    {
+      "step": 1000,
+      "rel_mse": 0.0754,
+      "mean_cos": 0.9624,
+      "val_ppl": 7.87,
+      "min": 24.3
+    },
+    {
+      "step": 1200,
+      "rel_mse": 0.073,
+      "mean_cos": 0.9637,
+      "val_ppl": 7.83,
+      "min": 29.2
+    }
+  ],
+  "stage2_history": [
+    {
+      "step": 250,
+      "kd_loss": 1.6347,
+      "ce_loss": 2.013,
+      "rt_loss": 5.2784,
+      "val_ppl": 7.71,
+      "min": 9.9
+    },
+    {
+      "step": 500,
+      "kd_loss": 1.5386,
+      "ce_loss": 1.9831,
+      "rt_loss": 1.3497,
+      "val_ppl": 7.63,
+      "min": 19.8
+    },
+    {
+      "step": 750,
+      "kd_loss": 1.4818,
+      "ce_loss": 1.9335,
+      "rt_loss": 0.9818,
+      "val_ppl": 7.57,
+      "min": 30.1
+    },
+    {
+      "step": 1000,
+      "kd_loss": 1.4293,
+      "ce_loss": 1.9105,
+      "rt_loss": 0.7993,
+      "val_ppl": 7.41,
+      "min": 40.1
+    },
+    {
+      "step": 1250,
+      "kd_loss": 1.3896,
+      "ce_loss": 1.9074,
+      "rt_loss": 0.6694,
+      "val_ppl": 7.27,
+      "min": 50.4
+    },
+    {
+      "step": 1500,
+      "kd_loss": 1.3471,
+      "ce_loss": 1.8823,
+      "rt_loss": 0.5171,
+      "val_ppl": 7.17,
+      "min": 60.3
+    },
+    {
+      "step": 1750,
+      "kd_loss": 1.3203,
+      "ce_loss": 1.8596,
+      "rt_loss": 0.4113,
+      "val_ppl": 7.12,
+      "min": 70.6
+    },
+    {
+      "step": 2000,
+      "kd_loss": 1.3128,
+      "ce_loss": 1.8651,
+      "rt_loss": 0.3839,
+      "val_ppl": 7.09,
+      "min": 80.5
+    }
+  ],
+  "stage3_antidoom": [],
+  "showcase": [
+    {
+      "tag": "Casual-Hi",
+      "prompt": "hi",
+      "response": "Hello! How can I help you today?"
+    },
+    {
+      "tag": "Typo-Photo",
+      "prompt": "bruh whats photosythsis",
+      "response": "Photosynthesis is the process by which plants, algae and some bacteria use sunlight to convert carbon dioxide from the air into glucose (a type of sugar), oxygen, and water. This process occurs in specialized organelles called chloroplasts, found in plant cells and other organisms with green pigment-containing membranes."
+    },
+    {
+      "tag": "Casual-Math",
+      "prompt": "whats 24+24",
+      "response": "24 + 24 = 48"
+    },
+    {
+      "tag": "Factual-BH",
+      "prompt": "What is a black hole?",
+      "response": "A black hole is an region in space where the gravitational pull is so strong that nothing, not even light, can escape from it. It's formed when a massive star collapses under its own gravity after exhausting its fuel and collapses into itself. The core of the star becomes incredibly dense, with a singularity at its center, which is the point of no return"
+    },
+    {
+      "tag": "Calc-OOD",
+      "prompt": "What is seven hundred eighty four thousand two hundred nineteen times three hundred six? That would be",
+      "response": "56371014."
+    },
+    {
+      "tag": "VM-Sum50",
+      "prompt": "Code:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s\nOutput:",
+      "response": "0"
+    }
+  ]
+}

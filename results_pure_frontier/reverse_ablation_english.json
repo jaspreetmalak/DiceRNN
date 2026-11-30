@@ -1,0 +1,558 @@
+{
+  "steps": 800,
+  "lr": 0.0005,
+  "rungs": [
+    {
+      "name": "A0_full_unified",
+      "desc": "Baseline: Experts ON + Pretrain RSI ON + FineWeb/Dolly (stable_gates=True)",
+      "use_experts": true,
+      "use_rsi": true,
+      "dataset": "fineweb_edu+dolly_8192",
+      "stable_gates": true,
+      "params": 32788097,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 4382720,
+      "wall_min": 23.71,
+      "val_ppl_512": 175.84,
+      "val_bpc_512": 1.9338,
+      "val_ppl_1024": 175.78,
+      "fineweb_ppl": 181.34,
+      "dolly_ppl": 115.8,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 81.2,
+          "n_loops": 26,
+          "unique_4gram": 32.1,
+          "eos_stop_rate": 21.9,
+          "mean_len": 79.1
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 3.1,
+          "n_loops": 1,
+          "unique_4gram": 99.4,
+          "eos_stop_rate": 87.5,
+          "mean_len": 43.4
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The following are the best way to learn about the world.  For some of these other sources, including a list of 20%, and the 19th century.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and most common than the world's most common and more than 100000000000000000000000000000000000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The following are the best way to learn about the world.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and more than 100000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The following are the best way to learn about the world. The mainity of the right is the same as a person's \"pire\" or as an oupty, a third of the world's first time, and in the world, the work is not a good, but not only that it is a differ",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and more than 100000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The 2021 Sissry, the Hassana was a great team. It is a number of years ago as well as the AAVs.",
+            "sampled_loop": false,
+            "greedy": "The 2019 World War of the United States (BAS) is a 19th century.",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.6982,
+          "router_loss": 4.8536,
+          "val_ppl": 390.98,
+          "val_bpc": 2.2327,
+          "tok_per_s": 6713.9,
+          "fineweb_ppl": 408.27,
+          "dolly_ppl": 276.82
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.6894,
+          "router_loss": 0.1983,
+          "val_ppl": 249.19,
+          "val_bpc": 2.0642,
+          "tok_per_s": 5318.1,
+          "fineweb_ppl": 258.14,
+          "dolly_ppl": 174.69
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 5.3433,
+          "router_loss": 0.024,
+          "val_ppl": 191.09,
+          "val_bpc": 1.9649,
+          "tok_per_s": 5621.2,
+          "fineweb_ppl": 198.71,
+          "dolly_ppl": 133.8
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 5.0443,
+          "router_loss": 0.0092,
+          "val_ppl": 173.76,
+          "val_bpc": 1.9293,
+          "tok_per_s": 5588.2,
+          "fineweb_ppl": 181.66,
+          "dolly_ppl": 118.4
+        }
+      ]
+    },
+    {
+      "name": "A1_no_rsi",
+      "desc": "Disable Pretrain RSI ONLY (Experts ON + FineWeb/Dolly)",
+      "use_experts": true,
+      "use_rsi": false,
+      "dataset": "fineweb_edu+dolly_8192",
+      "stable_gates": true,
+      "params": 32788097,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 4792320,
+      "wall_min": 20.57,
+      "val_ppl_512": 168.71,
+      "val_bpc_512": 1.9183,
+      "val_ppl_1024": 168.49,
+      "fineweb_ppl": 173.82,
+      "dolly_ppl": 111.08,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 71.9,
+          "n_loops": 23,
+          "unique_4gram": 45.5,
+          "eos_stop_rate": 46.9,
+          "mean_len": 71.0
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 0.0,
+          "n_loops": 0,
+          "unique_4gram": 99.8,
+          "eos_stop_rate": 90.6,
+          "mean_len": 36.0
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The following are the best way to learn about and you can see on a new way for your family or 1980.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and most important ways to make a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way t",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The following are the best way to learn about the ground. The main effect is that you can take on your child or so many of them, and when it is not in the right time.  I will not have a great form of a lot of things that\u2019s going to say, the",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and the most common way to be a good way to be a good way to be a good way to be a good way to be a good way to be a good way to get a good way to be a good way to get a good way to be a good way to get a g",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The following are some of the most common types of people and are available to use a simple fracture.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and more than 100000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The 2021 NRARHIA FORC has been made by the CVT and is a member of the BGB (the United States) for the University of New York. The largest day the first time was the first-term frank in 2014, with the two different ways to be an early 20th c",
+            "sampled_loop": false,
+            "greedy": "The 2019 FAI is a 2012 World War of the 2019 World War of the 2020s.",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.6982,
+          "router_loss": 4.8536,
+          "val_ppl": 390.98,
+          "val_bpc": 2.2327,
+          "tok_per_s": 6827.0,
+          "fineweb_ppl": 408.27,
+          "dolly_ppl": 276.82
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.6894,
+          "router_loss": 0.1983,
+          "val_ppl": 249.19,
+          "val_bpc": 2.0642,
+          "tok_per_s": 6839.2,
+          "fineweb_ppl": 258.14,
+          "dolly_ppl": 174.69
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 5.3196,
+          "router_loss": 0.0247,
+          "val_ppl": 183.85,
+          "val_bpc": 1.9504,
+          "tok_per_s": 6821.6,
+          "fineweb_ppl": 191.38,
+          "dolly_ppl": 130.07
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 5.0118,
+          "router_loss": 0.009,
+          "val_ppl": 166.81,
+          "val_bpc": 1.914,
+          "tok_per_s": 6637.3,
+          "fineweb_ppl": 174.13,
+          "dolly_ppl": 113.23
+        }
+      ]
+    },
+    {
+      "name": "A2_no_experts",
+      "desc": "Disable Pretrain RSI + Pretrain Experts (100% Pure LM FineWeb/Dolly, stable_gates=True)",
+      "use_experts": false,
+      "use_rsi": false,
+      "dataset": "fineweb_edu+dolly_8192",
+      "stable_gates": true,
+      "params": 32322432,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 6553600,
+      "wall_min": 18.37,
+      "val_ppl_512": 125.97,
+      "val_bpc_512": 1.809,
+      "val_ppl_1024": 126.22,
+      "fineweb_ppl": 130.19,
+      "dolly_ppl": 83.49,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 65.6,
+          "n_loops": 21,
+          "unique_4gram": 49.3,
+          "eos_stop_rate": 43.8,
+          "mean_len": 64.4
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 0.0,
+          "n_loops": 0,
+          "unique_4gram": 99.5,
+          "eos_stop_rate": 87.5,
+          "mean_len": 47.3
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The following are the best known species of natural services that have a low-powered computer in a wide range of elements, such as a hot water and a duration of human-determine.",
+            "sampled_loop": false,
+            "greedy": "The following are the most important ways to be a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way t",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The most common and popular of the world are a very popular and different types of people who have the first to be the first time in the United States.  The same thing is that we can find an undepthable area.  The two-huties are the most im",
+            "sampled_loop": false,
+            "greedy": "The most common is to be a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The most common of the world are some of the most popular and unwatching products. This is the best way to get the same for the right points of the same time.",
+            "sampled_loop": false,
+            "greedy": "The most common ways to be the most common and more important, and the most important things you can do is.  You can also be able to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The 2021 PCV is the first to be a number of 360% of the U.S. government.",
+            "sampled_loop": false,
+            "greedy": "The 2022 World War II is the first time to be the first of the 2022 season.",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.5331,
+          "router_loss": 0.0,
+          "val_ppl": 314.59,
+          "val_bpc": 2.1513,
+          "tok_per_s": 7785.5,
+          "fineweb_ppl": 325.73,
+          "dolly_ppl": 223.8
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.4302,
+          "router_loss": 0.0,
+          "val_ppl": 184.4,
+          "val_bpc": 1.9515,
+          "tok_per_s": 7796.6,
+          "fineweb_ppl": 191.41,
+          "dolly_ppl": 129.63
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 5.0041,
+          "router_loss": 0.0,
+          "val_ppl": 136.16,
+          "val_bpc": 1.8381,
+          "tok_per_s": 7782.0,
+          "fineweb_ppl": 141.6,
+          "dolly_ppl": 96.57
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 4.7133,
+          "router_loss": 0.0,
+          "val_ppl": 124.76,
+          "val_bpc": 1.8054,
+          "tok_per_s": 7789.7,
+          "fineweb_ppl": 130.3,
+          "dolly_ppl": 84.65
+        }
+      ]
+    },
+    {
+      "name": "A2b_orig_gates",
+      "desc": "Same 100% Pure LM FineWeb/Dolly with original unbounded gates (stable_gates=False)",
+      "use_experts": false,
+      "use_rsi": false,
+      "dataset": "fineweb_edu+dolly_8192",
+      "stable_gates": false,
+      "params": 32322432,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 6553600,
+      "wall_min": 17.83,
+      "val_ppl_512": 128.63,
+      "val_bpc_512": 1.8168,
+      "val_ppl_1024": 128.46,
+      "fineweb_ppl": 132.96,
+      "dolly_ppl": 85.84,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 40.6,
+          "n_loops": 13,
+          "unique_4gram": 70.1,
+          "eos_stop_rate": 68.8,
+          "mean_len": 43.0
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 3.1,
+          "n_loops": 1,
+          "unique_4gram": 99.9,
+          "eos_stop_rate": 84.4,
+          "mean_len": 45.3
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The following are the best ways to go to a third-time pearning, and it is a great way to do so that you can get out of the country.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and most common countries.",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The most common drainage of the sparks are used for the fingers. The best way to create a few days, and the best part of the hill is 137,000, as we can see the same time in the world.",
+            "sampled_loop": false,
+            "greedy": "The most common way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a g",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The most common reasons to ensure that the 1940s is a good way to find the number of types of people who are able to keep the same way.",
+            "sampled_loop": false,
+            "greedy": "The most common way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a good way to make a g",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The following are the best people.  It is a good way to see it.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common and most common people in the world.",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.5891,
+          "router_loss": 0.0,
+          "val_ppl": 325.15,
+          "val_bpc": 2.1637,
+          "tok_per_s": 7783.6,
+          "fineweb_ppl": 337.73,
+          "dolly_ppl": 228.98
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.4624,
+          "router_loss": 0.0,
+          "val_ppl": 190.54,
+          "val_bpc": 1.9638,
+          "tok_per_s": 7801.2,
+          "fineweb_ppl": 198.42,
+          "dolly_ppl": 133.69
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 5.0358,
+          "router_loss": 0.0,
+          "val_ppl": 139.87,
+          "val_bpc": 1.8482,
+          "tok_per_s": 7799.7,
+          "fineweb_ppl": 145.41,
+          "dolly_ppl": 99.49
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 4.7391,
+          "router_loss": 0.0,
+          "val_ppl": 127.62,
+          "val_bpc": 1.8139,
+          "tok_per_s": 7813.8,
+          "fineweb_ppl": 132.84,
+          "dolly_ppl": 87.1
+        }
+      ]
+    },
+    {
+      "name": "A3_tinystories_data",
+      "desc": "Also swap Data -> TinyStories (100% Pure LM, BPE-4096, stable_gates=True)",
+      "use_experts": false,
+      "use_rsi": false,
+      "dataset": "tinystories_4096",
+      "stable_gates": true,
+      "params": 30225280,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 6553600,
+      "wall_min": 18.36,
+      "val_ppl_512": 8.75,
+      "val_bpc_512": 0.7991,
+      "val_ppl_1024": 9.02,
+      "fineweb_ppl": null,
+      "dolly_ppl": null,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 9.4,
+          "n_loops": 3,
+          "unique_4gram": 93.1,
+          "eos_stop_rate": 15.6,
+          "mean_len": 89.4
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 0.0,
+          "n_loops": 0,
+          "unique_4gram": 99.2,
+          "eos_stop_rate": 28.1,
+          "mean_len": 90.2
+        },
+        "showcase": [
+          {
+            "prompt": "Once upon a time, a little fox named Ben found a shiny blue key in the grass.",
+            "sampled": "He wanted to play with it. Ben had an idea. He picked up the red ball and ran around. It was very big and strong. He held the red ball tight and took it inside. As he walked, he saw a little girl named Lily. Lily was sad because she lost he",
+            "sampled_loop": false,
+            "greedy": "He wanted to play with it, but he was too small. He asked his mom, \"Can I have the red ball, please?\" His mom said, \"Yes, but be careful. It is very hot.\" Ben was sad. He wanted to find the red ball. He went to the big tree and said, \"I wan",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "Lily wanted to bake a big cake for her mom's birthday, so she went to the kitchen.",
+            "sampled": "She put on her new dress and went outside to play. At the park, Lily saw a little boy named Tim. Tim had a toy that could make him feel better. He loved his new toy. He played with it all day long. Lily was very happy.",
+            "sampled_loop": false,
+            "greedy": "She put the cake in the oven and put it on the table. Lily's mom saw the cake and said, \"Wow, that's a nice cake! It's a very special cake!\" Lily smiled and said, \"Thank you, Mom!\" They both smiled and played with the cake. They had a lot o",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "One sunny morning, Sam and his small brown dog ran down to the quiet pond.",
+            "sampled": "They saw a big fish that looked like a funny fish. The fish was happy and said, \"Hello, little fish! I want to play with you too!\" Sam and Sue played together in the pond. They had fun and laughed a lot. They were not scared of the big fish",
+            "sampled_loop": false,
+            "greedy": "They saw a big tree with a hole in it. Sam said, \"I want to see what is inside the hole!\" Sam said, \"I want to see the big tree!\" So, Sam and the little dog went to the tree. They saw a big tree with a hole in it. Sam said, \"I want to climb",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "Mia saw a tiny bird with a hurt wing sitting under the old apple tree.",
+            "sampled": "The bird was scared, but Mia wanted to help the bird. Mia had an idea. She found some yummy treats and put it on the ground. Then, she showed the bird how to fix the fruit. They both ate the leaves together. The bird was very happy and than",
+            "sampled_loop": false,
+            "greedy": "The bird was scared and wanted to help Mia. Mia and the bird became friends. They played together every day. They had lots of fun. The bird was not happy anymore. The bird was not happy anymore.",
+            "greedy_loop": true
+          }
+        ]
+      },
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 3.9734,
+          "router_loss": 0.0,
+          "val_ppl": 18.24,
+          "val_bpc": 1.07,
+          "tok_per_s": 8007.9
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 2.6322,
+          "router_loss": 0.0,
+          "val_ppl": 11.89,
+          "val_bpc": 0.9122,
+          "tok_per_s": 8028.7
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 2.3438,
+          "router_loss": 0.0,
+          "val_ppl": 9.79,
+          "val_bpc": 0.8408,
+          "tok_per_s": 8032.9
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 2.2099,
+          "router_loss": 0.0,
+          "val_ppl": 9.13,
+          "val_bpc": 0.8151,
+          "tok_per_s": 8032.2
+        }
+      ]
+    }
+  ]
+}

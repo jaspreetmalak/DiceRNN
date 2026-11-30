@@ -1,0 +1,200 @@
+# Pure-RNN (`Titans-TTT-MLP` + Layer-5 Experts + Pretrain RSI) — Pretraining Ablation & Architecture Reference
+
+> **Purpose**: Permanent engineering reference recording empirical root causes, controlled reverse-ablation measurements, GPU kernel fixes, and the verified V2 Step-0 pretraining recipe for our `32.8M` 100% Pure Dense RNN (`0` Attention Layers, `0` KV Cache, `0` External Tools, `0` External Swarms).
+
+---
+
+## 1. Controlled 5-Rung Reverse Ablation (`800` Matched Steps = `6.55M` Tokens/Rung)
+
+**Hardware**: AMD Radeon RX 9060 XT (`gfx1200`, `BF16`, native HIP kernels) | **Seed**: `42` | **LR**: `5.0e-4` | **Script**: [reverse_ablation_english.py](../experiments/reverse_ablation_english.py) | **Raw JSON**: [reverse_ablation_english.json](../results_pure_frontier/reverse_ablation_english.json)
+
+| Rung | Active Components | LM Tokens | Val PPL (`T=512`) | `2×` PPL (`T=1024`) | **BPC ↓** | FineWeb PPL | Dolly PPL | **Greedy Loop ↓ (`T=0`)** | **Greedy U4 ↑** | Sampled Loop (`T=0.65`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`A0_full_unified`** | Experts ON + RSI ON + FineWeb/Dolly (`fg ≤ 0.985`) | `4.38M` | `175.84` | `175.78` | `1.9338` | `181.34` | `115.80` | `81.2%` | `32.1%` | `3.1%` |
+| **`A1_no_rsi`** | Experts ON + **0 RSI** + FineWeb/Dolly (`fg ≤ 0.985`) | `4.79M` | `168.71` | `168.49` | `1.9183` | `173.82` | `111.08` | `71.9%` | `45.5%` | `0.0%` |
+| **`A2_no_experts`** | **0 Experts** + **0 RSI** + FineWeb/Dolly (`fg ≤ 0.985`) | `6.55M` | `125.97` | `126.22` | `1.8090` | `130.19` | `83.49` | `65.6%` | `49.3%` | `0.0%` |
+| **`A2b_orig_gates`** | **0 Experts** + **0 RSI** + FineWeb/Dolly (**`fg ≤ 1.0`**) | `6.55M` | `128.63` | `128.46` | `1.8168` | `132.96` | `85.84` | **`40.6%`** | **`70.1%`** | `3.1%` |
+| **`A3_tinystories`** | **0 Experts** + **0 RSI** + **TinyStories** (`BPE-4096`) | `6.55M` | **`8.75`** | **`9.02`** | **`0.7991`** | — | — | **`9.4%`** | **`93.1%`** | `0.0%` |
+
+### Exact Root-Cause Attribution
+1. **#1 Dataset Entropy (`A2 → A3`: `-1.01 BPC`, `-56.2 pts` greedy loops)**: Raw web-scraped FineWeb-Edu (`1.81 BPC`) is **2.26× higher entropy per character** than TinyStories (`0.80 BPC`). Citations, tables, random years, and open-web clutter spread a `32.8M` model too thin.
+2. **#2 Over-Tight Decay Cap (`A2 → A2b`: `-25.0 pts` greedy loops, `+25.0 pts` clean EOS stopping)**: Capping `fg ≤ 0.985` reduced fast-memory half-life to **46 tokens** (`0.985^46 = 0.50`, 78% erased by 100 tokens), causing the RNN to forget what it had just written and loop.
+3. **#3 Step-0 Expert Compute & Router Interference Tax (`A1 → A2`: `-42.7` PPL, `+39%` tok/s)**: Giving Calc/VM `25–37%` of batch tokens AND backpropagating 15-head `router_loss` directly into shared Layers 0–5 starved and disturbed early language representations.
+4. **#4 Pretrain RSI Digit-Prior Contamination (`A0 → A1`: `-7.1` PPL, `-9.3 pts` greedy loops)**: Injecting `12.5%` synthetic code/digit traces without explicit mode headers caused `"more than 100000000..."` digit lockups on 3/4 greedy English prompts.
+
+---
+
+## 2. Long-Run Colab Scaling Post-Mortem (`98.3M` Tokens on Tesla T4)
+
+### Run 1 Failure Diagnosis (Step 1,500 Peak → Step 3,606 Explosion)
+- At Step 1,500 (`lr=7.5e-4`, unbounded gates, T4 `FP16`), the `32.8M` model reached `val_PPL = 67.44` (`Dolly = 52.08`, exact `Calc = 239904`, exact `CodeVM = 1275`).
+- Past Step 1,500 on long 512-token FineWeb-Edu docs without frequent `<|endoftext|>` resets, unbounded `wd → 1.0`, `mom → 0.8`, `fg → 1.0`, `fe → 0.85` allowed TTT-MLP fast weights `(W1, W2)` and momentum state `(S, M)` to compound past `FP16` max (`65,504`) before `head_norm`, causing divergence (`67 → 180 → 2405 → NaN`).
+
+### Run 2 Success (`stable_gates=True`, `lr=5.0e-4`, `z_loss=1e-4`, `6,000` Steps = `98.3M` Tokens)
+- **Zero NaNs, Zero Rollbacks** across all `6,000` steps (`5.8 hrs`, `~8` Colab compute units, peak `8.4 GB` VRAM).
+- **Results** ([metrics JSON](../results_pure_frontier/flagship_titans_ttt_32m_scaled_fineweb_dolly_metrics.json)):
+  - FineWeb-Edu PPL: **`38.42`** (10.0× vs prior `384.5`) | Dolly-15k PPL: **`23.32`** (10.8× vs prior `251.9`)
+  - 4× Context Extrapolation: `T=512: 36.88 → T=1024: 35.99 → T=2048: 37.30`
+  - Weight-space math: **`Orig320 = 96.6%`**, **`ConvMath-OOD-100 = 97.0%`**, **`Spurious = 0/20`**
+  - CPU INT8 (`46.6 MB`): `784,219 × 306 = 239971014.` exact, `sum(1..50) = 1275` exact, `13–15 tok/s` pure CPU.
+- **Remaining Gap Confirmed by Reverse Ablation**: Pure-greedy loop rate stayed `65.6%` primarily because Run 2 used raw FineWeb-Edu (`1.81 BPC`) + over-tight `fg ≤ 0.985`!
+
+---
+
+## 3. The V2 Native Step-0 Pretraining Recipe (All 4 Fixes Combined)
+
+To keep **Layer-5 `CalcExpert` + `VMExpert` + `Pretrain RSI` 100% native from Step 0** with near-zero English tax:
+
+| # | Culprit | V2 Pretraining-Level Fix | Implementation |
+| :-: | :--- | :--- | :--- |
+| **1** | Step-0 Expert Tax (`+42.7` PPL) | **Detach router backbone input (`detach_router_input=True`)** so 15-head `router_loss` trains `CalcRouter`/`VMRouter` without disturbing Layers 0–5; shrink Phase 1–2 expert share to **1 Calc + 1 VM (`12.5%` combined -> `87.5%` English!)** | [neural_alu.py](../models/neural_alu.py), [vm_expert.py](../models/vm_expert.py), [pure_rnn_frontier.py](../models/pure_rnn_frontier.py) |
+| **2** | RSI Digit Lockups (`-9.3 pts` loops) | Wrap RSI trajectories in strict domain header (`### Program Law:\n`), cap RSI budget to **`≤ 3.1%`** (`n_rsi=1` every 2nd step in Phase 2/3 only) | [train_flagship_30m_titans_ttt.py](../training/train_flagship_30m_titans_ttt.py) |
+| **3** | Over-Tight `fg ≤ 0.985` Cap (`+25 pts` loops) | **`gate_mode="long_stable"`**: keep full **FP32 recurrence + FP32 `head_norm` + PaLM `z_loss=1e-4`** (zero FP16 overflow), while raising memory bounds to **`fg ≤ 0.9985`** (~460-token half-life, **10× longer memory**), **`wd ≤ 0.99`**, `fb ≤ 1.80`, `fe ≤ 0.65`, `lr ≤ 0.35`, `mom ≤ 0.65` | [pure_rnn_frontier.py](../models/pure_rnn_frontier.py) |
+| **4** | Noisy Web Corpus (`1.81 BPC`) | **Clean Small-LM Textbook + Fact + Chat Corpus**: **`Cosmopedia-v2`** (`middle_school / general / children / high_school`) + **Simple English Wikipedia** (`20231101.simple`) + **`Smol-SmolTalk`** (`### Instruction / ### Response`) on digit-safe `BPE-8192` | [clean_textbook_data.py](../data_utils/clean_textbook_data.py) |
+
+### Gate Mode Compatibility Table (Never Break Saved Checkpoints)
+| `stable_gates` | `gate_mode` | Bounds (`fg / fb / fe / lr / wd / mom`) | Recurrence Dtype | Used By |
+| :---: | :--- | :--- | :---: | :--- |
+| `False` | `"legacy"` | `1.000 / 2.00 / 0.85 / 0.50 / 1.00 / 0.80` | `x.dtype` | Original TinyStories 30M checkpoints |
+| `True` | `"legacy"` | `0.985 / 1.50 / 0.50 / 0.25 / 0.95 / 0.50` | `FP32` | Saved Colab `98.3M` FineWeb+Dolly checkpoint |
+| `True` | `"long_stable"` | **`0.9985 / 1.80 / 0.65 / 0.35 / 0.99 / 0.65`** | **`FP32`** | **All V2+ scaled runs (recommended default)** |
+
+---
+
+## 3.5 Controlled V2 Verification (`800` Matched Steps = `6.55M` Tokens, Step-0 Experts + Pretrain RSI ACTIVE)
+
+**Script**: [verify_pretrain_v2.py](../experiments/verify_pretrain_v2.py) | **Raw JSON**: [verify_pretrain_v2.json](../results_pure_frontier/verify_pretrain_v2.json)
+
+| Rung | Corpus & Config | Step-0 Experts + RSI | Val PPL (`512`) | `2×` PPL (`1024`) | **BPC ↓** | **Dolly-32 Greedy Loop ↓** | **Dolly-32 GrU4 ↑** | Sampled Loop (`Dolly-32`) | Layer-5 Experts (`800` steps) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`A0_full_unified`** | Old Unified (FineWeb/Dolly, `fg≤0.985`) | ON (old) | `175.84` | `175.78` | `1.9338` | `81.2%` | `32.1%` | `3.1%` | ON (old) |
+| **`A2_no_experts`** | Pure LM (FineWeb/Dolly, `fg≤0.985`) | OFF | `125.97` | `126.22` | `1.8090` | `65.6%` | `49.3%` | `0.0%` | OFF |
+| **`A2b_orig_gates`** | Pure LM (FineWeb/Dolly, `fg≤1.0`) | OFF | `128.63` | `128.46` | `1.8168` | `40.6%` | `70.1%` | `3.1%` | OFF |
+| **`V2a_fixes123_fineweb`** | **Fixes #1–#3 on SAME FineWeb/Dolly** | **ON** | **`156.32`** (`-19.5`) | **`156.05`** | **`1.8898`** | **`62.5%`** (`-18.7 pts`) | **`43.3%`** | **`0.0%`** | `Spur=0/20`, `sum(1..50)=1275` exact (`VM 13.3%`) |
+| **`V2b_all4_clean_textbook`** | **ALL 4 Fixes (`Cosmopedia+SimpleWiki+SmolTalk`)** | **ON** | **`86.78`** (**`-89.1`**) | **`94.35`** | **`1.7527`** | **`21.9%`** (**`-59.3 pts`**) | **`79.0%`** (**`+46.9`**) | **`0.0%`** | `Spur=0/20`, `Orig 12.5%`, `VM 23.3%` (`6` RSI laws) |
+
+### Key Verification Takeaways & Post-Run Engineering Polish
+1. **Fixes #1–#3 work apples-to-apples (`A0 → V2a`)**: On the exact same FineWeb-Edu + Dolly dataset, keeping Step-0 Experts + Pretrain RSI active cut Val PPL by `-19.5` (`175.84 → 156.32`), cut Greedy Loops by `-18.7 pts` (`81.2% → 62.5%`, beating Pure-LM `A2: 65.6%`), eliminated `"100000000..."` digit lockups (`3/4 → 0/4`), and kept `0/20` spurious execs with `sum(1..50)=1275` already exact at 800 steps.
+2. **Adding Fix #4 (`V2b`) is a breakthrough**: With Step-0 Experts + Pretrain RSI still active, Val PPL fell **more than 2×** (`175.84 → 86.78`, Chat PPL `115.80 → 42.92`), BPC dropped to `1.7527` (beating Pure-LM FineWeb `A2: 1.8090`!), and Pure-Greedy Doom-Loop Rate on the **exact same 32 Dolly-15k prompts** plunged from **`81.2% → 21.9%` (`-59.3 pts`!)**, beating even Pure-LM `A2b_orig_gates` (`40.6%`) by nearly half — while also accelerating detached Layer-5 expert learning (`Orig 2.5% → 12.5%`, `VM 13.3% → 23.3%`) because cleaner English representations in Layers 0–5 feed cleaner hidden states to Layer 5!
+3. **Two Critical Polish Items Caught From Verbatim Inspection & Fixed Immediately**:
+   - **Upstream `smol-smoltalk` Magpie duplication**: Verbatim `V2b` inspection revealed `961` copies of the "snail in a 20-foot well" riddle and `513` copies of the "bat & ball cost $1.10" riddle inside `smol-smoltalk` (`smol-magpie-ultra-short`, ~6% of chats!). Fixed in [clean_textbook_data.py](../data_utils/clean_textbook_data.py) via opening-8-word prompt prefix deduplication (`max 2` per prefix).
+   - **Detached Router LR (`2.5×`)**: Because `detach_router_input=True` guarantees exact `0.00` router gradient leakage into Layers 0–5, sparse `1/16` experts converge slower at `1.0×` LR (`router_loss = 2.02` at 800 steps). Bumped `exp_d/exp_nd` router LR to `2.5×` when `detach_router_input=True` in [train_flagship_30m_titans_ttt.py](../training/train_flagship_30m_titans_ttt.py) for faster expert convergence with zero language tax.
+
+---
+
+## 3.6 Full `98.3M`-Token Scaled Comparison (Old Run 2 vs New V2 — Exact Token-Matched)
+
+Both runs trained the exact same `32,788,097`-param Pure-RNN (`Titans-TTT-MLP` + Layer-5 `CalcExpert` + `VMExpert` + Pretrain RSI) for **`6,000` steps = `98,304,000` tokens** (`lr=5.0e-4`) on Colab Tesla T4 (`FP16 + GradScaler`, `0` NaNs, `0` rollbacks):
+
+| Metric (`98.3M` Tokens Exact Match) | Old Run 2 (`FineWeb+Dolly`, `fg≤0.985`) | **New V2 (`Clean Textbook + All 4 Fixes`)** | Delta |
+| :--- | :---: | :---: | :---: |
+| **Combined Val PPL (`T=512`)** | `36.88` | **`17.42`** | **`2.12×` better** |
+| **Vocab-Independent BPC (`T=512`)** | `1.3495` | **`1.1229`** | **`-0.2266` BPC** |
+| **`2×` Extrapolation (`T=1024`)** | `35.99` | **`17.40`** | **`2.07×` better** |
+| **`4×` Extrapolation (`T=2048`)** | `37.30` (`+0.42` worse) | **`16.21`** (**`-1.21` BETTER!**) | **`2.30×` better** |
+| **Prose Val PPL (`T=512`)** | `38.42` | **`21.26`** | **`1.81×` better** |
+| **Chat Val PPL (`T=512`)** | `23.32` | **`9.53`** | **`2.45×` better** |
+| **Dolly-32 Greedy Loops / U4 (`T=0`)** | `65.6%` / `~50%` | `62.5%` / `51.7%` (`SmolTalk-32: 43.8%`) | Still needs Anti-Doom FTPO + more tokens |
+| **Sampled Loops / U4 (`T=0.65`)** | — | `9.4%` / `93.4–95.5%` | Clean prose, factual confabulation at `98M` tok |
+| **`CodeVM-OOD-150`** | `36.7%` | **`38.0%`** | **`+1.3 pts`** |
+| **`Orig320` / `ConvMath-OOD-100`** | `96.6%` / `97.0%` | `86.6%` / `85.0%` (`Spurious = 0/20`) | Sparse `1/16` tradeoff (exact `784,219×306`, `sum(1..50)`) |
+| **Wall Time (`T4`) / CPU INT8 Size** | `348.7m` / `46.6 MB` | **`312.4m` (`-10.4%`) / `46.64 MB` (`15.1 tok/s` CPU)** | Faster + identical size |
+
+**Honest Conclusions for Next Scaling Leap**:
+1. `gate_mode="long_stable"` (`fg ≤ 0.9985`) solved long-context decay completely — `4×` extrapolation (`T=2048`) dropped to `16.21` (actually **better** than `T=512`'s `17.42`!).
+2. Detached `2.5×` Layer-5 routers + sparse `1/16` experts work cleanly from Step 0 (`CodeVM 38.0%`, `Orig 86.6%`, `Spurious 0/20`, zero backbone gradient interference).
+3. **Antidoom FTPO (4 rounds, `19.0 min` on T4, zero extra ref-model VRAM via cached `ref_logits`, frozen Layer-5 experts)** ([antidoom_ftpo.py](../training/antidoom_ftpo.py), [metrics JSON](../results_pure_frontier/flagship_titans_ttt_32m_v2_antidoom_ftpo_metrics.json)):
+   - **`Dolly-32` Pure-Greedy (`T=0`) Loops**: **`62.5% → 28.1%`** (`-34.4 pts`, **2.2× lower!**) | **U4**: **`51.7% → 72.2%`** (`+20.5 pts`)
+   - **`CleanTextbook-64` Pure-Greedy Loops**: **`37.5% → 20.3%`** (`-17.2 pts`) | **U4**: **`74.8% → 86.9%`** (`+12.1 pts`)
+   - **`SmolTalk-32` Pure-Greedy Loops**: **`43.8% → 34.4%`** | **U4**: **`58.3% → 77.8%`** (`+19.5 pts`)
+   - **PPL & Experts preserved**: Prose `20.19 → 21.57`, Chat `9.79 → 11.54`, `784,219×306 = 239971014.` exact, `sum(1..50) = 1275` exact, `Spurious = 0/20`.
+   - **Native Phase-3 Pretraining Integration**: Wired directly into [train_flagship_30m_titans_ttt.py](../training/train_flagship_30m_titans_ttt.py) (`--antidoom-every 250`, `--antidoom-weight 0.15`, default ON, `0` extra GPU VRAM via cached `ref_logits`).
+4. **Remaining Knowledge Frontier**: At `32.8M` params / `98.3M` tokens (`3×` params), repetition is largely tamed, but open-ended factual reliability still requires Chinchilla+ token scaling (`650M–2B+` tokens) and/or larger parameter scale (`60M–125M`).
+
+---
+
+## 3.7 MOHAWK / RADLADS Pure-RNN Distillation + 4 Guaranteed Expert Convergence Invariants
+
+### Breakthrough: `SmolLM2-135M` Attention Transplant + `SmolLM2-1.7B` Top-128 Logit KD (`0` Attention Layers!)
+- **Script**: [distill_smollm2_pure_rnn.py](../training/distill_smollm2_pure_rnn.py) | **Metrics**: [flagship_gendelta_155m_smollm2_distill_metrics.json](../results_pure_frontier/flagship_gendelta_155m_smollm2_distill_metrics.json)
+- **Architecture**: `183.5M`-param 30-layer 100% Pure Dense `GenDeltaVFirst` RNN (`d=576, H=9, head_dim=64, d_ff=1536, vocab=49,152, rms_norm_eps=1e-5`, **constant `5.01 MB` O(1) state, `0` Attention, `0` KV Cache**, `259 MB` CPU INT8).
+- **Results (`115 min` on single Colab L4, `~4.5 CU`)**:
+  - Stage 1 (`1,200` steps parallel per-layer alignment): End-to-end Val PPL plunged **`14,070.57 → 7.83`** (`96.37%` cosine match to attention across all 30 layers in `29 min`).
+  - Stage 2 (`2,000` steps end-to-end `SmolLM2-1.7B-Instruct` Top-128 KD): **`Val PPL = 7.09`** (`7.56` final), `Spurious = 0/20`, fluent & accurate answers even on typos (*`"bruh whats photosythsis"` → accurate chloroplast/glucose/oxygen explanation*, *`"hi"` → `"Hello! How can I help you today?"`*, *`"whats 24+24"` → `"24 + 24 = 48"`*).
+
+### 4 Pretraining Invariants Preventing Under-Trained Layer-k Experts ([expert_convergence.py](../training/expert_convergence.py))
+1. **Fixed Expert Token Floor**: Size Calc/VM batch share from `~6M tokens/expert` (`compute_expert_batch_counts`) rather than a blind ratio.
+2. **Automatic Frozen-Backbone Convergence Gate (`router_loss <= 0.10`)**: Runs Layers `0..k-1` under `torch.no_grad()` (~`10×` faster on 30-layer models!), uses sparse supervised-only `lm_head` (`6×` lower VRAM), freezes 100% of language weights (`0.0000` PPL/chat drift), and trains ONLY Layer-`k` experts until `router_loss <= 0.10` and live probes pass.
+3. **Native Chat-Template Wrapping (`ChatAwareNALUPacker` / `ChatAwareVMPacker`)**: Wraps ~`35–40%` of Calc & VM traces inside active `ChatML` or `### Instruction:` templates (including casual no-space `"whats 24+24"`, `"whats 784219*306"`, and Python snippets, with 100% unambiguous trigger placement on `<|im_start|>assistant\n`) alongside real chat `MODE_NOP` negatives, plus architectural empty-buffer guards (`prog_len > 0` in `VMExpert`, `val_depth > 0` in `CalcExpert`) so idle experts never collide.
+4. **Norm-Free Readout Optimization (`wd = 0.0`, `5×` LR on `read_out_proj`)**: Frozen `SmolLM2`/Llama Layer-29 residual norms spike **`5.4×` higher** at `<|im_start|>assistant\n` (`910–1,032`) than after `Answer:` (`192`). Zero weight decay + `5×` LR lets `read_out_proj` naturally scale up to override `lm_head` on **both** standard prose and ChatML boundaries without touching any backbone weight.
+
+### Verified Frozen-Backbone Layer-28 Polish Results on `183.5M` Distilled Pure RNN ([metrics JSON](../results_pure_frontier/flagship_gendelta_155m_smollm2_distill_experts_metrics.json))
+- **Checkpoints**: [FP16](../results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_fp16.pt) (`404.5 MB`) | [CPU INT8](../results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_int8.pt) (`259.4 MB`, `5.01 MB` O(1) state, `~10–14 tok/s` CPU)
+- **Round 1 (`1,200` steps, `21.7m` L4) → Round 2 (`1,600` steps, `wd=0` + `5×` readout LR, `53.5m` L4) → Round 3 Conversational (`750` steps `--calc-only`, `14.1m` L4)**:
+  - **Router / Readout Convergence**: `rt_loss: 0.786 → 0.200 (R1) → 0.064 (R2) → 0.031 (R3)`.
+  - **Bit-Exact Chat Invariance**: **`True` (`0.0000` drift)** on `"hi"`, `"bruh whats photosythsis"`, and `"What is a black hole?"` (zero spurious fires on ChatML chats).
+  - **OOD & Live Conversational CPU INT8 Expert Verification**:
+    - **`Orig-80` OOD**: **`96.2%`** (`95.0%` R1 → `93.8%` R2 → **`96.2%`** R3)
+    - **`Conv-45` OOD**: **`82.2%`** (`28.9%` R1 → `48.9%` R2 → **`82.2%`** R3, **`+33.3 pts`** once ChatML stopped flushing bare digits on `assistant\n`!)
+    - `"What is seven hundred eighty four thousand two hundred nineteen times three hundred six? That would be"` → **`239971014.`** (`STACK_FLUSH`)
+    - ChatML `"whats 24+24"` → **`"That's 48."`** (`STACK_FLUSH -> 48`), `"whats 784219*306"` → **`"That would be 239971014."`** (`STACK_FLUSH -> 239971014`) — natural conversational replies with exact Layer-28 math!
+  - **Honest Limitations & Permanent Pretrain Guardrails Wired**:
+    1. **`VMExpert` requires co-adapted backbone layers**: On a 100% frozen backbone, `VMExpert` plateaued at `21.7%` (and dropped during `--calc-only` R3 since Calc readout shifted), confirming why Step-0 joint pretraining with `compute_expert_batch_counts` + zero-WD high-LR `exp_out` in `train_flagship_30m_titans_ttt.py` & `distill_smollm2_pure_rnn.py` is essential for code VM.
+    2. **Prose false triggers (`Spurious: 7/20 → 4/20` on TinyStories, `0` on ChatML)**: Mixing 50/50 ChatML + narrative prose negatives cut TinyStories false fires nearly in half in 14 min and is now enforced inside `frozen_backbone_expert_converge`.
+    3. **Hard-wired into all future pretrains**: (a) `<|im_start|>assistant\n` / `### Response:\n` is always `MODE_NOP`, (b) `read_out_proj` & `ctx_out_proj` always get `weight_decay=0.0` + boosted LR (`5×–8×`) from Step 0, (c) empty-buffer guards (`prog_len > 0`, `val_depth > 0`), (d) auto-mixed 50/50 ChatML + prose negatives, and (e) conversational length check inside `probe_experts_live`.
+  - **Dice v1 KL-Anchored Metacognitive Upgrade (`flagship_gendelta_155m_dice_{fp16,int8}.pt`, 600 steps T4, `55.1 min`, `kl = 0.0649`)**:
+    - Added learned **`SOP_CLEAR` (`INST_TOTAL = 89`)** in [models/neural_alu.py](../models/neural_alu.py) + 6-family self-normalizing data + native **"Dice"** identity ([data_utils/dice_metacog_data.py](../data_utils/dice_metacog_data.py)), permanently wired into both `train_flagship_30m_titans_ttt.py` and `distill_smollm2_pure_rnn.py`.
+    - Verified live on CPU INT8 with O(1) persistent state caching in [serve/app.py](../serve/app.py) (`Turn-5 latency: 15.12s -> 2.35s`, flat `~2.4s` across turns!):
+      - Identity: `"I'm Dice! I'm a pure RNN assistant with zero attention layers and a built-in exact calculator."` (`0` spurious fires)
+      - Self-normalizing `SOP_CLEAR` math: `What's 25*25k -> "25k is 25000, so 25 * 25000 = 625000."`, `whats 15% of 400 -> "15% of 400 is 400 * 15 / 100 = 60."`, `whats 17 squared -> "17 squared is 17 * 17 = 289."`, `how many seconds in 7 hours -> "There are 3600 seconds in an hour, so 7 * 3600 = 25200 seconds."`
+      - TinyStories `Spurious: 4/20 -> 2/20` (`0` on ChatML), `Orig-80 = 93.8%`.
+    - **Honest Remaining Edge Cases**: (1) Multi-turn `What about 25*25000` echoed `"25 * 25000 ="` without firing `SOP_CLEAR` first, double-pushing onto the user stack (`62500000`), and (2) unfreezing the backbone for 600 steps left `rt = 0.101` (vs `0.031`), dropping `Conv-45` OOD (`82.2% -> 35.6%`) and missing `784219*306` — fixable via a short frozen-backbone Layer-28 polish (`rt -> 0.03`, `0.00` identity/chat drift) or firing `SOP_CLEAR` when an assistant turn echoes an equation.
+
+### 3.8 Design-A Looped Pure-RNN (2D Recurrence: Time × Depth)
+- Implemented natively inside [models/pure_rnn_frontier.py](../models/pure_rnn_frontier.py) (`FrontierPureConfig.loop_iters > 1`) and wired into [training/train_flagship_30m_titans_ttt.py](../training/train_flagship_30m_titans_ttt.py):
+  - **Architecture**: `Prelude (P layers) -> R × Shared-Weight Core (K layers, independent per-loop recurrent states S[r, k]) -> Coda (C layers, hosting CalcExpert + VMExpert)`.
+  - **Stability & Test-Time Scaling**: Bounded-norm gated prelude re-injection `(1 - α) * RMSNorm(x) + α * RMSNorm(x_pre) + step_emb[r]` prevents input forgetting and residual blowup across arbitrary test-time depth `R`. Supports Huginn-style Truncated BPTT (`--loop-bptt`), stochastic training depth (`--loop-stochastic`), Ouro-style intermediate loop supervision (`--loop-deep-sup`), and dev X-ray `model.inspect_loop_trajectory()`.
+  - **Verified CPU-only ([tests/test_looped_pure_rnn.py](../tests/test_looped_pure_rnn.py))**: `forward() == step()` parity (`diff < 1e-4`) across all 5 pure-RNN cells, all 3 injection modes, EOS resets, test-time extrapolation `R={1,3,5}`, Full & Truncated BPTT gradients, Coda experts, Logit Lens, and CPU INT8 `generate()`.
+  - **Verified Parameter-Matched Colab T4 Showdown (`gendelta_vfirst`, Clean Textbook+SimpleWiki+SmolTalk, `26.2M` tokens each, identical seed & batch)**:
+    - **Unlooped Baseline (`R=1`, `8L`, `36.73M` trainable, `1.19 MB` state, `49.8 min`)**: Combined T=512 PPL = **`37.39`** (`1.4229` BPC), `4×` T=2048 = **`35.81`**, Prose = **`45.74`**, Chat = **`19.90`**, `Spurious = 1/20`.
+    - **Design-A Looped (`R=3`, `2P + 3×4K + 2C = 16` eff L, `36.60M` trainable — `125K` FEWER weights!, `2.38 MB` state, `80.0 min`, `--loop-stochastic --loop-deep-sup 0.15`)**: Combined T=512 PPL = **`34.67`** (**`-2.72` PPL / `-7.3%`**, `1.3933` BPC), `4×` T=2048 = **`32.88`** (**`-2.93` PPL / `-8.2%`**), Prose = **`42.24`**, Chat = **`18.43`**, `Spurious = 2/20`.
+    - **Sample Efficiency**: Beat Baseline's final step-1600 PPL (`38.63`) by **step 1,200 (`38.32`)** — **25% fewer training tokens** with fewer parameters!
+    - **Zero-Retraining Test-Time Depth Scaling (`R=1..5`, 24-batch)**: `R=1` (`8L`, `1.19 MB`) = **`35.83`** (already beats 8L baseline at identical inference FLOPs!) → `R=2` (`12L`) = **`34.23`** → `R=3` (`16L`) = **`34.03`** → `R=4` (`20L`) = **`34.17`** → OOD `R=5` (`24L`, unseen in training!) = **`34.46`** (bounded norm, zero divergence!).
+    - **Dev X-Ray Fixed-Point Convergence (CPU INT8 `showdown_looped_design_a_r3_int8.pt`)**: `dRMS` contracts monotonically across loops (`0.800 → 0.615 → 0.160 → 0.103`), entropy drops monotonically (`6.128 → 6.093 → 6.022 → 6.001 → 5.814`), native Step-0 Dice identity (`"I'm Dice, a pure-RNN AI assistant with a built-in exact calculator."`) and Coda `CalcExpert` (`784 × 306 = 239904.`) both exact!
+
+---
+
+## 4. Dual-Backend GPU Kernel Engineering Notes (ROCm HIP + NVIDIA CUDA)
+
+All 6 custom C++ kernels (`kda_deltanet_hip`, `gendelta_hip`, `titans_momentum_hip`, `ttt_mlp_hip`, `fused_rmsnorm_hip`, `fused_conv4_silu_hip`) run natively on **both** AMD ROCm (`hiprtc`) and NVIDIA CUDA (`nvrtc`) via [hip_runtime.py](../hip_kernels/hip_runtime.py):
+
+1. **Autograd Worker Thread Context (`CUDA_ERROR_INVALID_CONTEXT = 201`)**: PyTorch C++ backward worker threads may not have `CUcontext` bound. `HIPRuntime.launch()` automatically binds the captured primary `CUcontext` via `cuCtxSetCurrent`.
+2. **Dynamic Shared Memory (`> 48 KiB`)**: `ttt_mlp_hip` uses `49.9–50.2 KiB` (`DH=64, C=32`, bank-conflict-free `SP=65`). Converted to `extern __shared__ float smem[]` with automatic `cuFuncSetAttribute(..., CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES, smem)` opt-in (fits T4 `64 KiB`, L4 `99 KiB`, A100 `164 KiB`, RDNA 4 `64 KiB`).
+3. **Tesla T4 FP16 vs Emulated BF16**: PyTorch 2.x returns `is_bf16_supported() == True` on T4 (`sm_75`) via slow software emulation (`4,420 tok/s`). Always check `is_bf16_supported(including_emulation=False)` on NVIDIA CUDA so T4 uses native FP16 Tensor Cores + `GradScaler` (**`6,294 tok/s`, +42% speedup**).
+4. **Colab CLI Pitfalls (VRAM & Idle-Reaper)**:
+   - Persistent Jupyter kernels keep VRAM allocated across `colab exec` calls — never import `torch` in the parent kernel before spawning a training subprocess (detect VRAM via `nvidia-smi`), or call `colab restart-kernel -s <name>`.
+   - **Never run training detached (`nohup`) under an idle Jupyter kernel on G4/A100/L4**: Colab reaps idle GPU kernels after ~20 min (`404/401`). Always run training foreground via `colab exec -s <name> --timeout 14400 -f <runner.py>` (streaming stdout live so the kernel stays `BUSY` continuously) + mount Google Drive (`colab drivemount`) for rolling checkpoint sync (`--backup-dir`).
+   - Always call `colab stop -s <name>` immediately after downloading final artifacts.
+
+---
+
+## 5. Quick Reference Commands
+
+```bash
+# 1. Verify all 6 native GPU kernels (ROCm HIP or NVIDIA CUDA NVRTC)
+python tests/test_gpu_kernels.py
+
+# 2. Prepare Clean Textbook + SimpleWiki + Smol-SmolTalk corpus (180 MB local / 600-1000 MB Colab)
+python data_utils/clean_textbook_data.py --scale-mb 180
+
+# 3. Train V2 Unified Step-0 Multi-Expert + Pretrain RSI (all 4 fixes ON)
+python training/train_flagship_30m_titans_ttt.py \
+  --corpus clean_textbook --fineweb-mb 180 \
+  --steps 6000 --batch-size 16 --grad-accum 2 --lr 5.0e-4 \
+  --save-prefix flagship_titans_ttt_32m_v2_textbook
+
+# 4. Run live CPU INT8 generation
+python generate.py --checkpoint results_pure_frontier/checkpoints/<ckpt>_int8.pt \
+  --device cpu --temperature 0.65 --tokens 140 \
+  --prompt "### Instruction:\nExplain how photosynthesis works in simple terms.\n\n### Response:\n"
+```

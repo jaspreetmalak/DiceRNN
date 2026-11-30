@@ -1,0 +1,1068 @@
+{
+  "name": "flagship_titans_ttt_32m_scaled_fineweb_dolly",
+  "corpus": "fineweb_edu_400mb+dolly_15k+native_experts+pretrain_rsi",
+  "model_kwargs": {
+    "vocab_size": 8192,
+    "d_model": 512,
+    "n_layers": 8,
+    "n_heads": 8,
+    "d_ff": 1136,
+    "cell_kind": "titans_ttt_mlp",
+    "ttt_chunk_size": 32,
+    "ttt_mlp_mult": 1,
+    "conv_kernel": 4,
+    "eos_id": 0,
+    "calc_expert_layer": 5,
+    "vm_expert_layer": 5,
+    "calc_digits": 24,
+    "vm_max_cycles": 2048,
+    "stable_gates": true
+  },
+  "tokenizer_path": "results_gpu/bpe_fineweb_dolly_8192.json",
+  "val_loss": 3.6078,
+  "fineweb_val_ppl": 38.42,
+  "dolly_val_ppl": 23.32,
+  "calc_alu_enabled": false,
+  "weight_space_alu": true,
+  "weight_space_vm": true,
+  "summary": {
+    "code_vm_ood_150": 36.7,
+    "orig_320": 96.6,
+    "conv_math_ood_100": 97.0,
+    "mystery_laws_swarm_free_30": 0.0,
+    "spurious_execs_20": 0
+  },
+  "params": 32788097,
+  "state_kb": 6288.0,
+  "total_tokens_trained": 98304000,
+  "total_train_seconds": 20921.3,
+  "peak_train_vram_gb": 8.4,
+  "extrapolation": {
+    "512": {
+      "loss": 3.6078,
+      "ppl": 36.88,
+      "bpc": 1.3495
+    },
+    "1024": {
+      "loss": 3.5831,
+      "ppl": 35.99
+    },
+    "2048": {
+      "loss": 3.619,
+      "ppl": 37.3
+    },
+    "fineweb_edu_512": {
+      "loss": 3.6487,
+      "ppl": 38.42
+    },
+    "dolly_15k_512": {
+      "loss": 3.1494,
+      "ppl": 23.32
+    }
+  },
+  "rsi_stats": {
+    "cycles": 4,
+    "conjectures_valid": 11,
+    "self_solved": 0,
+    "compressed_laws": 0,
+    "hindsight_verified": 11
+  },
+  "rsi_log": [
+    {
+      "step": 3900,
+      "added": 3,
+      "self_solved": 0,
+      "compressed": 0,
+      "buffer_size": 3,
+      "cycles": 1,
+      "conjectures_valid": 3,
+      "compressed_laws": 0,
+      "hindsight_verified": 3
+    },
+    {
+      "step": 4500,
+      "added": 3,
+      "self_solved": 0,
+      "compressed": 0,
+      "buffer_size": 6,
+      "cycles": 2,
+      "conjectures_valid": 6,
+      "compressed_laws": 0,
+      "hindsight_verified": 6
+    },
+    {
+      "step": 5100,
+      "added": 2,
+      "self_solved": 0,
+      "compressed": 0,
+      "buffer_size": 8,
+      "cycles": 3,
+      "conjectures_valid": 8,
+      "compressed_laws": 0,
+      "hindsight_verified": 8
+    },
+    {
+      "step": 5700,
+      "added": 3,
+      "self_solved": 0,
+      "compressed": 0,
+      "buffer_size": 11,
+      "cycles": 4,
+      "conjectures_valid": 11,
+      "compressed_laws": 0,
+      "hindsight_verified": 11
+    }
+  ],
+  "eval_code_vm": {
+    "code_vm_ood_150": 36.7,
+    "vm_ood_deep_for": 60.0,
+    "vm_ood_big_while": 26.7,
+    "vm_ood_nested_branch": 66.7,
+    "vm_ood_poolB_vars": 26.7,
+    "vm_ood_multi_step_if": 3.3
+  },
+  "eval_mystery_laws_swarm_free": {
+    "n_total": 30,
+    "n_obs_exact": 0,
+    "n_true_discovered": 0,
+    "obs_acc": 0.0,
+    "true_discovery_acc": 0.0,
+    "by_family": {
+      "quad_cubic": 0.0,
+      "loop_growth": 0.0,
+      "recurrence": 0.0,
+      "piecewise_mod": 0.0,
+      "compression": 0.0
+    },
+    "records": [
+      {
+        "name": "squares",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s + 4\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          114,
+          654,
+          2554
+        ],
+        "ood_ys": [
+          100,
+          625,
+          2500
+        ]
+      },
+      {
+        "name": "oblong_n_n1",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s - 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          218,
+          1298,
+          5098
+        ],
+        "ood_ys": [
+          110,
+          650,
+          2550
+        ]
+      },
+      {
+        "name": "triangular",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "t = n * n\ny = t * 3\nt = n * 3\ny = y - t\ny = y - 3\nreturn y",
+        "n_ops": 6,
+        "ood_preds": [
+          267,
+          1797,
+          29697
+        ],
+        "ood_ys": [
+          55,
+          325,
+          5050
+        ]
+      },
+      {
+        "name": "centered_sq",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s - 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          218,
+          1298,
+          3278
+        ],
+        "ood_ys": [
+          181,
+          1201,
+          3121
+        ]
+      },
+      {
+        "name": "pentagonal",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 3\n    s = s + t\nreturn s",
+        "n_ops": 7,
+        "ood_preds": [
+          165,
+          630,
+          2460
+        ],
+        "ood_ys": [
+          145,
+          590,
+          2380
+        ]
+      },
+      {
+        "name": "cubes",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "cubic",
+        "code": "y = n * 2 + 2\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          20,
+          32,
+          52
+        ],
+        "ood_ys": [
+          729,
+          3375,
+          15625
+        ]
+      },
+      {
+        "name": "cubic_minus_n",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "cubic",
+        "code": "y = n * 2 + 2\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          20,
+          32,
+          52
+        ],
+        "ood_ys": [
+          720,
+          3360,
+          15600
+        ]
+      },
+      {
+        "name": "quad_3n2_2n_5",
+        "family": "quad_cubic",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "t = n * n\ny = t * 3\nt = n * 3\ny = y - t\ny = y - 3\nreturn y",
+        "n_ops": 6,
+        "ood_preds": [
+          267,
+          1137,
+          4677
+        ],
+        "ood_ys": [
+          285,
+          1165,
+          4725
+        ]
+      },
+      {
+        "name": "sum_of_squares",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "cubic",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s - 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          218,
+          838,
+          5098
+        ],
+        "ood_ys": [
+          385,
+          2870,
+          42925
+        ]
+      },
+      {
+        "name": "sum_of_cubes",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 4 + 2\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          34,
+          50,
+          82
+        ],
+        "ood_ys": [
+          1296,
+          6084,
+          44100
+        ]
+      },
+      {
+        "name": "factorial",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 4 - 4\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          28,
+          44,
+          56
+        ],
+        "ood_ys": [
+          40320,
+          479001600,
+          1307674368000
+        ]
+      },
+      {
+        "name": "powers_of_2",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "geom_2",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s + 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          222,
+          546,
+          842
+        ],
+        "ood_ys": [
+          1024,
+          65536,
+          1048576
+        ]
+      },
+      {
+        "name": "mersenne_2n_m1",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "geom_2",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s + 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          222,
+          546,
+          842
+        ],
+        "ood_ys": [
+          1023,
+          65535,
+          1048575
+        ]
+      },
+      {
+        "name": "powers_of_3_p1",
+        "family": "loop_growth",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "geom_3",
+        "code": "y = n * 3 + 4\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          28,
+          40,
+          49
+        ],
+        "ood_ys": [
+          6562,
+          531442,
+          14348908
+        ]
+      },
+      {
+        "name": "fibonacci",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "rec_1_1",
+        "code": "y = n - 1\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          9,
+          19,
+          34
+        ],
+        "ood_ys": [
+          55,
+          6765,
+          9227465
+        ]
+      },
+      {
+        "name": "lucas",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "rec_1_1",
+        "code": "y = n * 2 + 1\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          21,
+          41,
+          61
+        ],
+        "ood_ys": [
+          123,
+          15127,
+          1860498
+        ]
+      },
+      {
+        "name": "pell",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "rec_2_1",
+        "code": "y = n * 1 - 3\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          7,
+          12,
+          17
+        ],
+        "ood_ys": [
+          2378,
+          195025,
+          15994428
+        ]
+      },
+      {
+        "name": "jacobsthal",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 2 - 3\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          17,
+          27,
+          37
+        ],
+        "ood_ys": [
+          341,
+          10923,
+          349525
+        ]
+      },
+      {
+        "name": "tri_plus1_rec",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "geom_3",
+        "code": "y = n * 3 - 4\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          20,
+          32,
+          41
+        ],
+        "ood_ys": [
+          3280,
+          265720,
+          7174453
+        ]
+      },
+      {
+        "name": "double_plus3_rec",
+        "family": "recurrence",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "geom_2",
+        "code": "t = n * n\ny = t * 3\nt = n * 3\ny = y - t\ny = y - 3\nreturn y",
+        "n_ops": 6,
+        "ood_preds": [
+          165,
+          393,
+          717
+        ],
+        "ood_ys": [
+          509,
+          8189,
+          131069
+        ]
+      },
+      {
+        "name": "collatz_1step",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 2 + 2\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          24,
+          42,
+          56
+        ],
+        "ood_ys": [
+          34,
+          10,
+          82
+        ]
+      },
+      {
+        "name": "parity_double_inc",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 2 + 2\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          24,
+          42,
+          68
+        ],
+        "ood_ys": [
+          16,
+          40,
+          38
+        ]
+      },
+      {
+        "name": "mod_3_cycle",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "periodic_3",
+        "code": "y = n * 1 - 5\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          5,
+          20,
+          95
+        ],
+        "ood_ys": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "mod_4_times2",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "periodic_4",
+        "code": "y = n % 4\ny = y * 2 + 2\nreturn y",
+        "n_ops": 3,
+        "ood_preds": [
+          8,
+          8,
+          8
+        ],
+        "ood_ys": [
+          6,
+          6,
+          6
+        ]
+      },
+      {
+        "name": "div_3_floor",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n - 4\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          6,
+          21,
+          94
+        ],
+        "ood_ys": [
+          3,
+          8,
+          32
+        ]
+      },
+      {
+        "name": "even_sq_odd_lin",
+        "family": "piecewise_mod",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "general",
+        "code": "y = n * 2 + 4\nreturn y",
+        "n_ops": 2,
+        "ood_preds": [
+          22,
+          24,
+          34
+        ],
+        "ood_ys": [
+          18,
+          100,
+          30
+        ]
+      },
+      {
+        "name": "sum_odd_is_n2",
+        "family": "compression",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 4\n    s = s + t\ns = s - 2\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          478,
+          3278,
+          20198
+        ],
+        "ood_ys": [
+          225,
+          1600,
+          10000
+        ]
+      },
+      {
+        "name": "sum_even_is_nn1",
+        "family": "compression",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 2\n    s = s + t\ns = s + 4\nreturn s",
+        "n_ops": 9,
+        "ood_preds": [
+          244,
+          1644,
+          10104
+        ],
+        "ood_ys": [
+          240,
+          1640,
+          10100
+        ]
+      },
+      {
+        "name": "sum_1_to_n",
+        "family": "compression",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "t = n * n\ny = t * 3\nt = n * 3\ny = y - t\ny = y - 3\nreturn y",
+        "n_ops": 6,
+        "ood_preds": [
+          1137,
+          7347,
+          119397
+        ],
+        "ood_ys": [
+          210,
+          1275,
+          20100
+        ]
+      },
+      {
+        "name": "sum_3i_m1",
+        "family": "compression",
+        "discovered": false,
+        "obs_exact": false,
+        "probe_tag": "quad",
+        "code": "s = 0\nfor i in range(1, n + 1):\n    t = i * 3\n    s = s + t\nreturn s",
+        "n_ops": 7,
+        "ood_preds": [
+          360,
+          2460,
+          9720
+        ],
+        "ood_ys": [
+          345,
+          2420,
+          9640
+        ]
+      }
+    ]
+  },
+  "history": [
+    {
+      "step": 100,
+      "phase": 1,
+      "tokens_m": 1.638,
+      "lr": 0.0001389,
+      "lm_loss": 8.1637,
+      "calc_loss": 5.0329,
+      "vm_loss": 4.121,
+      "rsi_loss": 0.0,
+      "router_loss": 14.6528,
+      "tok_per_s": 4972.9,
+      "val_loss": 6.8896,
+      "val_ppl": 982.05,
+      "fineweb_ppl": 1025.3,
+      "dolly_ppl": 714.35
+    },
+    {
+      "step": 250,
+      "phase": 1,
+      "tokens_m": 4.096,
+      "lr": 0.0003472,
+      "lm_loss": 6.3399,
+      "calc_loss": 1.0246,
+      "vm_loss": 0.5507,
+      "rsi_loss": 0.0,
+      "router_loss": 2.2429,
+      "tok_per_s": 4869.3
+    },
+    {
+      "step": 500,
+      "phase": 1,
+      "tokens_m": 8.192,
+      "lr": 0.0004993,
+      "lm_loss": 5.4482,
+      "calc_loss": 0.3032,
+      "vm_loss": 0.2516,
+      "rsi_loss": 0.0,
+      "router_loss": 0.2305,
+      "tok_per_s": 4869.6,
+      "val_loss": 5.0597,
+      "val_ppl": 157.55,
+      "fineweb_ppl": 162.11,
+      "dolly_ppl": 123.64
+    },
+    {
+      "step": 750,
+      "phase": 1,
+      "tokens_m": 12.288,
+      "lr": 0.0004944,
+      "lm_loss": 4.8686,
+      "calc_loss": 0.2294,
+      "vm_loss": 0.2375,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0641,
+      "tok_per_s": 4847.2
+    },
+    {
+      "step": 1000,
+      "phase": 1,
+      "tokens_m": 16.384,
+      "lr": 0.0004851,
+      "lm_loss": 4.5911,
+      "calc_loss": 0.2005,
+      "vm_loss": 0.2317,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0317,
+      "tok_per_s": 4866.4,
+      "val_loss": 4.4811,
+      "val_ppl": 88.34,
+      "fineweb_ppl": 91.49,
+      "dolly_ppl": 69.31
+    },
+    {
+      "step": 1250,
+      "phase": 1,
+      "tokens_m": 20.48,
+      "lr": 0.0004714,
+      "lm_loss": 4.4208,
+      "calc_loss": 0.1704,
+      "vm_loss": 0.2293,
+      "rsi_loss": 0.0,
+      "router_loss": 0.026,
+      "tok_per_s": 4808.4
+    },
+    {
+      "step": 1500,
+      "phase": 1,
+      "tokens_m": 24.576,
+      "lr": 0.0004537,
+      "lm_loss": 4.3056,
+      "calc_loss": 0.1434,
+      "vm_loss": 0.2306,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0272,
+      "tok_per_s": 4811.0,
+      "val_loss": 4.245,
+      "val_ppl": 69.76,
+      "fineweb_ppl": 72.24,
+      "dolly_ppl": 54.08
+    },
+    {
+      "step": 1750,
+      "phase": 1,
+      "tokens_m": 28.672,
+      "lr": 0.0004323,
+      "lm_loss": 4.213,
+      "calc_loss": 0.1265,
+      "vm_loss": 0.2274,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0052,
+      "tok_per_s": 4767.6
+    },
+    {
+      "step": 2000,
+      "phase": 1,
+      "tokens_m": 32.768,
+      "lr": 0.0004076,
+      "lm_loss": 4.1224,
+      "calc_loss": 0.122,
+      "vm_loss": 0.2264,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0171,
+      "tok_per_s": 4806.5,
+      "val_loss": 4.0871,
+      "val_ppl": 59.56,
+      "fineweb_ppl": 61.67,
+      "dolly_ppl": 45.06
+    },
+    {
+      "step": 2250,
+      "phase": 1,
+      "tokens_m": 36.864,
+      "lr": 0.0003801,
+      "lm_loss": 4.0632,
+      "calc_loss": 0.115,
+      "vm_loss": 0.2271,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0163,
+      "tok_per_s": 4746.7
+    },
+    {
+      "step": 2500,
+      "phase": 1,
+      "tokens_m": 40.96,
+      "lr": 0.0003503,
+      "lm_loss": 3.9997,
+      "calc_loss": 0.1142,
+      "vm_loss": 0.2249,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0138,
+      "tok_per_s": 4791.9,
+      "val_loss": 3.9663,
+      "val_ppl": 52.79,
+      "fineweb_ppl": 55.07,
+      "dolly_ppl": 39.18
+    },
+    {
+      "step": 2750,
+      "phase": 1,
+      "tokens_m": 45.056,
+      "lr": 0.0003188,
+      "lm_loss": 3.9335,
+      "calc_loss": 0.1144,
+      "vm_loss": 0.2238,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0023,
+      "tok_per_s": 4715.3
+    },
+    {
+      "step": 3000,
+      "phase": 1,
+      "tokens_m": 49.152,
+      "lr": 0.0002863,
+      "lm_loss": 3.8889,
+      "calc_loss": 0.1085,
+      "vm_loss": 0.226,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0021,
+      "tok_per_s": 4783.1,
+      "val_loss": 3.8543,
+      "val_ppl": 47.2,
+      "fineweb_ppl": 49.52,
+      "dolly_ppl": 34.7
+    },
+    {
+      "step": 3250,
+      "phase": 1,
+      "tokens_m": 53.248,
+      "lr": 0.0002532,
+      "lm_loss": 3.8309,
+      "calc_loss": 0.1075,
+      "vm_loss": 0.224,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0034,
+      "tok_per_s": 4769.6
+    },
+    {
+      "step": 3500,
+      "phase": 1,
+      "tokens_m": 57.344,
+      "lr": 0.0002204,
+      "lm_loss": 3.7841,
+      "calc_loss": 0.1039,
+      "vm_loss": 0.2249,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0018,
+      "tok_per_s": 4790.1,
+      "val_loss": 3.7646,
+      "val_ppl": 43.15,
+      "fineweb_ppl": 45.21,
+      "dolly_ppl": 31.13
+    },
+    {
+      "step": 3750,
+      "phase": 1,
+      "tokens_m": 61.44,
+      "lr": 0.0001884,
+      "lm_loss": 3.7426,
+      "calc_loss": 0.1048,
+      "vm_loss": 0.2251,
+      "rsi_loss": 0.0,
+      "router_loss": 0.0012,
+      "tok_per_s": 4754.9
+    },
+    {
+      "step": 4000,
+      "phase": 2,
+      "tokens_m": 65.536,
+      "lr": 0.0001578,
+      "lm_loss": 3.7123,
+      "calc_loss": 0.103,
+      "vm_loss": 0.2254,
+      "rsi_loss": 0.2091,
+      "router_loss": 0.0013,
+      "tok_per_s": 4439.3,
+      "val_loss": 3.6989,
+      "val_ppl": 40.4,
+      "fineweb_ppl": 42.44,
+      "dolly_ppl": 29.11
+    },
+    {
+      "step": 4250,
+      "phase": 2,
+      "tokens_m": 69.632,
+      "lr": 0.0001292,
+      "lm_loss": 3.6735,
+      "calc_loss": 0.1008,
+      "vm_loss": 0.2236,
+      "rsi_loss": 0.1094,
+      "router_loss": 0.001,
+      "tok_per_s": 4875.8
+    },
+    {
+      "step": 4500,
+      "phase": 2,
+      "tokens_m": 73.728,
+      "lr": 0.0001032,
+      "lm_loss": 3.647,
+      "calc_loss": 0.1003,
+      "vm_loss": 0.2251,
+      "rsi_loss": 0.0707,
+      "router_loss": 0.0013,
+      "tok_per_s": 4575.4,
+      "val_loss": 3.6481,
+      "val_ppl": 38.4,
+      "fineweb_ppl": 40.28,
+      "dolly_ppl": 27.36
+    },
+    {
+      "step": 4750,
+      "phase": 2,
+      "tokens_m": 77.824,
+      "lr": 8.03e-05,
+      "lm_loss": 3.6214,
+      "calc_loss": 0.1006,
+      "vm_loss": 0.2232,
+      "rsi_loss": 0.0808,
+      "router_loss": 0.0007,
+      "tok_per_s": 4843.9
+    },
+    {
+      "step": 5000,
+      "phase": 2,
+      "tokens_m": 81.92,
+      "lr": 6.09e-05,
+      "lm_loss": 3.5996,
+      "calc_loss": 0.0989,
+      "vm_loss": 0.2244,
+      "rsi_loss": 0.0492,
+      "router_loss": 0.0011,
+      "tok_per_s": 4932.8,
+      "val_loss": 3.6119,
+      "val_ppl": 37.04,
+      "fineweb_ppl": 38.8,
+      "dolly_ppl": 26.35
+    },
+    {
+      "step": 5250,
+      "phase": 2,
+      "tokens_m": 86.016,
+      "lr": 4.54e-05,
+      "lm_loss": 3.5899,
+      "calc_loss": 0.098,
+      "vm_loss": 0.2245,
+      "rsi_loss": 0.0599,
+      "router_loss": 0.0009,
+      "tok_per_s": 4738.5
+    },
+    {
+      "step": 5500,
+      "phase": 3,
+      "tokens_m": 90.112,
+      "lr": 3.42e-05,
+      "lm_loss": 3.3974,
+      "calc_loss": 0.0988,
+      "vm_loss": 0.2247,
+      "rsi_loss": 0.0483,
+      "router_loss": 0.0017,
+      "tok_per_s": 4724.2,
+      "val_loss": 3.5955,
+      "val_ppl": 36.43,
+      "fineweb_ppl": 38.38,
+      "dolly_ppl": 24.77
+    },
+    {
+      "step": 5750,
+      "phase": 3,
+      "tokens_m": 94.208,
+      "lr": 2.73e-05,
+      "lm_loss": 3.3363,
+      "calc_loss": 0.0974,
+      "vm_loss": 0.2235,
+      "rsi_loss": 0.0718,
+      "router_loss": 0.0009,
+      "tok_per_s": 4309.7
+    },
+    {
+      "step": 6000,
+      "phase": 3,
+      "tokens_m": 98.304,
+      "lr": 2.5e-05,
+      "lm_loss": 3.316,
+      "calc_loss": 0.0994,
+      "vm_loss": 0.2219,
+      "rsi_loss": 0.0647,
+      "router_loss": 0.0026,
+      "tok_per_s": 4628.7,
+      "val_loss": 3.5903,
+      "val_ppl": 36.25,
+      "fineweb_ppl": 38.29,
+      "dolly_ppl": 23.92
+    }
+  ],
+  "checkpoints": {
+    "fp16": "results_pure_frontier/checkpoints/flagship_titans_ttt_32m_scaled_fineweb_dolly_fp16.pt",
+    "int8": "results_pure_frontier/checkpoints/flagship_titans_ttt_32m_scaled_fineweb_dolly_int8.pt"
+  }
+}

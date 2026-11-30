@@ -1,0 +1,5 @@
+# Core runtime dependencies (install PyTorch separately for CUDA or ROCm)
+numpy>=1.26
+tokenizers>=0.20
+huggingface_hub>=0.25
+pyarrow>=17.0

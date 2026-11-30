@@ -1,0 +1,1277 @@
+{
+  "model": "30.45M Frontier-Clean Pure Dense Titans-TTT-MLP + Layer-5 MoE CalcExpert V4 (0 External Tools!)",
+  "architecture": {
+    "total_params": 30458374,
+    "trainable_params": 30416344,
+    "router_params": 191064,
+    "compiled_alu_params": 42030,
+    "calc_expert_layer": 5,
+    "state_kb": 6306.0,
+    "attention_layers": 0,
+    "kv_cache": 0,
+    "external_tools": 0
+  },
+  "training": {
+    "steps": 1100,
+    "packed_examples": 161255,
+    "total_minutes": 28.41,
+    "peak_vram_gb": 7.58
+  },
+  "final_summary": {
+    "id_avg": 100.0,
+    "orig_ood_avg": 98.1,
+    "orig_320": 99.1,
+    "hard_120": 81.7,
+    "whole_math_150": 84.0,
+    "worded_math_ood_150": 86.7,
+    "conv_math_ood_100": 83.0,
+    "all_590": 91.7,
+    "all_740": 90.7,
+    "all_840": 89.8
+  },
+  "history": [
+    {
+      "step": 400,
+      "id_avg": 100.0,
+      "orig_ood_avg": 98.8,
+      "orig_320": 99.4,
+      "hard_120": 86.7,
+      "whole_math_150": 82.7,
+      "worded_math_ood_150": 74.0,
+      "conv_math_ood_100": 78.0,
+      "all_590": 92.5,
+      "all_740": 88.8,
+      "all_840": 87.5
+    },
+    {
+      "step": 750,
+      "id_avg": 100.0,
+      "orig_ood_avg": 99.4,
+      "orig_320": 99.7,
+      "hard_120": 85.0,
+      "whole_math_150": 82.0,
+      "worded_math_ood_150": 86.7,
+      "conv_math_ood_100": 82.0,
+      "all_590": 92.2,
+      "all_740": 91.1,
+      "all_840": 90.0
+    },
+    {
+      "step": 1100,
+      "id_avg": 100.0,
+      "orig_ood_avg": 98.1,
+      "orig_320": 99.1,
+      "hard_120": 81.7,
+      "whole_math_150": 84.0,
+      "worded_math_ood_150": 86.7,
+      "conv_math_ood_100": 83.0,
+      "all_590": 91.7,
+      "all_740": 90.7,
+      "all_840": 89.8
+    }
+  ],
+  "eval_original_320": {
+    "id_add_5d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Math: 86666 + 26104",
+          "true": "112770",
+          "pred": "112770",
+          "ok": true,
+          "trace": "Answer: 112770",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 112770
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 12377 + 67592",
+          "true": "79969",
+          "pred": "79969",
+          "ok": true,
+          "trace": "Answer: 79969",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 79969
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 42892 + 52054",
+          "true": "94946",
+          "pred": "94946",
+          "ok": true,
+          "trace": "Answer: 94946",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "id_sub_5d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Math: 46753 - 72639",
+          "true": "-25886",
+          "pred": "-25886",
+          "ok": true,
+          "trace": "Answer: -25886",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -25886
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 47070 - 38243",
+          "true": "8827",
+          "pred": "8827",
+          "ok": true,
+          "trace": "Answer: 8827",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 8827
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 33539 - 17051",
+          "true": "16488",
+          "pred": "16488",
+          "ok": true,
+          "trace": "Answer: 16488",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "id_mul_2d2d": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Math: 9814 * 4",
+          "true": "39256",
+          "pred": "39256",
+          "ok": true,
+          "trace": "Answer: 39256",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 39256
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 20 * 70",
+          "true": "1400",
+          "pred": "1400",
+          "ok": true,
+          "trace": "Answer: 1400",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 1400
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 1537 * 5",
+          "true": "7685",
+          "pred": "7685",
+          "ok": true,
+          "trace": "Answer: 7685",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "id_algebra": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Solve: x + 6936 = 8930",
+          "true": "1994",
+          "pred": "1994",
+          "ok": true,
+          "trace": "Answer: 1994",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M1 - M0",
+              "val": 1994
+            }
+          ]
+        },
+        {
+          "prompt": "Solve: x - 4195 = 3868",
+          "true": "8063",
+          "pred": "8063",
+          "ok": true,
+          "trace": "Answer: 8063",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M1 + M0",
+              "val": 8063
+            }
+          ]
+        },
+        {
+          "prompt": "Solve: 3823 + x = 20",
+          "true": "-3803",
+          "pred": "-3803",
+          "ok": true,
+          "trace": "Answer: -3803",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_chain_4_5": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Math: 796 - 686 - 28 - 769 + 79",
+          "true": "-608",
+          "pred": "-608",
+          "ok": true,
+          "trace": "Answer: -608",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -608
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 29 + 905 + 89 - 28 + 59",
+          "true": "1054",
+          "pred": "1054",
+          "ok": true,
+          "trace": "Answer: 1054",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 1054
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 118 - 35 + 34 + 92 + 62",
+          "true": "271",
+          "pred": "271",
+          "ok": true,
+          "trace": "Answer: 271",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_word_unseen": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Question: Everyone smiled as the music played softly. Out of 99 pinecones that Omar carefully saved, 29 were gifted to Milo. What number of pinecones still belongs to Omar?",
+          "true": "70",
+          "pred": "70",
+          "ok": true,
+          "trace": "Answer: 70",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 - M1",
+              "val": 70
+            }
+          ]
+        },
+        {
+          "prompt": "Question: First, 5461 bookmarks were delivered to Hugo's house. Outside, little sparrows hopped along the fence. Later, 63 additional bookmarks arrived by wagon. Find the combined count of bookmarks.",
+          "true": "5524",
+          "pred": "5524",
+          "ok": true,
+          "trace": "Answer: 5524",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 5524
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Lina arranged 7 shelves holding 74 origami cranes per shelf. The morning sky was bright blue. Then Cleo brought 684 more origami cranes to add. Altogether, how many origami cranes are there?",
+          "true": "1202",
+          "pred": "1202",
+          "ok": true,
+          "trace": "~\nAnswer: 1202",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_word_compare": {
+      "exact_acc": 92.5,
+      "n_ok": 37,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Question: Felix owns 7 trays with 46 keychains each, while Nova owns 4 trays with 48 keychains each. How many keychains do Felix and Nova own combined?",
+          "true": "514",
+          "pred": "514",
+          "ok": true,
+          "trace": "Answer: 514",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 * M1",
+              "val": 322
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M9 = M2 * M3",
+              "val": 192
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M10 = M8 + M9",
+              "val": 514
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Hugo owns 78 glass jars. Milo owns 583 more glass jars than Hugo. How many glass jars do both friends have together?",
+          "true": "739",
+          "pred": "739",
+          "ok": true,
+          "trace": "Answer: 739",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M1 = M0 + M1",
+              "val": 661
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 739
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Soren owns 4 trays with 36 figurines each, while Freya owns 8 trays with 11 figurines each. How many figurines do Soren and Freya own combined?",
+          "true": "232",
+          "pred": "232",
+          "ok": true,
+          "trace": "Answer: 232",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_pemdas_combo": {
+      "exact_acc": 100.0,
+      "n_ok": 40,
+      "n_total": 40,
+      "examples": [
+        {
+          "prompt": "Math: 63 * 5 - 40 * 5",
+          "true": "115",
+          "pred": "115",
+          "ok": true,
+          "trace": "Answer: 115",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 115
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 9 + 7 * 6 - 893",
+          "true": "-842",
+          "pred": "-842",
+          "ok": true,
+          "trace": "Answer: -842",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -842
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 7 * 5 + 7 * 5",
+          "true": "70",
+          "pred": "70",
+          "ok": true,
+          "trace": "Answer: 70",
+          "internal_alu_ops": []
+        }
+      ]
+    }
+  },
+  "eval_hard_ood_120": {
+    "ood_hard_chain_6_7": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Math: 54 + 57 - 24 - 46 + 62 - 33 - 18",
+          "true": "52",
+          "pred": "52",
+          "ok": true,
+          "trace": "Answer: 52",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 52
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 37 - 50 + 55 - 57 - 66 + 39 + 25",
+          "true": "-17",
+          "pred": "-17",
+          "ok": true,
+          "trace": "Answer: -17",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -17
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 71 - 65 + 38 + 38 + 64 + 88 + 70",
+          "true": "304",
+          "pred": "304",
+          "ok": true,
+          "trace": "Answer: 304",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_hard_triple_mul": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Math: 33 * 4 - 94 * 4 + 55 * 4",
+          "true": "-24",
+          "pred": "-24",
+          "ok": true,
+          "trace": "Answer: -24",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -24
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 7 * 9 + 5 * 5 + 73 * 9",
+          "true": "745",
+          "pred": "745",
+          "ok": true,
+          "trace": "Answer: 745",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 745
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 7 * 8 + 4 * 7 + 5 * 3",
+          "true": "99",
+          "pred": "99",
+          "ok": true,
+          "trace": "Answer: 99",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_hard_word_cascade": {
+      "exact_acc": 26.7,
+      "n_ok": 8,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Question: The small shop sat near the old stone bridge. Dante owns 18 teacups. Lina owns 8 more teacups than Dante. Hugo owns 2 more teacups than Lina. How many teacups do all three friends own together?",
+          "true": "72",
+          "pred": "72",
+          "ok": true,
+          "trace": "~\nAnswer: 72",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M1 = M0 + M1",
+              "val": 26
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M2 = M1 + M2",
+              "val": 28
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 + M1",
+              "val": 44
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M8 + M2",
+              "val": 72
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Zara owns 8 trays with 1 origami cranes each, while Priya owns 2 trays with 63 origami cranes each. A gentle breeze blew across the quiet village. Together they donated 49 origami cranes. How many origami cranes remain?",
+          "true": "85",
+          "pred": "639",
+          "ok": false,
+          "trace": "Answer: 639",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 * M1",
+              "val": 8
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M9 = M2 * M3",
+              "val": 126
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M10 = M10 - M3",
+              "val": -639
+            }
+          ]
+        },
+        {
+          "prompt": "Question: The small shop sat near the old stone bridge. Priya owns 37 lanterns. Lina owns 6 more lanterns than Priya. Juno owns 7 more lanterns than Lina. How many lanterns do all three friends own together?",
+          "true": "130",
+          "pred": "87",
+          "ok": false,
+          "trace": "Answer: 87",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "ood_hard_add_6d": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Math: 173442 + 798977",
+          "true": "972419",
+          "pred": "972419",
+          "ok": true,
+          "trace": "Answer: 972419",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 972419
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 836506 + 561664",
+          "true": "1398170",
+          "pred": "1398170",
+          "ok": true,
+          "trace": "Answer: 1398170",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 1398170
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 987834 + 524596",
+          "true": "1512430",
+          "pred": "1512430",
+          "ok": true,
+          "trace": "Answer: 1512430",
+          "internal_alu_ops": []
+        }
+      ]
+    }
+  },
+  "eval_whole_math_150": {
+    "wm_big_arith_8_10d": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Math: 549720396 + 20368228",
+          "true": "570088624",
+          "pred": "570088624",
+          "ok": true,
+          "trace": "Answer: 570088624",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 570088624
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 8536606175 + 2876656726",
+          "true": "11413262901",
+          "pred": "11413262901",
+          "ok": true,
+          "trace": "Answer: 11413262901",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 11413262901
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 7332426033 + 3210027966",
+          "true": "10542453999",
+          "pred": "10542453999",
+          "ok": true,
+          "trace": "Answer: 10542453999",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wm_deep_pemdas_8_10op": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Math: 61 + 6 - 82 * 3 + 39 - 75 * 50 + 9 - 29",
+          "true": "-3910",
+          "pred": "-3910",
+          "ok": true,
+          "trace": "Answer: -3910",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -3910
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 2 + 5 - 4 * 9 + 8 - 1 * 2 + 3 - 31",
+          "true": "-51",
+          "pred": "-51",
+          "ok": true,
+          "trace": "Answer: -51",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -51
+            }
+          ]
+        },
+        {
+          "prompt": "Math: 72 + 61 - 5 * 2 + 3 - 6 * 10 + 7 - 8",
+          "true": "65",
+          "pred": "65",
+          "ok": true,
+          "trace": "Answer: 65",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wm_ood_algebra_hard": {
+      "exact_acc": 56.7,
+      "n_ok": 17,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Solve: 16 * x + 401294 = 52180718",
+          "true": "3236214",
+          "pred": "3236214",
+          "ok": true,
+          "trace": "~\nAnswer: 3236214",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M2 - M1",
+              "val": 51779424
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M9 = M8 / M0",
+              "val": 3236214
+            }
+          ]
+        },
+        {
+          "prompt": "Solve: 8 * x - 87 = 6 * x + 1263",
+          "true": "675",
+          "pred": "588",
+          "ok": false,
+          "trace": "~~\nAnswer: 588",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 - M2",
+              "val": 2
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M9 = M1 - M3",
+              "val": -1176
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M10 = M9 / M8",
+              "val": -588
+            }
+          ]
+        },
+        {
+          "prompt": "Solve: (x + 44) / 16 = 624",
+          "true": "9940",
+          "pred": "9940",
+          "ok": true,
+          "trace": "~\nAnswer: 9940",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wm_poolB_word_big": {
+      "exact_acc": 80.0,
+      "n_ok": 24,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Question: Everyone smiled as the music played softly. Nova owns 6857749 pinecones. Soren owns 66429109 more pinecones than Nova. How many pinecones do both friends own together?",
+          "true": "80144607",
+          "pred": "80144607",
+          "ok": true,
+          "trace": "Answer: 80144607",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M1 = M0 + M1",
+              "val": 73286858
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 80144607
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Hugo stored 15393072 wooden flutes in the vault. Later, 943558 additional wooden flutes arrived. A gentle breeze blew across the quiet village. How many wooden flutes are in the vault now?",
+          "true": "16336630",
+          "pred": "16336630",
+          "ok": true,
+          "trace": "Answer: 16336630",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 16336630
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Cleo owns 8 trays with 64945108 compasses each. Outside, little sparrows hopped along the fence. Then Cleo donated 635579 compasses. How many compasses remain?",
+          "true": "518925285",
+          "pred": "518925285",
+          "ok": true,
+          "trace": "~\nAnswer: 518925285",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wm_poolB_applied_multi": {
+      "exact_acc": 83.3,
+      "n_ok": 25,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Question: A gentle breeze blew across the quiet village. Each tray of paintbrushes costs 720 dollars. After a 10% discount, how much do 3 trays cost?",
+          "true": "1944",
+          "pred": "1944",
+          "ok": true,
+          "trace": "~~~\nAnswer: 1944",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M15 - M1",
+              "val": 90
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 * M8",
+              "val": 64800
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M8 / M15",
+              "val": 648
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M9 = M8 * M2",
+              "val": 1944
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Zara splits 496 lanterns equally into 16 glass jars, then donates 3 full glass jars. Outside, little sparrows hopped along the fence. How many lanterns remain?",
+          "true": "403",
+          "pred": "403",
+          "ok": true,
+          "trace": "~~\nAnswer: 403",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M8 = M0 / M1",
+              "val": 31
+            },
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M9 = M1 - M2",
+              "val": 13
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M10 = M9 * M8",
+              "val": 403
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Theo builds a rectangular deck that is 14 meters wide and 15 meters long. The small shop sat near the old stone bridge. Flooring costs 17 dollars per square meter. What is the total flooring cost?",
+          "true": "3570",
+          "pred": "3570",
+          "ok": true,
+          "trace": "~\nAnswer: 3570",
+          "internal_alu_ops": []
+        }
+      ]
+    }
+  },
+  "eval_worded_math_ood_150": {
+    "wmo_basic_and_freeform": {
+      "exact_acc": 83.3,
+      "n_ok": 25,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "two plus two",
+          "true": "4",
+          "pred": "4",
+          "ok": true,
+          "trace": "That is 4.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 4
+            }
+          ]
+        },
+        {
+          "prompt": "What is two plus two?",
+          "true": "4",
+          "pred": "4",
+          "ok": true,
+          "trace": "That gives 4.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 4
+            }
+          ]
+        },
+        {
+          "prompt": "What is twelve times five?",
+          "true": "60",
+          "pred": "60",
+          "ok": true,
+          "trace": "That equals 60.",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wmo_multiscale_big": {
+      "exact_acc": 96.7,
+      "n_ok": 29,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "What is three hundred eleven thousand four hundred six added to four hundred eighty five thousand one hundred thirty three?",
+          "true": "796539",
+          "pred": "796539",
+          "ok": true,
+          "trace": "That equals 796539.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 796539
+            }
+          ]
+        },
+        {
+          "prompt": "Compute three hundred and seventy-eight thousand eight hundred and fifty-two minus four hundred eighty thousand seven hundred eighty-eight.",
+          "true": "-101936",
+          "pred": "-101936",
+          "ok": true,
+          "trace": "That equals -101936.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -101936
+            }
+          ]
+        },
+        {
+          "prompt": "What is two hundred sixteen thousand five hundred five plus nine hundred thirty-one thousand eight hundred thirty-six?",
+          "true": "1148341",
+          "pred": "1148341",
+          "ok": true,
+          "trace": "That equals 1148341.",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wmo_pemdas_chains": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "What is sixty plus fifty seven plus twenty two times twenty-one?",
+          "true": "579",
+          "pred": "579",
+          "ok": true,
+          "trace": "That equals 579.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 579
+            }
+          ]
+        },
+        {
+          "prompt": "thirty two added to eleven times ten minus fifty-six minus four",
+          "true": "82",
+          "pred": "82",
+          "ok": true,
+          "trace": "That gives 82.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 82
+            }
+          ]
+        },
+        {
+          "prompt": "What is thirty five plus thirty five added to thirty six minus twenty five times six plus thirty-three?",
+          "true": "-11",
+          "pred": "-11",
+          "ok": true,
+          "trace": "That equals -11.",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wmo_poolB_worded": {
+      "exact_acc": 73.3,
+      "n_ok": 22,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "Problem: Dante owns eighteen teacups. Lina owns eight more than Dante. How many teacups do they have together?",
+          "true": "44",
+          "pred": "44",
+          "ok": true,
+          "trace": "Little Lee has 26 marriage, so together they have 44 marriage.",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M1 = M0 + M1",
+              "val": 26
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M9 = M1 * M12",
+              "val": 26
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 44
+            }
+          ]
+        },
+        {
+          "prompt": "Problem: Zara has three lanterns and buys five more. How many lanterns does Zara have?",
+          "true": "8",
+          "pred": "8",
+          "ok": true,
+          "trace": "Answer: 8",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 8
+            }
+          ]
+        },
+        {
+          "prompt": "Question: Milo owns three hundred nine muffins. Outside, little sparrows hopped along the fence. Cleo owns sixty-five more muffins than Milo. How many muffins do both friends have together?",
+          "true": "683",
+          "pred": "683",
+          "ok": true,
+          "trace": "Answer: 683",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "wmo_mixed_word_digit": {
+      "exact_acc": 80.0,
+      "n_ok": 24,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "How much is four hundred and fifty two minus 764 subtract six hundred fifty six?",
+          "true": "-968",
+          "pred": "-968",
+          "ok": true,
+          "trace": "That equals -968.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -968
+            }
+          ]
+        },
+        {
+          "prompt": "Compute 773 minus five hundred seventy nine minus three hundred ninety six.",
+          "true": "-202",
+          "pred": "-202",
+          "ok": true,
+          "trace": "That gives -202.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": -202
+            }
+          ]
+        },
+        {
+          "prompt": "How much is thirteen times 13 plus four hundred and thirty six?",
+          "true": "605",
+          "pred": "605",
+          "ok": true,
+          "trace": "That equals 605.",
+          "internal_alu_ops": []
+        }
+      ]
+    }
+  },
+  "eval_conv_math_ood_100": {
+    "conv_freeform_reply": {
+      "exact_acc": 100.0,
+      "n_ok": 30,
+      "n_total": 30,
+      "examples": [
+        {
+          "prompt": "two plus two",
+          "true": "4",
+          "pred": "4",
+          "ok": true,
+          "trace": "That is 4.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 4
+            }
+          ]
+        },
+        {
+          "prompt": "What is three plus three?",
+          "true": "6",
+          "pred": "6",
+          "ok": true,
+          "trace": "That equals 6.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 6
+            }
+          ]
+        },
+        {
+          "prompt": "What is twelve times five?",
+          "true": "60",
+          "pred": "60",
+          "ok": true,
+          "trace": "That equals 60.",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "conv_prefix_continue": {
+      "exact_acc": 82.9,
+      "n_ok": 29,
+      "n_total": 35,
+      "examples": [
+        {
+          "prompt": "What is two plus two? That would be",
+          "true": "4",
+          "pred": "4",
+          "ok": true,
+          "trace": " 4.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 4
+            }
+          ]
+        },
+        {
+          "prompt": "What is three plus three? It is",
+          "true": "6",
+          "pred": "6",
+          "ok": true,
+          "trace": " 6.",
+          "internal_alu_ops": [
+            {
+              "mode": "STACK_FLUSH",
+              "expr": "M[0] (Shunting-Yard)",
+              "val": 6
+            }
+          ]
+        },
+        {
+          "prompt": "What is twelve times five? The answer is",
+          "true": "60",
+          "pred": "60",
+          "ok": true,
+          "trace": " 60.",
+          "internal_alu_ops": []
+        }
+      ]
+    },
+    "conv_poolB_sentence": {
+      "exact_acc": 68.6,
+      "n_ok": 24,
+      "n_total": 35,
+      "examples": [
+        {
+          "prompt": "Problem: Zara has three lanterns and buys five more. So Zara has",
+          "true": "8",
+          "pred": "8",
+          "ok": true,
+          "trace": " 0 luxury.\nThat would be 8 luxury.",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 8
+            }
+          ]
+        },
+        {
+          "prompt": "Problem: Dante owns eighteen teacups. Lina owns eight more than Dante. How many teacups do they have together?",
+          "true": "44",
+          "pred": "44",
+          "ok": true,
+          "trace": "Little Lee has 26 marriage, so together they have 44 marriage.",
+          "internal_alu_ops": [
+            {
+              "mode": "EXEC_SILENT",
+              "expr": "M1 = M0 + M1",
+              "val": 26
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M9 = M1 * M12",
+              "val": 26
+            },
+            {
+              "mode": "EXEC_READ",
+              "expr": "M8 = M0 + M1",
+              "val": 44
+            }
+          ]
+        },
+        {
+          "prompt": "Problem: Omar owns ninety four crystals. Hugo owns seventeen more crystals than Omar. How many crystals do they have together?",
+          "true": "205",
+          "pred": "205",
+          "ok": true,
+          "trace": "Hugo has 111 crystals, so together they have 205 crystals.",
+          "internal_alu_ops": []
+        }
+      ]
+    }
+  },
+  "tinystories_retention": {
+    "pre_ft_ppl_512": 5.27,
+    "post_ft_ppl_512": 5.74,
+    "post_ft_ppl_2048": 5.63,
+    "bpc_512": 0.6325,
+    "spurious_alu_execs_in_20_stories": 1,
+    "sample_story": "Once upon a time, there was a little fox named Pip. He loved to play with his friends in the forest. One day, he found a big tree and wanted to climb it.\nPip started to climb the tree, but he was scared. His friends saw him and said, \"Don't be scared, Pip. We can use the big tree to climb the tree.\" Pip climbed the tree and got on his back, happy to have found a way to climb the tree.\nFrom"
+  },
+  "checkpoints": {
+    "fp16_path": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_calcexpert_fp16.pt",
+    "fp16_mb": 62.31,
+    "int8_path": "results_pure_frontier\\checkpoints\\flagship_titans_ttt_30m_calcexpert_int8.pt",
+    "int8_mb": 37.71
+  }
+}

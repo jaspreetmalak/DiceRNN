@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0; color: var(--foreground); font-family: var(--font-sans); font-size: 12.5px; line-height: 1.45; }
+  .grid { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card h3 { margin: 0 0 3px 0; font-size: 13.5px; font-weight: 600; }
+  .sub { margin: 0 0 10px 0; font-size: 11px; color: var(--muted-foreground); }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+  .kpi .k { font-size: 10px; color: var(--muted-foreground); }
+  .kpi .v { font-size: 15px; font-weight: 700; font-family: var(--font-mono); margin-top: 2px; color: var(--foreground); }
+  .kpi .s { font-size: 9.8px; color: var(--chart-1); margin-top: 2px; }
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 10.6px; color: var(--muted-foreground); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.4px; }
+  th, td { padding: 6px 5px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { color: var(--muted-foreground); font-weight: 600; font-size: 9.6px; }
+  td.num, th.num { text-align: right; font-family: var(--font-mono); }
+  .muted { color: var(--muted-foreground); font-size: 9.6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ex-chip { background: var(--secondary); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px; font-family: var(--font-mono); font-size: 10.5px; }
+  .ex-chip.ok { border-color: var(--success, var(--chart-2)); }
+  .ex-chip.bad { border-color: var(--destructive, var(--chart-5)); }
+  @media (max-width: 560px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="kpis">
+    <div class="kpi">
+      <div class="k">Story Checkpoint Math</div>
+      <div class="v">0% (No Math Data)</div>
+      <div class="s">Trained only on TinyStories</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Best 4-Digit Addition</div>
+      <div class="v">100.0% (4/5)</div>
+      <div class="s">All 4 v_first cells hit 100% (KDA: 9.6%)</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Best 8× Mental Mod-10</div>
+      <div class="v">32.2% (Titans-Mom)</div>
+      <div class="s">64 chained +/- ops, 0 scratchpad</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Recurrent Math Model</div>
+      <div class="v">~915K Pure RNN</div>
+      <div class="s">0 Attn · True O(1) Autoregressive</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>1. Pure-RNN Architectural Math Benchmark (RX 9060 XT · 0 Attention Layers, 0 KV Cache)</h3>
+    <p class="sub">Left: True O(1) autoregressive carry-propagation addition (100M 4-digit space). Right: Zero-scratchpad mental running +/- mod 10 extrapolated 8× beyond training length.</p>
+    <div class="two-col">
+      <div><svg viewBox="0 0 330 215" width="100%" height="215" style="display:block"><line x1="38" y1="179.0" x2="324" y2="179.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="182.2" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">0</text><line x1="38" y1="144.7" x2="324" y2="144.7" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="147.9" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">25</text><line x1="38" y1="110.5" x2="324" y2="110.5" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="113.7" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">50</text><line x1="38" y1="76.2" x2="324" y2="76.2" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="79.4" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">75</text><line x1="38" y1="41.9" x2="324" y2="41.9" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="45.1" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">100</text><rect x="43.7" y="165.9" width="14.8" height="13.1" rx="2" fill="var(--chart-5)" opacity="0.93"/><text x="51.1" y="163.1" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">9.6</text><rect x="61.0" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-4)" opacity="0.93"/><text x="68.4" y="31.9" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="78.3" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-2)" opacity="0.93"/><text x="85.7" y="39.1" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="95.6" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-3)" opacity="0.93"/><text x="102.9" y="31.9" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="112.8" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-1)" opacity="0.93"/><text x="120.2" y="39.1" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><text x="85.7" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.4">4-Digit Exact</text><rect x="139.1" y="158.7" width="14.8" height="20.3" rx="2" fill="var(--chart-5)" opacity="0.93"/><text x="146.4" y="155.9" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">14.8</text><rect x="156.3" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-4)" opacity="0.93"/><text x="163.7" y="31.9" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="173.6" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-2)" opacity="0.93"/><text x="181.0" y="39.1" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="190.9" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-3)" opacity="0.93"/><text x="198.3" y="31.9" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><rect x="208.2" y="41.9" width="14.8" height="137.1" rx="2" fill="var(--chart-1)" opacity="0.93"/><text x="215.6" y="39.1" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">100</text><text x="181.0" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.4">4d ≥3 Carries</text><rect x="234.4" y="179.0" width="14.8" height="2.0" rx="2" fill="var(--chart-5)" opacity="0.93"/><text x="241.8" y="176.2" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">0.0</text><rect x="251.7" y="179.0" width="14.8" height="2.0" rx="2" fill="var(--chart-4)" opacity="0.93"/><text x="259.1" y="169.0" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">0.0</text><rect x="268.9" y="179.0" width="14.8" height="2.0" rx="2" fill="var(--chart-2)" opacity="0.93"/><text x="276.3" y="176.2" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">0.0</text><rect x="286.2" y="179.0" width="14.8" height="2.0" rx="2" fill="var(--chart-3)" opacity="0.93"/><text x="293.6" y="169.0" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">0.0</text><rect x="303.5" y="179.0" width="14.8" height="2.0" rx="2" fill="var(--chart-1)" opacity="0.93"/><text x="310.9" y="176.2" text-anchor="middle" fill="var(--foreground)" font-size="5.6" font-weight="700" font-family="var(--font-mono)">0.0</text><text x="276.3" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.4">5d Zero-Shot</text><text x="181.0" y="212" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">Autoregressive Addition (Train 2..4d -&gt; Zero-Shot 5d)</text><text x="11" y="99.5" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5" transform="rotate(-90 11 99.5)">Exact Full Sum (%)</text></svg></div>
+      <div><svg viewBox="0 0 330 215" width="100%" height="215" style="display:block"><line x1="38" y1="179.0" x2="304" y2="179.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="182.2" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">0</text><line x1="38" y1="140.7" x2="304" y2="140.7" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="143.9" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">25</text><line x1="38" y1="102.3" x2="304" y2="102.3" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="105.5" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">50</text><line x1="38" y1="64.0" x2="304" y2="64.0" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="67.2" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">75</text><line x1="38" y1="25.7" x2="304" y2="25.7" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/><text x="33" y="28.9" text-anchor="end" fill="var(--muted-foreground)" font-size="8.4" font-family="var(--font-mono)">100</text><line x1="38" y1="163.7" x2="304" y2="163.7" stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="2,4" opacity="0.5"/><text x="38.0" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.2">K=8 (1×)</text><text x="126.7" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.2">K=16 (2×)</text><text x="215.3" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.2">K=32 (4×)</text><text x="304.0" y="193" text-anchor="middle" fill="var(--foreground)" font-size="8.2">K=64 (8×)</text><path d="M38.0,25.8 L126.7,43.3 L215.3,127.3 L304.0,152.4" fill="none" stroke="var(--chart-5)" stroke-width="2.1" stroke-dasharray="4,3"/><circle cx="38.0" cy="25.8" r="3.0" fill="var(--chart-5)"/><circle cx="126.7" cy="43.3" r="3.0" fill="var(--chart-5)"/><circle cx="215.3" cy="127.3" r="3.0" fill="var(--chart-5)"/><circle cx="304.0" cy="152.4" r="3.0" fill="var(--chart-5)"/><path d="M38.0,25.7 L126.7,32.6 L215.3,108.0 L304.0,155.6" fill="none" stroke="var(--chart-4)" stroke-width="2.2"/><circle cx="38.0" cy="25.7" r="3.0" fill="var(--chart-4)"/><circle cx="126.7" cy="32.6" r="3.0" fill="var(--chart-4)"/><circle cx="215.3" cy="108.0" r="3.0" fill="var(--chart-4)"/><circle cx="304.0" cy="155.6" r="3.0" fill="var(--chart-4)"/><path d="M38.0,25.7 L126.7,30.6 L215.3,78.1 L304.0,129.6" fill="none" stroke="var(--chart-2)" stroke-width="2.2"/><circle cx="38.0" cy="25.7" r="3.0" fill="var(--chart-2)"/><circle cx="126.7" cy="30.6" r="3.0" fill="var(--chart-2)"/><circle cx="215.3" cy="78.1" r="3.0" fill="var(--chart-2)"/><circle cx="304.0" cy="129.6" r="3.0" fill="var(--chart-2)"/><path d="M38.0,25.7 L126.7,45.1 L215.3,149.5 L304.0,163.0" fill="none" stroke="var(--chart-3)" stroke-width="2.2"/><circle cx="38.0" cy="25.7" r="3.0" fill="var(--chart-3)"/><circle cx="126.7" cy="45.1" r="3.0" fill="var(--chart-3)"/><circle cx="215.3" cy="149.5" r="3.0" fill="var(--chart-3)"/><circle cx="304.0" cy="163.0" r="3.0" fill="var(--chart-3)"/><path d="M38.0,25.7 L126.7,81.1 L215.3,149.2 L304.0,153.8" fill="none" stroke="var(--chart-1)" stroke-width="2.6"/><circle cx="38.0" cy="25.7" r="3.0" fill="var(--chart-1)"/><circle cx="126.7" cy="81.1" r="3.0" fill="var(--chart-1)"/><circle cx="215.3" cy="149.2" r="3.0" fill="var(--chart-1)"/><circle cx="304.0" cy="153.8" r="3.0" fill="var(--chart-1)"/><text x="171.0" y="212" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5">Chained Mental +/- Mod-10 (Zero Scratchpad)</text><text x="11" y="98.5" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5" transform="rotate(-90 11 98.5)">Final Exact Acc (%)</text></svg></div>
+    </div>
+    <div class="legend"><span class="leg-item"><span class="leg-dot" style="background:var(--chart-5)"></span>KDA-DeltaNet (Base)</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-4)"></span>GenDelta + v_first</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-2)"></span>Titans Momentum + v_first</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-3)"></span>TTT-MLP + v_first</span><span class="leg-item"><span class="leg-dot" style="background:var(--chart-1)"></span>Titans-TTT-MLP (Unified)</span></div>
+  </div>
+
+  <div class="card">
+    <h3>2. Complete Pure-RNN Math Scorecard &amp; Autoregressive Sample Solutions (GenDelta+v0)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture</th>
+            <th class="num">4d Exact</th>
+            <th class="num">4d ≥3-Carry</th>
+            <th class="num">5d Zero-Shot</th>
+            <th class="num">Mod10 K=8</th>
+            <th class="num">2× K=16</th>
+            <th class="num">4× K=32</th>
+            <th class="num">8× K=64</th>
+          </tr>
+        </thead>
+        <tbody><tr><td><span class="leg-dot" style="background:var(--chart-5);margin-right:5px"></span><strong>KDA</strong></td><td class="num"><strong>9.6%</strong></td><td class="num">14.8%</td><td class="num">0.0% <span class="muted">(35%d)</span></td><td class="num">99.9%</td><td class="num">88.5%</td><td class="num">33.7%</td><td class="num"><strong>17.4%</strong></td></tr><tr><td><span class="leg-dot" style="background:var(--chart-4);margin-right:5px"></span><strong>GenDelta+v0</strong></td><td class="num"><strong>100.0%</strong></td><td class="num">100.0%</td><td class="num">0.0% <span class="muted">(31%d)</span></td><td class="num">100.0%</td><td class="num">95.5%</td><td class="num">46.3%</td><td class="num"><strong>15.2%</strong></td></tr><tr><td><span class="leg-dot" style="background:var(--chart-2);margin-right:5px"></span><strong>Titans-Mom</strong></td><td class="num"><strong>100.0%</strong></td><td class="num">100.0%</td><td class="num">0.0% <span class="muted">(27%d)</span></td><td class="num">100.0%</td><td class="num">96.8%</td><td class="num">65.8%</td><td class="num"><strong>32.2%</strong></td></tr><tr><td><span class="leg-dot" style="background:var(--chart-3);margin-right:5px"></span><strong>TTT-MLP</strong></td><td class="num"><strong>100.0%</strong></td><td class="num">100.0%</td><td class="num">0.0% <span class="muted">(16%d)</span></td><td class="num">100.0%</td><td class="num">87.3%</td><td class="num">19.2%</td><td class="num"><strong>10.4%</strong></td></tr><tr><td><span class="leg-dot" style="background:var(--chart-1);margin-right:5px"></span><strong>Titans-TTT</strong></td><td class="num"><strong>100.0%</strong></td><td class="num">100.0%</td><td class="num">0.0% <span class="muted">(30%d)</span></td><td class="num">100.0%</td><td class="num">63.9%</td><td class="num">19.4%</td><td class="num"><strong>16.4%</strong></td></tr></tbody>
+      </table>
+    </div>
+    <div class="chips"><span class="ex-chip ok">5027 + 9950 = <strong>14977</strong> <span class="muted">(true 14977)</span> ✓</span><span class="ex-chip ok">9933 + 4438 = <strong>14371</strong> <span class="muted">(true 14371)</span> ✓</span><span class="ex-chip ok">9582 + 8444 = <strong>18026</strong> <span class="muted">(true 18026)</span> ✓</span><span class="ex-chip bad">66897 + 10720 = <strong>900827</strong> <span class="muted">(true 77617)</span> ✗</span><span class="ex-chip bad">23364 + 44729 = <strong>790703</strong> <span class="muted">(true 68093)</span> ✗</span></div>
+  </div>
+</div>
+</body>
+</html>

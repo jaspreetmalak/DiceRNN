@@ -1,0 +1,304 @@
+{
+  "source_checkpoint": "results_pure_frontier/checkpoints/flagship_titans_ttt_32m_v2_clean_textbook_fp16.pt",
+  "output_fp16": "results_pure_frontier/checkpoints/flagship_titans_ttt_32m_v2_clean_textbook_antidoom_ftpo_fp16.pt",
+  "output_int8": "results_pure_frontier/checkpoints/flagship_titans_ttt_32m_v2_clean_textbook_antidoom_ftpo_int8.pt",
+  "wall_minutes": 18.99,
+  "before": {
+    "prose_ppl": 20.19,
+    "chat_ppl": 9.79,
+    "experts": {
+      "spurious_execs_20": 0,
+      "calc_784219x306": "239971014.",
+      "vm_sum_1_50": "1275"
+    },
+    "val64": {
+      "n_eval": 64,
+      "n_loops": 24,
+      "doom_loop_rate": 37.5,
+      "eos_stop_rate": 0.0,
+      "mean_unique_4gram": 74.8,
+      "samples": [
+        {
+          "prompt": "### Instruction: Find an expression for the sum of the squares of the terms of a geometric sequence.  ### Resp",
+          "gen": "To find the sum of the squares of the squares of two numbers, we can use the formula for the sum of an arithmetic sequence. The sum of the squares of the squares of two numbers is given by the formula:\n\nS = 1 + 1/2 + 1/2",
+          "looped": true,
+          "loop_at": 7,
+          "uniq4": 0.505
+        },
+        {
+          "prompt": "### Instruction: You are a Japanese Ramen chef in Tokyo. You have worked at your shop for 10 years, becoming s",
+          "gen": "I'm sorry for any confusion, but as an AI, I don't have the ability to access the latest ingredients. I can assist with a wide range of options, including:\n\n1. **Samantha Ramen**: This is a classic Japanese dish that's p",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.871
+        },
+        {
+          "prompt": "### Instruction: I'm attending a beach wedding next month and I need some outfit ideas. Can you help me with t",
+          "gen": "I'm sorry for any confusion, but as a software engineer, I don't have the ability to provide information about the weather conditions. I can assist with a wide range of activities, including:\n\n1. **Setting**: I'm here to",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.903
+        },
+        {
+          "prompt": "### Instruction: You are an small antique shop owner who's been in the business for 30 years. Your store is ca",
+          "gen": "(sighing) Ah, the owner, I'm a bit of a gruff but cautious business owner. I've been working on a new store for over 20 years now, and I've been working on it for over 20 years now. I've been working on a new store for o",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.538
+        },
+        {
+          "prompt": "### Instruction: Your response should contain less than 30 words. Explain the importance of recycling.  ### Re",
+          "gen": "The benefits of recycling are crucial for reducing waste and reducing waste. Here are some ways to reduce waste:\n\n1. **Choose a recycling plan**: Use recycled materials to create a recycling plan that is recycled and rec",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.72
+        },
+        {
+          "prompt": "### Instruction: What is the women's equivalent of the Ryder Cup????  ### Response: ",
+          "gen": "The Ryder Cup is a classic example of a ryder competition that is often referred to as the \"Mississippi Ryder\" or \"Mississippi Ryder\" in the context of the Ryder Cup. The Ryder Cup is a classic example of a ryder competi",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.505
+        }
+      ]
+    },
+    "dolly32_greedy": {
+      "n_eval": 32,
+      "n_loops": 20,
+      "doom_loop_rate": 62.5,
+      "eos_stop_rate": 9.4,
+      "mean_unique_4gram": 51.7,
+      "samples": [
+        {
+          "prompt": "### Instruction: classify the following as outfits vs appliances: dress, shoes, toaster, jackets, fridge, air ",
+          "gen": "- jackets, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto, veto",
+          "looped": true,
+          "loop_at": 8,
+          "uniq4": 0.086
+        },
+        {
+          "prompt": "### Instruction: What is an LCR circuit?  ### Response: ",
+          "gen": "A LCR circuit is a circular circuit that is a circular circuit that is a circular circuit that is a circular circuit that is a circular circuit that is not a circular circuit. It is a circular circuit that is a circular ",
+          "looped": true,
+          "loop_at": 13,
+          "uniq4": 0.366
+        },
+        {
+          "prompt": "### Instruction: India with the world's highest TB burden, introduced the BCG mass immunisation in which year?",
+          "gen": "The GPR of the BCGR virus, also known as the GPR, is a type of virus that can be found in the GPR of the GPR. It is a type of virus that can be found in the GPR of the GPR and in the GPR. It is a type of virus that can b",
+          "looped": true,
+          "loop_at": 76,
+          "uniq4": 0.43
+        },
+        {
+          "prompt": "### Instruction: What are five totally distinct, creative ways to describe the usefulness of the police?  ### ",
+          "gen": "The most common way to express the idea of a crime is to use the word \"travel\" to describe the situation, and to create a more vivid and engaging narrative. Here are some of the most effective ways to describe the issue:",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.935
+        },
+        {
+          "prompt": "### Instruction: Write a paragraph about the best things to do while vacationing in Palm Springs, California. ",
+          "gen": "The best time to visit the Palm Springs Springs Springs is to visit the Palm Springs Springs Springs Springs, a place where the Palm Springs Springs Springs is located. The Palm Springs Springs is a place where the Palm ",
+          "looped": true,
+          "loop_at": 11,
+          "uniq4": 0.333
+        },
+        {
+          "prompt": "### Instruction: What is an anemone?  ### Response: ",
+          "gen": "Aemone is a type of anemone that is used to describe a person's personality, personality, or personality. It is a type of anemone that is used to describe a person's personality, personality, or personality. It is a type",
+          "looped": true,
+          "loop_at": 26,
+          "uniq4": 0.333
+        }
+      ]
+    }
+  },
+  "after": {
+    "prose_ppl": 21.57,
+    "chat_ppl": 11.54,
+    "experts": {
+      "spurious_execs_20": 0,
+      "calc_784219x306": "239971014.",
+      "vm_sum_1_50": "1275"
+    },
+    "val64": {
+      "n_eval": 64,
+      "n_loops": 13,
+      "doom_loop_rate": 20.3,
+      "eos_stop_rate": 3.1,
+      "mean_unique_4gram": 86.9,
+      "samples": [
+        {
+          "prompt": "### Instruction: Find an expression for the sum of the squares of the terms of a geometric sequence.  ### Resp",
+          "gen": "To find the sum of their squares, we need to find its sum. \n\nFirst, let's find the sum of their squares: \n1 + x + y = 2x + y. \nLet's simplify and solve for x:\nx - y = 2x + y. \nLet's simplify and solve for x:\nx - y = 2x +",
+          "looped": true,
+          "loop_at": 53,
+          "uniq4": 0.57
+        },
+        {
+          "prompt": "### Instruction: You are a Japanese Ramen chef in Tokyo. You have worked at your shop for 10 years, becoming s",
+          "gen": "I'm sorry for any confusion, but as an AI assistant, I don't have the ability to provide information about your business or the world around you. However, I can guide you through the process of using your preferred Ramen",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 1.0
+        },
+        {
+          "prompt": "### Instruction: I'm attending a beach wedding next month and I need some outfit ideas. Can you help me with t",
+          "gen": "I'd be happy to help you with your business plan. Here's a suggested plan:\n\nI'm excited to share my experience with you on the 10th ande. We have a few key areas where you can find the perfect balance, including a variet",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.989
+        },
+        {
+          "prompt": "### Instruction: You are an small antique shop owner who's been in the business for 30 years. Your store is ca",
+          "gen": "I'm thrilled to share my latest collection of antique items from my collection, which I think could be a great addition to our collection. The store's been a bit of a gift for our customers, and it's a bit of a staple in",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.978
+        },
+        {
+          "prompt": "### Instruction: Your response should contain less than 30 words. Explain the importance of recycling.  ### Re",
+          "gen": "I can help with a wide range of recycling options for recycling and recycling. Here's a suggested revision:\n\nImprovement: [link] is the primary source of waste, which is essential for reducing waste and reducing waste. T",
+          "looped": true,
+          "loop_at": 59,
+          "uniq4": 0.828
+        },
+        {
+          "prompt": "### Instruction: What is the women's equivalent of the Ryder Cup????  ### Response: ",
+          "gen": "The Ryder Cup is a classic example of a ryder competition, which is typically considered one of the most popular and popular sports teams in the world. The Ryder Cup is often referred to as the \"Mississippi Ryder\" becaus",
+          "looped": false,
+          "loop_at": null,
+          "uniq4": 0.613
+        }
+      ]
+    },
+    "dolly32": {
+      "greedy": {
+        "n_prompts": 32,
+        "doom_loop_rate": 28.1,
+        "n_loops": 9,
+        "unique_4gram": 72.2,
+        "eos_stop_rate": 9.4,
+        "mean_len": 88.4
+      },
+      "sampled": {
+        "n_prompts": 32,
+        "doom_loop_rate": 0.0,
+        "n_loops": 0,
+        "unique_4gram": 99.1,
+        "eos_stop_rate": 12.5,
+        "mean_len": 88.8
+      },
+      "showcase": [
+        {
+          "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+          "sampled": "A photosynthesis is made up of two main components: liquid and chlorophyll. When heated, it releases energy from the air into its outer layer, which is responsible for producing the mixture in an atmosphere. The production of a light-depend",
+          "sampled_loop": false,
+          "greedy": "A photosynthesis is a process used to convert sunlight into energy by reducing carbon dioxide and reducing carbon dioxide. This process is known as photosynthesis, which is a process used to convert carbon dioxide into energy by reducing ca",
+          "greedy_loop": true
+        },
+        {
+          "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+          "sampled": "Asteroid refers to any non-linear or non-linear behavior that affects its existence in multiple ways. The key difference lies in their ability to identify and interpret the underlying relationships between asterisks and their surroundings, ",
+          "sampled_loop": false,
+          "greedy": "Asteroid is an anode that is not an anode or an anode. It is an anode that is not an anode or an anode, but it is not an anode or an anode. It is an anode that is not an anode or an anode, but it is not an anode or an anode.   In its origin",
+          "greedy_loop": false
+        },
+        {
+          "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+          "sampled": "The Earth is not just a human, but it also occurs in Earth's atmosphere. This means that there is no specific place to live on and where it comes from, which can be viewed as an example of a \"hotel\" or \"simple\" in its own way. It may also r",
+          "sampled_loop": false,
+          "greedy": "The Earth is not necessarily a natural place to live, but it is not necessarily an object. It is not necessarily an object or object, but it is not necessarily an object or object.   In this context, it is not necessarily true that it is no",
+          "greedy_loop": false
+        },
+        {
+          "prompt": "### Instruction: Explain what the water cycle is.  ### Response:",
+          "sampled": "The water cycle is a process known as the growth cycle, also known as \"department.\" This process occurs when an airline is conducted through an open-source system or an airline to ensure that it does not interrupt its current state of the a",
+          "sampled_loop": false,
+          "greedy": "The water cycle is known as the \"democratic cycle,\" which is a fundamental concept in physics and economics. It is the process of creating and managing a system of processes such as electricity, wind, and electricity, which is essential for",
+          "greedy_loop": true
+        },
+        {
+          "prompt": "### Instruction: What is a black hole?  ### Response:",
+          "sampled": "A black hole is a type of rock that contains two distinctive pieces. It has two distinct colors and their corresponding colored clips, but it is noted for its unique color and texture compared to the other. The color layer is typically foun",
+          "sampled_loop": false,
+          "greedy": "A black hole is a type of black hole that is not a black hole. It is a black hole that is not black, but it is not black. It is also known as a black hole, which is a black hole. It is often used to describe a black hole in its shape, which",
+          "greedy_loop": false
+        },
+        {
+          "prompt": "### Instruction: Write a short story about a robot who learns to paint.  ### Response:",
+          "sampled": "I'm sorry for any confusion, but as an AI assistant, I can help you understand how AI is using technology to improve its overall performance and productivity. Here's a suggested AI program to analyze the role of AI in everyday life:  1. **C",
+          "sampled_loop": false,
+          "greedy": "I'm sorry for any confusion, but as an AI assistant, I don't have the ability to access information about robots or robots. However, it's not just about robots; it also involves using technology to help users understand complex concepts.  I",
+          "greedy_loop": false
+        }
+      ]
+    },
+    "smoltalk32": {
+      "greedy": {
+        "n_prompts": 32,
+        "doom_loop_rate": 34.4,
+        "n_loops": 11,
+        "unique_4gram": 77.8,
+        "eos_stop_rate": 6.2,
+        "mean_len": 94.6
+      },
+      "sampled": {
+        "n_prompts": 32,
+        "doom_loop_rate": 0.0,
+        "n_loops": 0,
+        "unique_4gram": 98.7,
+        "eos_stop_rate": 12.5,
+        "mean_len": 91.8
+      },
+      "showcase": []
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "harvested": 77,
+      "ftpo_win_rate": 74.0,
+      "ftpo_margin": 4.503,
+      "val64_loop_rate": 21.9,
+      "val64_u4": 86.7,
+      "val64_eos": 1.6,
+      "dolly32_loop_rate": 46.9,
+      "dolly32_u4": 69.1
+    },
+    {
+      "round": 2,
+      "harvested": 69,
+      "ftpo_win_rate": 82.3,
+      "ftpo_margin": 6.477,
+      "val64_loop_rate": 18.8,
+      "val64_u4": 85.8,
+      "val64_eos": 4.7,
+      "dolly32_loop_rate": 28.1,
+      "dolly32_u4": 79.3
+    },
+    {
+      "round": 3,
+      "harvested": 45,
+      "ftpo_win_rate": 89.1,
+      "ftpo_margin": 7.21,
+      "val64_loop_rate": 25.0,
+      "val64_u4": 86.4,
+      "val64_eos": 6.2,
+      "dolly32_loop_rate": 31.2,
+      "dolly32_u4": 74.2
+    },
+    {
+      "round": 4,
+      "harvested": 58,
+      "ftpo_win_rate": 87.5,
+      "ftpo_margin": 6.727,
+      "val64_loop_rate": 20.3,
+      "val64_u4": 86.9,
+      "val64_eos": 3.1,
+      "dolly32_loop_rate": 28.1,
+      "dolly32_u4": 72.2
+    }
+  ]
+}

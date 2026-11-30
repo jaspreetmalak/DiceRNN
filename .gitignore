@@ -1,0 +1,50 @@
+# Virtual environments & Python caches
+.venv/
+.venv-rocm/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Model weights, binary shards, archives & downloaded corpora
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.bin
+*.npy
+*.npz
+*.parquet
+*.zip
+*.tar.gz
+data/
+results_gpu/
+results_pure_frontier/checkpoints/
+
+# Compiled GPU kernel caches & LaTeX build artifacts
+hip_kernels/.cache/
+*.hsaco
+*.cubin
+*.ptx
+paper/*.aux
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.toc
+paper/*.synctex.gz
+experiments/results_v3/wikitext2_train_clean.txt
+
+# Environment secrets, logs & OS junk
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

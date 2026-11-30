@@ -1,0 +1,643 @@
+{
+  "hardware": {
+    "gpu": "AMD Radeon RX 9060 XT",
+    "arch": "gfx1200",
+    "vram_gb": 15.92,
+    "torch": "2.9.1+rocm7.13.0rc2"
+  },
+  "super_mqar_edit": {
+    "kda": {
+      "params": 918800,
+      "state_kb": 82.0,
+      "wall_s": 34.5,
+      "t64_1x": {
+        "overall_acc": 96.23,
+        "edited_acc": 97.71,
+        "unedited_acc": 94.75,
+        "stale_err": 1.27
+      },
+      "t128_2x": {
+        "overall_acc": 88.09,
+        "edited_acc": 94.86,
+        "unedited_acc": 81.32,
+        "stale_err": 2.11
+      }
+    },
+    "gendelta_vfirst": {
+      "params": 916128,
+      "state_kb": 88.0,
+      "wall_s": 131.9,
+      "t64_1x": {
+        "overall_acc": 87.22,
+        "edited_acc": 90.84,
+        "unedited_acc": 83.59,
+        "stale_err": 4.32
+      },
+      "t128_2x": {
+        "overall_acc": 79.34,
+        "edited_acc": 86.74,
+        "unedited_acc": 71.94,
+        "stale_err": 4.51
+      }
+    },
+    "titans_momentum": {
+      "params": 921248,
+      "state_kb": 146.0,
+      "wall_s": 33.9,
+      "t64_1x": {
+        "overall_acc": 59.28,
+        "edited_acc": 61.35,
+        "unedited_acc": 57.2,
+        "stale_err": 6.23
+      },
+      "t128_2x": {
+        "overall_acc": 51.94,
+        "edited_acc": 57.29,
+        "unedited_acc": 46.59,
+        "stale_err": 5.19
+      }
+    },
+    "ttt_mlp": {
+      "params": 909008,
+      "state_kb": 338.0,
+      "wall_s": 74.6,
+      "t64_1x": {
+        "overall_acc": 99.66,
+        "edited_acc": 99.76,
+        "unedited_acc": 99.56,
+        "stale_err": 0.24
+      },
+      "t128_2x": {
+        "overall_acc": 95.92,
+        "edited_acc": 97.81,
+        "unedited_acc": 94.03,
+        "stale_err": 1.19
+      }
+    },
+    "titans_ttt_mlp": {
+      "params": 900832,
+      "state_kb": 402.0,
+      "wall_s": 93.6,
+      "t64_1x": {
+        "overall_acc": 37.85,
+        "edited_acc": 38.5,
+        "unedited_acc": 37.21,
+        "stale_err": 8.01
+      },
+      "t128_2x": {
+        "overall_acc": 32.37,
+        "edited_acc": 35.83,
+        "unedited_acc": 28.91,
+        "stale_err": 6.77
+      }
+    }
+  },
+  "multi_needle": {
+    "kda": {
+      "params": 922896,
+      "state_kb": 82.0,
+      "wall_s": 31.4,
+      "t160_1x": {
+        "digit_acc": 47.11,
+        "exact_key_acc": 24.34
+      },
+      "t320_2x": {
+        "digit_acc": 46.86,
+        "exact_key_acc": 23.67
+      }
+    },
+    "gendelta_vfirst": {
+      "params": 920224,
+      "state_kb": 88.0,
+      "wall_s": 255.9,
+      "t160_1x": {
+        "digit_acc": 16.55,
+        "exact_key_acc": 2.86
+      },
+      "t320_2x": {
+        "digit_acc": 16.65,
+        "exact_key_acc": 2.41
+      }
+    },
+    "titans_momentum": {
+      "params": 925344,
+      "state_kb": 146.0,
+      "wall_s": 46.6,
+      "t160_1x": {
+        "digit_acc": 100.0,
+        "exact_key_acc": 100.0
+      },
+      "t320_2x": {
+        "digit_acc": 100.0,
+        "exact_key_acc": 100.0
+      }
+    },
+    "ttt_mlp": {
+      "params": 913104,
+      "state_kb": 338.0,
+      "wall_s": 284.2,
+      "t160_1x": {
+        "digit_acc": 22.09,
+        "exact_key_acc": 5.22
+      },
+      "t320_2x": {
+        "digit_acc": 20.69,
+        "exact_key_acc": 4.49
+      }
+    },
+    "titans_ttt_mlp": {
+      "params": 904928,
+      "state_kb": 402.0,
+      "wall_s": 229.7,
+      "t160_1x": {
+        "digit_acc": 75.94,
+        "exact_key_acc": 52.51
+      },
+      "t320_2x": {
+        "digit_acc": 75.7,
+        "exact_key_acc": 52.12
+      }
+    }
+  },
+  "tinystories_lm": {
+    "config": {
+      "steps": 500,
+      "batch_size": 16,
+      "grad_accum": 2,
+      "seq_len": 512,
+      "tokens_per_model": 8192000,
+      "lr": 0.0015,
+      "chars_per_tok": 3.9847
+    },
+    "winner": "titans_ttt_mlp",
+    "models": {
+      "kda": {
+        "label": "KDA-DeltaNet (Baseline)",
+        "short": "KDA",
+        "kernel": "kda_deltanet_hip (RDNA 4)",
+        "params": 14125860,
+        "state_kb": 657.0,
+        "train_wall_s": 414.3,
+        "avg_tok_per_s": 19773.1,
+        "peak_vram_gb": 3.07,
+        "val_loss_512": 2.1031,
+        "val_ppl_512": 8.192,
+        "val_bpc_512": 0.7614,
+        "val_loss_1024": 2.1061,
+        "val_ppl_1024": 8.216,
+        "val_loss_2048": 2.0768,
+        "val_ppl_2048": 7.979,
+        "fp16_disk_mb": 29.98,
+        "checkpoint": "results_pure_frontier\\checkpoints\\frontier_kda_14m_fp16.pt",
+        "history": [
+          {
+            "step": 83,
+            "tokens_m": 1.36,
+            "train_loss": 4.6373,
+            "val_loss": 3.2026,
+            "val_ppl": 24.596,
+            "tok_per_s": 14791.7
+          },
+          {
+            "step": 166,
+            "tokens_m": 2.72,
+            "train_loss": 2.9083,
+            "val_loss": 2.7087,
+            "val_ppl": 15.009,
+            "tok_per_s": 56808.2
+          },
+          {
+            "step": 249,
+            "tokens_m": 4.08,
+            "train_loss": 2.5492,
+            "val_loss": 2.4414,
+            "val_ppl": 11.489,
+            "tok_per_s": 34622.7
+          },
+          {
+            "step": 332,
+            "tokens_m": 5.439,
+            "train_loss": 2.3285,
+            "val_loss": 2.2714,
+            "val_ppl": 9.692,
+            "tok_per_s": 17474.7
+          },
+          {
+            "step": 415,
+            "tokens_m": 6.799,
+            "train_loss": 2.1907,
+            "val_loss": 2.168,
+            "val_ppl": 8.741,
+            "tok_per_s": 17849.3
+          },
+          {
+            "step": 498,
+            "tokens_m": 8.159,
+            "train_loss": 2.1198,
+            "val_loss": 2.1101,
+            "val_ppl": 8.249,
+            "tok_per_s": 16313.1
+          },
+          {
+            "step": 500,
+            "tokens_m": 8.192,
+            "train_loss": 2.0983,
+            "val_loss": 2.1093,
+            "val_ppl": 8.242,
+            "tok_per_s": 13465.9
+          }
+        ],
+        "samples": [
+          {
+            "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+            "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Wednesday went to play with his friends. They all played together and had lots of fun.\nAs they played, Bow saw a big red ball on the ground. He thought it would be fun to play with it. So, he jumped up and down and splashed around with his friends. They laughed and laughed. Pete's friends clapped and cheered for him.\nThe moral of the story is that sometimes things are not good and that it's better to make mistakes. And they all lived happily ever after."
+          },
+          {
+            "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+            "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and said, \"This is a very special gift!\" Tom was so happy to see the key again. He took the box home and played with it all day long."
+          },
+          {
+            "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+            "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, they all said \"thank you\" to each other. The baby said, \"I am so proud of you for making a new friend. I will always help you find your own way and play with it.\"\nThe little girl smiled and said, \"Thank you, Tom and I love you too!\" From that day on, Tom and the baby bird became best friends, and they played together every day. And they all lived happily ever after."
+          }
+        ]
+      },
+      "gendelta_vfirst": {
+        "label": "GenDelta + v_first",
+        "short": "GenDelta+v0",
+        "kernel": "gendelta_hip (RDNA 4)",
+        "params": 14118600,
+        "state_kb": 684.0,
+        "train_wall_s": 1347.6,
+        "avg_tok_per_s": 6079.0,
+        "peak_vram_gb": 3.47,
+        "val_loss_512": 2.0937,
+        "val_ppl_512": 8.115,
+        "val_bpc_512": 0.758,
+        "val_loss_1024": 2.0954,
+        "val_ppl_1024": 8.129,
+        "val_loss_2048": 2.0689,
+        "val_ppl_2048": 7.916,
+        "fp16_disk_mb": 29.99,
+        "checkpoint": "results_pure_frontier\\checkpoints\\frontier_gendelta_vfirst_14m_fp16.pt",
+        "history": [
+          {
+            "step": 83,
+            "tokens_m": 1.36,
+            "train_loss": 4.6668,
+            "val_loss": 3.2028,
+            "val_ppl": 24.6,
+            "tok_per_s": 11558.0
+          },
+          {
+            "step": 166,
+            "tokens_m": 2.72,
+            "train_loss": 2.8998,
+            "val_loss": 2.6937,
+            "val_ppl": 14.787,
+            "tok_per_s": 10317.5
+          },
+          {
+            "step": 249,
+            "tokens_m": 4.08,
+            "train_loss": 2.5365,
+            "val_loss": 2.4267,
+            "val_ppl": 11.321,
+            "tok_per_s": 5133.9
+          },
+          {
+            "step": 332,
+            "tokens_m": 5.439,
+            "train_loss": 2.3134,
+            "val_loss": 2.2565,
+            "val_ppl": 9.55,
+            "tok_per_s": 4992.6
+          },
+          {
+            "step": 415,
+            "tokens_m": 6.799,
+            "train_loss": 2.1794,
+            "val_loss": 2.1552,
+            "val_ppl": 8.63,
+            "tok_per_s": 5067.1
+          },
+          {
+            "step": 498,
+            "tokens_m": 8.159,
+            "train_loss": 2.1094,
+            "val_loss": 2.0994,
+            "val_ppl": 8.161,
+            "tok_per_s": 5942.4
+          },
+          {
+            "step": 500,
+            "tokens_m": 8.192,
+            "train_loss": 2.0832,
+            "val_loss": 2.0986,
+            "val_ppl": 8.155,
+            "tok_per_s": 9488.3
+          }
+        ],
+        "samples": [
+          {
+            "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+            "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Wink found a big rock and wanted to play with it.\nTrue said, \"I can help you, but I will be the best friend ever.\" Zero was very happy and said, \"Thank you, Rose!\" They played together all day and had lots of fun."
+          },
+          {
+            "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+            "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and showed it to Lily. \"This is my magic apple!\" she said.\nLily smiled and took the key back home. But then, something unexpected happened. The key started to move! It was not a magic bug at all! It was a magic magic bug! Mia and Max were very surprised. They played with the key all day long."
+          },
+          {
+            "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+            "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, the sun came out and it was so big that it had to leave its home.\nThe little kitten knew that the big cat had taken his way and he felt safe in his place. He stayed inside the house and felt very happy."
+          }
+        ]
+      },
+      "titans_momentum": {
+        "label": "Titans Momentum + v_first",
+        "short": "Titans-Mom",
+        "kernel": "titans_momentum_hip (RDNA 4)",
+        "params": 14104776,
+        "state_kb": 1233.0,
+        "train_wall_s": 1626.0,
+        "avg_tok_per_s": 5038.1,
+        "peak_vram_gb": 3.44,
+        "val_loss_512": 2.1035,
+        "val_ppl_512": 8.194,
+        "val_bpc_512": 0.7616,
+        "val_loss_1024": 2.1036,
+        "val_ppl_1024": 8.195,
+        "val_loss_2048": 2.0759,
+        "val_ppl_2048": 7.972,
+        "fp16_disk_mb": 29.95,
+        "checkpoint": "results_pure_frontier\\checkpoints\\frontier_titans_momentum_14m_fp16.pt",
+        "history": [
+          {
+            "step": 83,
+            "tokens_m": 1.36,
+            "train_loss": 4.7159,
+            "val_loss": 3.2501,
+            "val_ppl": 25.792,
+            "tok_per_s": 2297.5
+          },
+          {
+            "step": 166,
+            "tokens_m": 2.72,
+            "train_loss": 2.9383,
+            "val_loss": 2.7281,
+            "val_ppl": 15.303,
+            "tok_per_s": 3734.6
+          },
+          {
+            "step": 249,
+            "tokens_m": 4.08,
+            "train_loss": 2.5609,
+            "val_loss": 2.4488,
+            "val_ppl": 11.574,
+            "tok_per_s": 3711.5
+          },
+          {
+            "step": 332,
+            "tokens_m": 5.439,
+            "train_loss": 2.3299,
+            "val_loss": 2.2699,
+            "val_ppl": 9.678,
+            "tok_per_s": 12482.4
+          },
+          {
+            "step": 415,
+            "tokens_m": 6.799,
+            "train_loss": 2.1922,
+            "val_loss": 2.1653,
+            "val_ppl": 8.718,
+            "tok_per_s": 16746.6
+          },
+          {
+            "step": 498,
+            "tokens_m": 8.159,
+            "train_loss": 2.12,
+            "val_loss": 2.1078,
+            "val_ppl": 8.23,
+            "tok_per_s": 16573.6
+          },
+          {
+            "step": 500,
+            "tokens_m": 8.192,
+            "train_loss": 2.0902,
+            "val_loss": 2.1074,
+            "val_ppl": 8.227,
+            "tok_per_s": 21585.5
+          }
+        ],
+        "samples": [
+          {
+            "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+            "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Hope met a big, scary bear named Max.\n\"Hi, I'm Binky,\" said the voice. \"Do you like to play with me?\" The button was sad and scared. Smith wanted to play with the plane, but he didn't want to get hurt. So, Coco took out his big red button and ran away to see what was happening.\nAs they walked through the garden, they found a little bird named Hop. Zoomy had so much fun! Wally said, \"Hi, Mr. Friends! I am a magic dragon. I'm a magic dragon! Can you help me find my way home?\" Geor"
+          },
+          {
+            "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+            "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and said, \"Wow! I was so happy!\"\nThe next day, Lily's mom went to the park with her mom. They saw the big tree and the trees on the grass. They played in the grass all day long. When it was time to go home, Lily said goodbye to her mom and gave her a big hug. Her mom smiled and said, \"This is a great place for you to come back when we're safe now.\""
+          },
+          {
+            "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+            "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, Max and Fluffy went back to their homes. They had a great time and played together in the big garden."
+          }
+        ]
+      },
+      "ttt_mlp": {
+        "label": "TTT-MLP Neural Mem + v_first",
+        "short": "TTT-MLP",
+        "kernel": "kda_hip + Chunked MLP-GD",
+        "params": 14095668,
+        "state_kb": 2961.0,
+        "train_wall_s": 590.3,
+        "avg_tok_per_s": 13877.7,
+        "peak_vram_gb": 5.21,
+        "val_loss_512": 2.0663,
+        "val_ppl_512": 7.896,
+        "val_bpc_512": 0.7481,
+        "val_loss_1024": 2.0697,
+        "val_ppl_1024": 7.922,
+        "val_loss_2048": 2.0424,
+        "val_ppl_2048": 7.709,
+        "fp16_disk_mb": 29.95,
+        "checkpoint": "results_pure_frontier\\checkpoints\\frontier_ttt_mlp_14m_fp16.pt",
+        "history": [
+          {
+            "step": 83,
+            "tokens_m": 1.36,
+            "train_loss": 4.316,
+            "val_loss": 3.0808,
+            "val_ppl": 21.776,
+            "tok_per_s": 15263.3
+          },
+          {
+            "step": 166,
+            "tokens_m": 2.72,
+            "train_loss": 2.8162,
+            "val_loss": 2.6386,
+            "val_ppl": 13.994,
+            "tok_per_s": 15275.9
+          },
+          {
+            "step": 249,
+            "tokens_m": 4.08,
+            "train_loss": 2.4856,
+            "val_loss": 2.3864,
+            "val_ppl": 10.874,
+            "tok_per_s": 14929.1
+          },
+          {
+            "step": 332,
+            "tokens_m": 5.439,
+            "train_loss": 2.2778,
+            "val_loss": 2.2236,
+            "val_ppl": 9.24,
+            "tok_per_s": 15482.6
+          },
+          {
+            "step": 415,
+            "tokens_m": 6.799,
+            "train_loss": 2.1486,
+            "val_loss": 2.1262,
+            "val_ppl": 8.383,
+            "tok_per_s": 14377.9
+          },
+          {
+            "step": 498,
+            "tokens_m": 8.159,
+            "train_loss": 2.081,
+            "val_loss": 2.0732,
+            "val_ppl": 7.95,
+            "tok_per_s": 14450.6
+          },
+          {
+            "step": 500,
+            "tokens_m": 8.192,
+            "train_loss": 2.0519,
+            "val_loss": 2.0727,
+            "val_ppl": 7.946,
+            "tok_per_s": 12374.8
+          }
+        ],
+        "samples": [
+          {
+            "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+            "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Pat met a big, red ball. Bow wanted to play with the ball, but he could not find it. He was sad and needed help.\nBoo met a nice girl named Lily. She said, \"Hi, I am Rover. Do you want to be my friend?\" Camie was very happy and said, \"Yes, I would love to play with you!\" So, Lucky and Mr. Bear played together all day. They had lots of fun together.\nThe next day, Lily and Tilly were best friends. They played together every day and became the best of friends. And they lived happily ever after."
+          },
+          {
+            "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+            "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and showed it to her mom. \"Mom, look! I found a big red ball!\"\nHer mom smiled and said, \"That's very nice of you, Lily. You can't take things that are not yours. Do not touch it.\"\nLily was sad and angry. She did not want to give the blue car back. But then, she saw her mommy had an idea.\n\"Let's use our new red ball to make a rainbow,\" her mom said. \"They can do anything you want. We can share them with you.\"\nLily nodded and said, \"Yes, we can do it!\" She took the red ball and went back to her house. They played"
+          },
+          {
+            "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+            "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, they saw a big tree with a hole in it. Max wanted to know what was inside the tree, so he tried to climb up and down.\nMax saw a bird near the tree. The bird was scared and flew away. Max climbed up the tree and took the bird home. He put on his hat and ran back to the tree.\nMax played with the bird all day long. They had lots of fun and became good friends. Max learned that helping others made them happy too."
+          }
+        ],
+        "int8_edge": {
+          "checkpoint": "results_pure_frontier\\checkpoints\\frontier_ttt_mlp_14m_int8.pt",
+          "int8_disk_mb": 20.54,
+          "cpu_int8_tok_per_s": 93.0,
+          "cpu_int8_ms_per_tok": 10.75
+        }
+      },
+      "titans_ttt_mlp": {
+        "label": "Titans-TTT-MLP (Unified Super-Cell)",
+        "short": "Titans-TTT",
+        "kernel": "titans_hip + ttt_mlp_hip (RDNA 4)",
+        "params": 14123352,
+        "state_kb": 3537.0,
+        "train_wall_s": 1792.5,
+        "avg_tok_per_s": 4570.2,
+        "peak_vram_gb": 4.48,
+        "val_loss_512": 2.0608,
+        "val_ppl_512": 7.852,
+        "val_bpc_512": 0.7461,
+        "val_loss_1024": 2.0617,
+        "val_ppl_1024": 7.859,
+        "val_loss_2048": 2.0357,
+        "val_ppl_2048": 7.658,
+        "fp16_disk_mb": 30.01,
+        "checkpoint": "results_pure_frontier\\checkpoints\\frontier_titans_ttt_mlp_14m_fp16.pt",
+        "int8_edge": {
+          "checkpoint": "results_pure_frontier\\checkpoints\\frontier_titans_ttt_mlp_14m_int8.pt",
+          "int8_disk_mb": 20.59,
+          "cpu_int8_tok_per_s": 82.6,
+          "cpu_int8_ms_per_tok": 12.11
+        },
+        "history": [
+          {
+            "step": 83,
+            "tokens_m": 1.36,
+            "train_loss": 4.3786,
+            "val_loss": 3.0951,
+            "val_ppl": 22.089,
+            "tok_per_s": 3628.5
+          },
+          {
+            "step": 166,
+            "tokens_m": 2.72,
+            "train_loss": 2.8182,
+            "val_loss": 2.6335,
+            "val_ppl": 13.922,
+            "tok_per_s": 4235.4
+          },
+          {
+            "step": 249,
+            "tokens_m": 4.08,
+            "train_loss": 2.4716,
+            "val_loss": 2.3695,
+            "val_ppl": 10.692,
+            "tok_per_s": 4712.7
+          },
+          {
+            "step": 332,
+            "tokens_m": 5.439,
+            "train_loss": 2.3014,
+            "val_loss": 2.2422,
+            "val_ppl": 9.414,
+            "tok_per_s": 4291.1
+          },
+          {
+            "step": 415,
+            "tokens_m": 6.799,
+            "train_loss": 2.1534,
+            "val_loss": 2.1245,
+            "val_ppl": 8.369,
+            "tok_per_s": 5114.9
+          },
+          {
+            "step": 498,
+            "tokens_m": 8.159,
+            "train_loss": 2.0782,
+            "val_loss": 2.066,
+            "val_ppl": 7.893,
+            "tok_per_s": 8050.7
+          },
+          {
+            "step": 500,
+            "tokens_m": 8.192,
+            "train_loss": 2.0468,
+            "val_loss": 2.0653,
+            "val_ppl": 7.887,
+            "tok_per_s": 7948.1
+          }
+        ],
+        "samples": [
+          {
+            "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+            "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Sandy went to the park to play with his friends.\nAt the park, Pete saw a big tree and wanted to climb it. He was having so much fun! But then he heard a noise. It was a big, shiny ball! He looked and looked but could not find it. \nMover asked his friend, Tilly, to help him. \"Let's go to the big tree and see what's inside!\" said Fran. Holdy nodded his head, and they started to walk around the park.\nWhen they got home, Peter found out that he was having a big, funny day for a little while. He told Bree"
+          },
+          {
+            "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+            "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and showed it to her mom. \"Look, mom! I found a red button!\" she said.\nHer mom looked at the white button and smiled. \"That's my pink button, Lily. Let's open it and see if it looks like it is so pretty,\" she said.\nLily nodded and went inside the house. She opened the box and found a beautiful green coin. It was soft and shiny. She showed it to her mom and asked for help. Her mom smiled and said, \"That's a special thing to do, Lily. I'm sorry I did it. I didn't know if the orange bottle is a toy.\"\nLily's mom hugged her and said,"
+          },
+          {
+            "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+            "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, the puppy started to feel better. Max and the puppy became good friends, and they played together every day."
+          }
+        ]
+      }
+    }
+  }
+}

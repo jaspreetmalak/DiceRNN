@@ -1,0 +1,135 @@
+{
+  "source_checkpoint": "results_pure_frontier\\checkpoints\\rlpt_base_v2_15m_fineweb_dolly.pt",
+  "output_checkpoint": "results_pure_frontier\\checkpoints\\rlpt_base_v2_15m_fineweb_dolly_antidoom_ftpo.pt",
+  "wall_minutes": 3.97,
+  "before": {
+    "fineweb_ppl": 82.77,
+    "dolly_ppl": 56.69,
+    "n_eval": 64,
+    "n_loops": 37,
+    "doom_loop_rate": 57.8,
+    "mean_unique_4gram": 58.5,
+    "samples": [
+      {
+        "prompt": "### Instruction: classify the following as outfits vs appliances: dress, shoes, toaster, jackets, fridge, air ",
+        "gen": "The following are:\n- Corn, push, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, pillar, and porch",
+        "looped": true,
+        "loop_at": 15,
+        "uniq4": 0.204
+      },
+      {
+        "prompt": "### Instruction: What is an LCR circuit?  ### Response: ",
+        "gen": "The 1980s is a 1980s and 1980s. It is a 1980s that is the most common type of data that is the most common type of data.",
+        "looped": true,
+        "loop_at": 40,
+        "uniq4": 0.652
+      },
+      {
+        "prompt": "### Instruction: India with the world's highest TB burden, introduced the BCG mass immunisation in which year?",
+        "gen": "The 1990s, the 1990s, was the first largest city in the world.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 0.818
+      },
+      {
+        "prompt": "### Instruction: What are five totally distinct, creative ways to describe the usefulness of the police?  ### ",
+        "gen": "The most important thing to do is to make a good idea to do.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 1.0
+      },
+      {
+        "prompt": "### Instruction: Write a paragraph about the best things to do while vacationing in Palm Springs, California. ",
+        "gen": "The following are the most important things to do with the following:\n- The following:\n- The following:\n- The following:\n- The following:\n- The following:\n- The following:\n- The following:\n- The following:\n- The followin",
+        "looped": true,
+        "loop_at": 16,
+        "uniq4": 0.172
+      },
+      {
+        "prompt": "### Instruction: What is an anemone?  ### Response: ",
+        "gen": "The most common type of cable is the most common type of cable.  The most common is the most common type of cable.  The most common is the most common type of cable.  The most common is the most common type of cable.  Th",
+        "looped": true,
+        "loop_at": 20,
+        "uniq4": 0.183
+      }
+    ]
+  },
+  "after": {
+    "fineweb_ppl": 88.15,
+    "dolly_ppl": 60.26,
+    "n_eval": 64,
+    "n_loops": 35,
+    "doom_loop_rate": 54.7,
+    "mean_unique_4gram": 65.4,
+    "samples": [
+      {
+        "prompt": "### Instruction: classify the following as outfits vs appliances: dress, shoes, toaster, jackets, fridge, air ",
+        "gen": "Bornadoes are a great deal of time and the most common species in the world.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 1.0
+      },
+      {
+        "prompt": "### Instruction: What is an LCR circuit?  ### Response: ",
+        "gen": "The 1977 season, and the 1987 season, is a 1997 season in the United States. It has been known for the 1997 season, and the 1997 season.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 0.755
+      },
+      {
+        "prompt": "### Instruction: India with the world's highest TB burden, introduced the BCG mass immunisation in which year?",
+        "gen": "The 2013 season, and the United States, is a 2022 season in the United States. It has been known for the 2022 World Cup, which has been known for the 2022 World Cup.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 0.784
+      },
+      {
+        "prompt": "### Instruction: What are five totally distinct, creative ways to describe the usefulness of the police?  ### ",
+        "gen": "The best time to get on the right time is to make the child feel like the child.  It has a lot of time to do with the child's health and the child's health and the child's health.  It has a lot of time to do with the chi",
+        "looped": true,
+        "loop_at": 34,
+        "uniq4": 0.505
+      },
+      {
+        "prompt": "### Instruction: Write a paragraph about the best things to do while vacationing in Palm Springs, California. ",
+        "gen": "The best time to get on the game is to be a good deal with the best time you can do with the game. It's also important to get on the game with the game, and the game will be a good deal with the game.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 0.872
+      },
+      {
+        "prompt": "### Instruction: What is an anemone?  ### Response: ",
+        "gen": "The most common species in the world are:\n\n- The 2012 season, which is known as the 2017 World Cup, and the United States. It has been known for the 2017 season, and the 2017 season.",
+        "looped": false,
+        "loop_at": null,
+        "uniq4": 0.86
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "harvested": 90,
+      "ftpo_win_rate": 60.4,
+      "ftpo_margin": 1.392,
+      "val_doom_loop_rate": 67.2,
+      "val_unique_4gram": 48.2
+    },
+    {
+      "round": 2,
+      "harvested": 104,
+      "ftpo_win_rate": 70.8,
+      "ftpo_margin": 2.708,
+      "val_doom_loop_rate": 48.4,
+      "val_unique_4gram": 66.5
+    },
+    {
+      "round": 3,
+      "harvested": 70,
+      "ftpo_win_rate": 79.2,
+      "ftpo_margin": 3.139,
+      "val_doom_loop_rate": 54.7,
+      "val_unique_4gram": 65.4
+    }
+  ]
+}

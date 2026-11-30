@@ -1,0 +1,355 @@
+{
+  "steps": 800,
+  "lr": 0.0005,
+  "rungs": [
+    {
+      "name": "V2a_fixes123_fineweb",
+      "desc": "Fixes #1+#2+#3 (DetachRouter + 1/16 Experts + <=3.1% Tagged RSI + long_stable) on SAME FineWeb/Dolly!",
+      "corpus": "fineweb_edu+dolly_8192",
+      "gate_mode": "long_stable",
+      "detach_router_input": true,
+      "params": 32788097,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 5509120,
+      "lm_share_pct": 84.1,
+      "rsi_share_pct": 1.56,
+      "wall_min": 25.63,
+      "val_ppl_512": 156.32,
+      "val_bpc_512": 1.8898,
+      "val_ppl_1024": 156.05,
+      "prose_ppl": 161.01,
+      "chat_ppl": 103.79,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 62.5,
+          "n_loops": 20,
+          "unique_4gram": 43.3,
+          "eos_stop_rate": 43.8,
+          "mean_len": 65.3
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 0.0,
+          "n_loops": 0,
+          "unique_4gram": 99.6,
+          "eos_stop_rate": 87.5,
+          "mean_len": 42.2
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The most common way to see if you are looking for a new type of child. It is important for your child\u2019s life and the information on the food.",
+            "sampled_loop": false,
+            "greedy": "The most common way to get a new way to get a new way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The best way to get a list of time and is a great point for each other. The team's 18th century is a form of 400,000 people from the United States.",
+            "sampled_loop": false,
+            "greedy": "The best way to be a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a goo",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The most common way to keep a large and larger term for a long-term approach of the number, as well as the water is to be able to eat. The mirts are not just a good level of time and may also be an important role in the world.",
+            "sampled_loop": false,
+            "greedy": "The most common way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way to get a new way",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The following are the best sensing of the same time. It is a great number of things that may be more common in a different gate, which is now a few weeks.",
+            "sampled_loop": false,
+            "greedy": "The following are the most common ways to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to get a good way to ",
+            "greedy_loop": true
+          }
+        ]
+      },
+      "generation_on_dolly32": null,
+      "experts": {
+        "spurious_execs_20": 0,
+        "orig_mini_acc": 2.5,
+        "orig_mini_ok": "1/40",
+        "conv_mini_acc": 0.0,
+        "conv_mini_ok": "0/30",
+        "vm_mini_acc": 13.3,
+        "vm_mini_ok": "4/30",
+        "probes": {
+          "calc_784x306": "10706.",
+          "vm_sum_1_50": "1275"
+        }
+      },
+      "rsi_laws_discovered": 0,
+      "rsi_log": [
+        {
+          "step": 400,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 2
+        },
+        {
+          "step": 544,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 4
+        },
+        {
+          "step": 688,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 6
+        }
+      ],
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.6957,
+          "router_loss": 12.0398,
+          "val_ppl": 368.55,
+          "val_bpc": 2.2106,
+          "prose_ppl": 383.79,
+          "chat_ppl": 262.54,
+          "tok_per_s": 7105.7
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.6043,
+          "router_loss": 4.5757,
+          "val_ppl": 226.41,
+          "val_bpc": 2.0283,
+          "prose_ppl": 233.63,
+          "chat_ppl": 157.6,
+          "tok_per_s": 5573.0
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 5.2308,
+          "router_loss": 2.9348,
+          "val_ppl": 170.05,
+          "val_bpc": 1.9212,
+          "prose_ppl": 177.22,
+          "chat_ppl": 120.91,
+          "tok_per_s": 5759.5
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 4.9479,
+          "router_loss": 2.169,
+          "val_ppl": 154.7,
+          "val_bpc": 1.8858,
+          "prose_ppl": 161.58,
+          "chat_ppl": 105.53,
+          "tok_per_s": 5637.9
+        }
+      ]
+    },
+    {
+      "name": "V2b_all4_clean_textbook",
+      "desc": "ALL 4 Fixes (+ Cosmopedia-v2 + SimpleWiki + SmolTalk) with Step-0 Experts + Pretrain RSI ACTIVE!",
+      "corpus": "cosmopedia_v2+simplewiki+smoltalk_8192",
+      "gate_mode": "long_stable",
+      "detach_router_input": true,
+      "params": 32788097,
+      "steps": 800,
+      "total_tokens": 6553600,
+      "lm_tokens_seen": 5509120,
+      "lm_share_pct": 84.1,
+      "rsi_share_pct": 1.56,
+      "wall_min": 32.66,
+      "val_ppl_512": 86.78,
+      "val_bpc_512": 1.7527,
+      "val_ppl_1024": 94.35,
+      "prose_ppl": 110.36,
+      "chat_ppl": 42.92,
+      "generation": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 43.8,
+          "n_loops": 14,
+          "unique_4gram": 72.5,
+          "eos_stop_rate": 12.5,
+          "mean_len": 90.1
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 6.2,
+          "n_loops": 2,
+          "unique_4gram": 98.4,
+          "eos_stop_rate": 53.1,
+          "mean_len": 75.3
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The sentence is a common sentence, and the average of the ball is 2x = $1/4. However, the bat costs $0.05, and the ball costs $1.05.   Therefore, the cost of the ball is $1.10. Therefore, the total number of days is 200.",
+            "sampled_loop": false,
+            "greedy": "The sentence is a significant role in the data of the data, which is a significant role in the data of the data. The data is a significant role in the data, and the data is a significant role in the data, which is a significant role in the ",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The number of people in the same time is 10%, but there are 20 minutes. The sum of the well is 30 feet deep, so it will take 20 feet.   However, on the day the snail reaches the top of the well, it can be a great way to reach the top of the",
+            "sampled_loop": false,
+            "greedy": "The number of people who have been a 100-year-old, and the number of people who have been a 100-100,000. The first 1700s is 100000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The first one is to meet with a \"Summer\" means \"coury\" for \"mad\" and \"shell,\" which can be used in \"horry.\" The number of people who have been given the same time, but they are not different from the main types of gore.  The data is to use ",
+            "sampled_loop": false,
+            "greedy": "The first sentence is to find the number of days it takes for the snail to reach the top of the well. The snail climbs 3 feet up during the day, and it will take 18 days to reach the top of the well.  ### Instruction: What is the first 18 d",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The number of people in the same period is 10.",
+            "sampled_loop": false,
+            "greedy": "The number of people who have been a 20-foot well. Each day, it climbs up 3 feet, but at night, it slips back 2 feet. How many days will it take for the snail to reach the top of the well?  ### Instruction: What is the snail's climb to the ",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "generation_on_dolly32": {
+        "greedy": {
+          "n_prompts": 32,
+          "doom_loop_rate": 21.9,
+          "n_loops": 7,
+          "unique_4gram": 79.0,
+          "eos_stop_rate": 15.6,
+          "mean_len": 86.5
+        },
+        "sampled": {
+          "n_prompts": 32,
+          "doom_loop_rate": 0.0,
+          "n_loops": 0,
+          "unique_4gram": 98.2,
+          "eos_stop_rate": 21.9,
+          "mean_len": 85.6
+        },
+        "showcase": [
+          {
+            "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+            "sampled": "The sentence is a common sentence, and the average of the ball is 2x = $1/4. However, the bat costs $0.05, and the ball costs $1.05.   Therefore, the cost of the ball is $1.10. Therefore, the total number of days is 200.",
+            "sampled_loop": false,
+            "greedy": "The sentence is a significant role in the data of the data, which is a significant role in the data of the data. The data is a significant role in the data, and the data is a significant role in the data, which is a significant role in the ",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+            "sampled": "The number of people in the same time is 10%, but there are 20 minutes. The sum of the well is 30 feet deep, so it will take 20 feet.   However, on the day the snail reaches the top of the well, it can be a great way to reach the top of the",
+            "sampled_loop": false,
+            "greedy": "The number of people who have been a 100-year-old, and the number of people who have been a 100-100,000. The first 1700s is 100000000000000000000000000000000000000",
+            "greedy_loop": true
+          },
+          {
+            "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+            "sampled": "The first one is to meet with a \"Summer\" means \"coury\" for \"mad\" and \"shell,\" which can be used in \"horry.\" The number of people who have been given the same time, but they are not different from the main types of gore.  The data is to use ",
+            "sampled_loop": false,
+            "greedy": "The first sentence is to find the number of days it takes for the snail to reach the top of the well. The snail climbs 3 feet up during the day, and it will take 18 days to reach the top of the well.  ### Instruction: What is the first 18 d",
+            "greedy_loop": false
+          },
+          {
+            "prompt": "### Instruction: What is an LCR circuit?  ### Response:",
+            "sampled": "The number of people in the same period is 10.",
+            "sampled_loop": false,
+            "greedy": "The number of people who have been a 20-foot well. Each day, it climbs up 3 feet, but at night, it slips back 2 feet. How many days will it take for the snail to reach the top of the well?  ### Instruction: What is the snail's climb to the ",
+            "greedy_loop": false
+          }
+        ]
+      },
+      "experts": {
+        "spurious_execs_20": 0,
+        "orig_mini_acc": 12.5,
+        "orig_mini_ok": "5/40",
+        "conv_mini_acc": 0.0,
+        "conv_mini_ok": "0/30",
+        "vm_mini_acc": 23.3,
+        "vm_mini_ok": "7/30",
+        "probes": {
+          "calc_784x306": "-4.",
+          "vm_sum_1_50": "16"
+        }
+      },
+      "rsi_laws_discovered": 0,
+      "rsi_log": [
+        {
+          "step": 400,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 2
+        },
+        {
+          "step": 544,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 4
+        },
+        {
+          "step": 688,
+          "added": 2,
+          "self_solved": 0,
+          "compressed": 0,
+          "buffer_size": 6
+        }
+      ],
+      "history": [
+        {
+          "step": 200,
+          "phase": 1,
+          "lm_loss": 6.4643,
+          "router_loss": 11.6555,
+          "val_ppl": 258.91,
+          "val_bpc": 2.182,
+          "prose_ppl": 289.99,
+          "chat_ppl": 146.66,
+          "tok_per_s": 7181.7
+        },
+        {
+          "step": 400,
+          "phase": 1,
+          "lm_loss": 5.0766,
+          "router_loss": 4.2243,
+          "val_ppl": 141.37,
+          "val_bpc": 1.9444,
+          "prose_ppl": 164.99,
+          "chat_ppl": 73.19,
+          "tok_per_s": 5751.5
+        },
+        {
+          "step": 600,
+          "phase": 2,
+          "lm_loss": 4.6385,
+          "router_loss": 2.6462,
+          "val_ppl": 103.0,
+          "val_bpc": 1.82,
+          "prose_ppl": 120.62,
+          "chat_ppl": 52.92,
+          "tok_per_s": 5964.4
+        },
+        {
+          "step": 800,
+          "phase": 3,
+          "lm_loss": 4.2532,
+          "router_loss": 2.0195,
+          "val_ppl": 92.87,
+          "val_bpc": 1.7793,
+          "prose_ppl": 110.5,
+          "chat_ppl": 45.12,
+          "tok_per_s": 5600.3
+        }
+      ]
+    }
+  ]
+}

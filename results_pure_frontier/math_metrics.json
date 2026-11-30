@@ -1,0 +1,387 @@
+{
+  "hardware": "AMD Radeon RX 9060 XT",
+  "addition": {
+    "kda": {
+      "params": 914704,
+      "wall_s": 75.1,
+      "add_4d": {
+        "exact_acc": 9.57,
+        "digit_acc": 73.59
+      },
+      "add_4d_long_carry": {
+        "exact_acc": 14.84,
+        "digit_acc": 77.66
+      },
+      "add_5d_zeroshot": {
+        "exact_acc": 0.0,
+        "digit_acc": 34.9
+      },
+      "examples_4d": [
+        {
+          "expr": "5027 + 9950",
+          "true": 14977,
+          "pred": "15007",
+          "ok": false
+        },
+        {
+          "expr": "9933 + 4438",
+          "true": 14371,
+          "pred": "14421",
+          "ok": false
+        },
+        {
+          "expr": "9582 + 8444",
+          "true": 18026,
+          "pred": "18006",
+          "ok": false
+        },
+        {
+          "expr": "6755 + 8535",
+          "true": 15290,
+          "pred": "15320",
+          "ok": false
+        }
+      ],
+      "examples_5d": [
+        {
+          "expr": "66897 + 10720",
+          "true": 77617,
+          "pred": "807777",
+          "ok": false
+        },
+        {
+          "expr": "23364 + 44729",
+          "true": 68093,
+          "pred": "106783",
+          "ok": false
+        },
+        {
+          "expr": "35639 + 17426",
+          "true": 53065,
+          "pred": "105125",
+          "ok": false
+        },
+        {
+          "expr": "52984 + 54811",
+          "true": 107795,
+          "pred": "110775",
+          "ok": false
+        }
+      ]
+    },
+    "gendelta_vfirst": {
+      "params": 912032,
+      "wall_s": 84.7,
+      "add_4d": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_4d_long_carry": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_5d_zeroshot": {
+        "exact_acc": 0.0,
+        "digit_acc": 30.76
+      },
+      "examples_4d": [
+        {
+          "expr": "5027 + 9950",
+          "true": 14977,
+          "pred": "14977",
+          "ok": true
+        },
+        {
+          "expr": "9933 + 4438",
+          "true": 14371,
+          "pred": "14371",
+          "ok": true
+        },
+        {
+          "expr": "9582 + 8444",
+          "true": 18026,
+          "pred": "18026",
+          "ok": true
+        },
+        {
+          "expr": "6755 + 8535",
+          "true": 15290,
+          "pred": "15290",
+          "ok": true
+        }
+      ],
+      "examples_5d": [
+        {
+          "expr": "66897 + 10720",
+          "true": 77617,
+          "pred": "900827",
+          "ok": false
+        },
+        {
+          "expr": "23364 + 44729",
+          "true": 68093,
+          "pred": "790703",
+          "ok": false
+        },
+        {
+          "expr": "35639 + 17426",
+          "true": 53065,
+          "pred": "210575",
+          "ok": false
+        },
+        {
+          "expr": "52984 + 54811",
+          "true": 107795,
+          "pred": "101095",
+          "ok": false
+        }
+      ]
+    },
+    "titans_momentum": {
+      "params": 917152,
+      "wall_s": 71.4,
+      "add_4d": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_4d_long_carry": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_5d_zeroshot": {
+        "exact_acc": 0.0,
+        "digit_acc": 26.99
+      },
+      "examples_4d": [
+        {
+          "expr": "5027 + 9950",
+          "true": 14977,
+          "pred": "14977",
+          "ok": true
+        },
+        {
+          "expr": "9933 + 4438",
+          "true": 14371,
+          "pred": "14371",
+          "ok": true
+        },
+        {
+          "expr": "9582 + 8444",
+          "true": 18026,
+          "pred": "18026",
+          "ok": true
+        },
+        {
+          "expr": "6755 + 8535",
+          "true": 15290,
+          "pred": "15290",
+          "ok": true
+        }
+      ],
+      "examples_5d": [
+        {
+          "expr": "66897 + 10720",
+          "true": 77617,
+          "pred": "507747",
+          "ok": false
+        },
+        {
+          "expr": "23364 + 44729",
+          "true": 68093,
+          "pred": "406823",
+          "ok": false
+        },
+        {
+          "expr": "35639 + 17426",
+          "true": 53065,
+          "pred": "605305",
+          "ok": false
+        },
+        {
+          "expr": "52984 + 54811",
+          "true": 107795,
+          "pred": "10665",
+          "ok": false
+        }
+      ]
+    },
+    "ttt_mlp": {
+      "params": 904912,
+      "wall_s": 85.8,
+      "add_4d": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_4d_long_carry": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_5d_zeroshot": {
+        "exact_acc": 0.0,
+        "digit_acc": 16.18
+      },
+      "examples_4d": [
+        {
+          "expr": "5027 + 9950",
+          "true": 14977,
+          "pred": "14977",
+          "ok": true
+        },
+        {
+          "expr": "9933 + 4438",
+          "true": 14371,
+          "pred": "14371",
+          "ok": true
+        },
+        {
+          "expr": "9582 + 8444",
+          "true": 18026,
+          "pred": "18026",
+          "ok": true
+        },
+        {
+          "expr": "6755 + 8535",
+          "true": 15290,
+          "pred": "15290",
+          "ok": true
+        }
+      ],
+      "examples_5d": [
+        {
+          "expr": "66897 + 10720",
+          "true": 77617,
+          "pred": "800808",
+          "ok": false
+        },
+        {
+          "expr": "23364 + 44729",
+          "true": 68093,
+          "pred": "706684",
+          "ok": false
+        },
+        {
+          "expr": "35639 + 17426",
+          "true": 53065,
+          "pred": "605605",
+          "ok": false
+        },
+        {
+          "expr": "52984 + 54811",
+          "true": 107795,
+          "pred": "11037",
+          "ok": false
+        }
+      ]
+    },
+    "titans_ttt_mlp": {
+      "params": 896736,
+      "wall_s": 91.0,
+      "add_4d": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_4d_long_carry": {
+        "exact_acc": 100.0,
+        "digit_acc": 100.0
+      },
+      "add_5d_zeroshot": {
+        "exact_acc": 0.0,
+        "digit_acc": 29.52
+      },
+      "examples_4d": [
+        {
+          "expr": "5027 + 9950",
+          "true": 14977,
+          "pred": "14977",
+          "ok": true
+        },
+        {
+          "expr": "9933 + 4438",
+          "true": 14371,
+          "pred": "14371",
+          "ok": true
+        },
+        {
+          "expr": "9582 + 8444",
+          "true": 18026,
+          "pred": "18026",
+          "ok": true
+        },
+        {
+          "expr": "6755 + 8535",
+          "true": 15290,
+          "pred": "15290",
+          "ok": true
+        }
+      ],
+      "examples_5d": [
+        {
+          "expr": "66897 + 10720",
+          "true": 77617,
+          "pred": "807887",
+          "ok": false
+        },
+        {
+          "expr": "23364 + 44729",
+          "true": 68093,
+          "pred": "110793",
+          "ok": false
+        },
+        {
+          "expr": "35639 + 17426",
+          "true": 53065,
+          "pred": "105295",
+          "ok": false
+        },
+        {
+          "expr": "52984 + 54811",
+          "true": 107795,
+          "pred": "110885",
+          "ok": false
+        }
+      ]
+    }
+  },
+  "chained_mod10": {
+    "kda": {
+      "params": 914704,
+      "wall_s": 37.1,
+      "K8_1x": 99.9,
+      "K16_2x": 88.48,
+      "K32_4x": 33.69,
+      "K64_8x": 17.38
+    },
+    "gendelta_vfirst": {
+      "params": 912032,
+      "wall_s": 47.3,
+      "K8_1x": 100.0,
+      "K16_2x": 95.51,
+      "K32_4x": 46.29,
+      "K64_8x": 15.23
+    },
+    "titans_momentum": {
+      "params": 917152,
+      "wall_s": 41.1,
+      "K8_1x": 100.0,
+      "K16_2x": 96.78,
+      "K32_4x": 65.82,
+      "K64_8x": 32.23
+    },
+    "ttt_mlp": {
+      "params": 904912,
+      "wall_s": 49.1,
+      "K8_1x": 100.0,
+      "K16_2x": 87.3,
+      "K32_4x": 19.24,
+      "K64_8x": 10.45
+    },
+    "titans_ttt_mlp": {
+      "params": 896736,
+      "wall_s": 53.8,
+      "K8_1x": 100.0,
+      "K16_2x": 63.87,
+      "K32_4x": 19.43,
+      "K64_8x": 16.41
+    }
+  }
+}

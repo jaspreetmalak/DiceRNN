@@ -1,0 +1,1244 @@
+{
+  "total_wall_seconds": 735.33,
+  "mqar": {
+    "res_gru_v2": {
+      "name": "res_gru_v2",
+      "params": 164928,
+      "seconds": 161.6,
+      "eval_64": {
+        "overall_acc": 26.89,
+        "orig_acc": 18.03,
+        "edited_acc": 35.74,
+        "stale_err": 12.34
+      },
+      "extrap_128": {
+        "overall_acc": 26.22,
+        "orig_acc": 16.19,
+        "edited_acc": 36.24,
+        "stale_err": 11.11
+      },
+      "history": [
+        {
+          "step": 1,
+          "loss": 3.8589,
+          "overall_acc": 5.7,
+          "orig_acc": 5.99,
+          "edited_acc": 5.4,
+          "stale_err": 5.14
+        },
+        {
+          "step": 120,
+          "loss": 2.4264,
+          "overall_acc": 21.48,
+          "orig_acc": 13.74,
+          "edited_acc": 29.23,
+          "stale_err": 11.2
+        },
+        {
+          "step": 240,
+          "loss": 1.9711,
+          "overall_acc": 25.98,
+          "orig_acc": 18.55,
+          "edited_acc": 33.4,
+          "stale_err": 13.41
+        },
+        {
+          "step": 360,
+          "loss": 1.9161,
+          "overall_acc": 24.87,
+          "orig_acc": 15.82,
+          "edited_acc": 33.92,
+          "stale_err": 13.41
+        },
+        {
+          "step": 480,
+          "loss": 1.907,
+          "overall_acc": 25.1,
+          "orig_acc": 14.97,
+          "edited_acc": 35.22,
+          "stale_err": 14.58
+        },
+        {
+          "step": 600,
+          "loss": 1.8947,
+          "overall_acc": 25.36,
+          "orig_acc": 15.95,
+          "edited_acc": 34.77,
+          "stale_err": 13.8
+        },
+        {
+          "step": 720,
+          "loss": 1.8919,
+          "overall_acc": 25.59,
+          "orig_acc": 15.23,
+          "edited_acc": 35.94,
+          "stale_err": 12.96
+        },
+        {
+          "step": 840,
+          "loss": 1.8791,
+          "overall_acc": 25.85,
+          "orig_acc": 16.02,
+          "edited_acc": 35.68,
+          "stale_err": 14.06
+        },
+        {
+          "step": 960,
+          "loss": 1.8987,
+          "overall_acc": 26.01,
+          "orig_acc": 15.89,
+          "edited_acc": 36.13,
+          "stale_err": 14.0
+        },
+        {
+          "step": 1080,
+          "loss": 1.9077,
+          "overall_acc": 26.43,
+          "orig_acc": 16.08,
+          "edited_acc": 36.78,
+          "stale_err": 13.93
+        },
+        {
+          "step": 1200,
+          "loss": 1.8626,
+          "overall_acc": 26.53,
+          "orig_acc": 16.41,
+          "edited_acc": 36.65,
+          "stale_err": 14.78
+        }
+      ]
+    },
+    "softmax_state_v2": {
+      "name": "softmax_state_v2",
+      "params": 176560,
+      "seconds": 178.02,
+      "eval_64": {
+        "overall_acc": 32.11,
+        "orig_acc": 25.26,
+        "edited_acc": 38.96,
+        "stale_err": 13.74
+      },
+      "extrap_128": {
+        "overall_acc": 31.25,
+        "orig_acc": 22.14,
+        "edited_acc": 40.36,
+        "stale_err": 11.55
+      },
+      "history": [
+        {
+          "step": 1,
+          "loss": 3.95,
+          "overall_acc": 0.0,
+          "orig_acc": 0.0,
+          "edited_acc": 0.0,
+          "stale_err": 0.0
+        },
+        {
+          "step": 120,
+          "loss": 2.7801,
+          "overall_acc": 6.64,
+          "orig_acc": 6.58,
+          "edited_acc": 6.71,
+          "stale_err": 6.45
+        },
+        {
+          "step": 240,
+          "loss": 2.7066,
+          "overall_acc": 9.28,
+          "orig_acc": 7.68,
+          "edited_acc": 10.87,
+          "stale_err": 7.16
+        },
+        {
+          "step": 360,
+          "loss": 2.6813,
+          "overall_acc": 11.69,
+          "orig_acc": 9.57,
+          "edited_acc": 13.8,
+          "stale_err": 8.79
+        },
+        {
+          "step": 480,
+          "loss": 2.5775,
+          "overall_acc": 14.65,
+          "orig_acc": 11.78,
+          "edited_acc": 17.51,
+          "stale_err": 10.68
+        },
+        {
+          "step": 600,
+          "loss": 2.4384,
+          "overall_acc": 17.71,
+          "orig_acc": 13.22,
+          "edited_acc": 22.2,
+          "stale_err": 11.46
+        },
+        {
+          "step": 720,
+          "loss": 2.3752,
+          "overall_acc": 18.91,
+          "orig_acc": 13.22,
+          "edited_acc": 24.61,
+          "stale_err": 13.09
+        },
+        {
+          "step": 840,
+          "loss": 2.2055,
+          "overall_acc": 23.5,
+          "orig_acc": 16.93,
+          "edited_acc": 30.08,
+          "stale_err": 15.36
+        },
+        {
+          "step": 960,
+          "loss": 2.0535,
+          "overall_acc": 28.19,
+          "orig_acc": 21.94,
+          "edited_acc": 34.44,
+          "stale_err": 15.49
+        },
+        {
+          "step": 1080,
+          "loss": 2.0261,
+          "overall_acc": 30.7,
+          "orig_acc": 23.37,
+          "edited_acc": 38.02,
+          "stale_err": 14.97
+        },
+        {
+          "step": 1200,
+          "loss": 1.9504,
+          "overall_acc": 31.61,
+          "orig_acc": 23.24,
+          "edited_acc": 39.97,
+          "stale_err": 14.84
+        }
+      ]
+    },
+    "gated_deltanet": {
+      "name": "gated_deltanet",
+      "params": 177568,
+      "seconds": 216.44,
+      "eval_64": {
+        "overall_acc": 99.25,
+        "orig_acc": 98.7,
+        "edited_acc": 99.8,
+        "stale_err": 0.13
+      },
+      "extrap_128": {
+        "overall_acc": 99.26,
+        "orig_acc": 98.7,
+        "edited_acc": 99.83,
+        "stale_err": 0.13
+      },
+      "history": [
+        {
+          "step": 1,
+          "loss": 3.9225,
+          "overall_acc": 0.0,
+          "orig_acc": 0.0,
+          "edited_acc": 0.0,
+          "stale_err": 0.0
+        },
+        {
+          "step": 120,
+          "loss": 2.7793,
+          "overall_acc": 6.18,
+          "orig_acc": 7.16,
+          "edited_acc": 5.21,
+          "stale_err": 6.45
+        },
+        {
+          "step": 240,
+          "loss": 2.7026,
+          "overall_acc": 9.67,
+          "orig_acc": 8.46,
+          "edited_acc": 10.87,
+          "stale_err": 8.01
+        },
+        {
+          "step": 360,
+          "loss": 2.5648,
+          "overall_acc": 17.94,
+          "orig_acc": 15.17,
+          "edited_acc": 20.7,
+          "stale_err": 11.91
+        },
+        {
+          "step": 480,
+          "loss": 1.4932,
+          "overall_acc": 58.3,
+          "orig_acc": 46.61,
+          "edited_acc": 69.99,
+          "stale_err": 8.85
+        },
+        {
+          "step": 600,
+          "loss": 0.2834,
+          "overall_acc": 91.28,
+          "orig_acc": 87.63,
+          "edited_acc": 94.92,
+          "stale_err": 2.28
+        },
+        {
+          "step": 720,
+          "loss": 0.1123,
+          "overall_acc": 97.2,
+          "orig_acc": 96.03,
+          "edited_acc": 98.37,
+          "stale_err": 0.85
+        },
+        {
+          "step": 840,
+          "loss": 0.1183,
+          "overall_acc": 97.98,
+          "orig_acc": 96.81,
+          "edited_acc": 99.15,
+          "stale_err": 0.46
+        },
+        {
+          "step": 960,
+          "loss": 0.0722,
+          "overall_acc": 98.73,
+          "orig_acc": 97.92,
+          "edited_acc": 99.54,
+          "stale_err": 0.33
+        },
+        {
+          "step": 1080,
+          "loss": 0.077,
+          "overall_acc": 99.19,
+          "orig_acc": 98.7,
+          "edited_acc": 99.67,
+          "stale_err": 0.26
+        },
+        {
+          "step": 1200,
+          "loss": 0.026,
+          "overall_acc": 99.19,
+          "orig_acc": 98.63,
+          "edited_acc": 99.74,
+          "stale_err": 0.2
+        }
+      ]
+    },
+    "hybrid_3_1": {
+      "name": "hybrid_3_1",
+      "params": 180200,
+      "seconds": 208.98,
+      "eval_64": {
+        "overall_acc": 45.67,
+        "orig_acc": 34.44,
+        "edited_acc": 56.9,
+        "stale_err": 10.51
+      },
+      "extrap_128": {
+        "overall_acc": 45.29,
+        "orig_acc": 32.34,
+        "edited_acc": 58.25,
+        "stale_err": 9.16
+      },
+      "history": [
+        {
+          "step": 1,
+          "loss": 3.9139,
+          "overall_acc": 0.0,
+          "orig_acc": 0.0,
+          "edited_acc": 0.0,
+          "stale_err": 0.0
+        },
+        {
+          "step": 120,
+          "loss": 2.7827,
+          "overall_acc": 6.18,
+          "orig_acc": 7.16,
+          "edited_acc": 5.21,
+          "stale_err": 6.45
+        },
+        {
+          "step": 240,
+          "loss": 2.7359,
+          "overall_acc": 10.16,
+          "orig_acc": 8.4,
+          "edited_acc": 11.91,
+          "stale_err": 7.16
+        },
+        {
+          "step": 360,
+          "loss": 2.6189,
+          "overall_acc": 14.52,
+          "orig_acc": 10.16,
+          "edited_acc": 18.88,
+          "stale_err": 9.11
+        },
+        {
+          "step": 480,
+          "loss": 2.5498,
+          "overall_acc": 15.1,
+          "orig_acc": 10.74,
+          "edited_acc": 19.47,
+          "stale_err": 11.13
+        },
+        {
+          "step": 600,
+          "loss": 2.478,
+          "overall_acc": 16.83,
+          "orig_acc": 11.07,
+          "edited_acc": 22.59,
+          "stale_err": 12.11
+        },
+        {
+          "step": 720,
+          "loss": 2.4091,
+          "overall_acc": 17.94,
+          "orig_acc": 12.57,
+          "edited_acc": 23.31,
+          "stale_err": 12.37
+        },
+        {
+          "step": 840,
+          "loss": 2.0913,
+          "overall_acc": 28.71,
+          "orig_acc": 22.27,
+          "edited_acc": 35.16,
+          "stale_err": 11.59
+        },
+        {
+          "step": 960,
+          "loss": 1.705,
+          "overall_acc": 37.86,
+          "orig_acc": 31.05,
+          "edited_acc": 44.66,
+          "stale_err": 13.28
+        },
+        {
+          "step": 1080,
+          "loss": 1.6768,
+          "overall_acc": 43.03,
+          "orig_acc": 34.24,
+          "edited_acc": 51.82,
+          "stale_err": 11.72
+        },
+        {
+          "step": 1200,
+          "loss": 1.5557,
+          "overall_acc": 45.7,
+          "orig_acc": 35.81,
+          "edited_acc": 55.6,
+          "stale_err": 10.74
+        }
+      ]
+    },
+    "transformer_gqa_rope": {
+      "name": "transformer_gqa_rope",
+      "params": 188096,
+      "seconds": 137.06,
+      "eval_64": {
+        "overall_acc": 26.2,
+        "orig_acc": 19.76,
+        "edited_acc": 32.65,
+        "stale_err": 15.3
+      },
+      "extrap_128": {
+        "overall_acc": 21.07,
+        "orig_acc": 22.09,
+        "edited_acc": 20.05,
+        "stale_err": 19.75
+      },
+      "history": [
+        {
+          "step": 1,
+          "loss": 3.9071,
+          "overall_acc": 0.0,
+          "orig_acc": 0.0,
+          "edited_acc": 0.0,
+          "stale_err": 0.0
+        },
+        {
+          "step": 120,
+          "loss": 2.6714,
+          "overall_acc": 13.22,
+          "orig_acc": 10.74,
+          "edited_acc": 15.69,
+          "stale_err": 9.77
+        },
+        {
+          "step": 240,
+          "loss": 2.3725,
+          "overall_acc": 20.44,
+          "orig_acc": 13.28,
+          "edited_acc": 27.6,
+          "stale_err": 11.85
+        },
+        {
+          "step": 360,
+          "loss": 2.1944,
+          "overall_acc": 23.67,
+          "orig_acc": 16.34,
+          "edited_acc": 30.99,
+          "stale_err": 14.65
+        },
+        {
+          "step": 480,
+          "loss": 2.0985,
+          "overall_acc": 24.97,
+          "orig_acc": 18.62,
+          "edited_acc": 31.32,
+          "stale_err": 16.28
+        },
+        {
+          "step": 600,
+          "loss": 1.9711,
+          "overall_acc": 25.33,
+          "orig_acc": 18.62,
+          "edited_acc": 32.03,
+          "stale_err": 16.28
+        },
+        {
+          "step": 720,
+          "loss": 1.9232,
+          "overall_acc": 25.2,
+          "orig_acc": 16.99,
+          "edited_acc": 33.4,
+          "stale_err": 13.41
+        },
+        {
+          "step": 840,
+          "loss": 1.9049,
+          "overall_acc": 25.36,
+          "orig_acc": 18.16,
+          "edited_acc": 32.55,
+          "stale_err": 15.17
+        },
+        {
+          "step": 960,
+          "loss": 1.8999,
+          "overall_acc": 25.78,
+          "orig_acc": 18.03,
+          "edited_acc": 33.53,
+          "stale_err": 15.36
+        },
+        {
+          "step": 1080,
+          "loss": 1.9291,
+          "overall_acc": 26.11,
+          "orig_acc": 18.82,
+          "edited_acc": 33.4,
+          "stale_err": 16.34
+        },
+        {
+          "step": 1200,
+          "loss": 1.8825,
+          "overall_acc": 26.11,
+          "orig_acc": 19.14,
+          "edited_acc": 33.07,
+          "stale_err": 16.6
+        }
+      ]
+    }
+  },
+  "bpe_lm": {
+    "res_gru_v2": {
+      "name": "res_gru_v2",
+      "params": 365664,
+      "train_seconds": 263.19,
+      "chars_per_tok": 1.9371,
+      "val_loss": 2.8628,
+      "val_bpc": 2.1322,
+      "val_ppl": 17.51,
+      "extrap_loss": {
+        "128": 2.8628,
+        "256": 2.8696,
+        "512": 2.8776
+      },
+      "extrap_bpc": {
+        "128": 2.1322,
+        "256": 2.1372,
+        "512": 2.1432
+      },
+      "rep_greedy_raw": 29.83,
+      "rep_greedy_pen": 0.0,
+      "rep_frontier_sample": 0.0,
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, or I\nOf what else affairs't, whose deservily\nTo give the bold--brive, nay, though come's word.\n\nBUCKINGHAM:\nWhy, did she been two time that safe your honours:\nGood out of Richard, sir.\n\nCORIOLANUS:\nYou cannot let my father?\n\nFirst Gentleman:\nAy, here! then, I came to seek'd, which thou hast",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 6.2705,
+          "val_loss": 6.2594,
+          "val_bpc": 4.6618,
+          "val_ppl": 522.896
+        },
+        {
+          "step": 90,
+          "train_loss": 4.9657,
+          "val_loss": 3.8706,
+          "val_bpc": 2.8827,
+          "val_ppl": 47.971
+        },
+        {
+          "step": 180,
+          "train_loss": 3.5491,
+          "val_loss": 3.3912,
+          "val_bpc": 2.5257,
+          "val_ppl": 29.702
+        },
+        {
+          "step": 270,
+          "train_loss": 3.1325,
+          "val_loss": 3.2264,
+          "val_bpc": 2.4029,
+          "val_ppl": 25.188
+        },
+        {
+          "step": 360,
+          "train_loss": 2.9412,
+          "val_loss": 3.0878,
+          "val_bpc": 2.2997,
+          "val_ppl": 21.93
+        },
+        {
+          "step": 450,
+          "train_loss": 2.8422,
+          "val_loss": 3.0137,
+          "val_bpc": 2.2446,
+          "val_ppl": 20.363
+        },
+        {
+          "step": 540,
+          "train_loss": 2.7779,
+          "val_loss": 2.9747,
+          "val_bpc": 2.2155,
+          "val_ppl": 19.585
+        },
+        {
+          "step": 630,
+          "train_loss": 2.7264,
+          "val_loss": 2.9401,
+          "val_bpc": 2.1897,
+          "val_ppl": 18.917
+        },
+        {
+          "step": 720,
+          "train_loss": 2.6755,
+          "val_loss": 2.9251,
+          "val_bpc": 2.1785,
+          "val_ppl": 18.636
+        },
+        {
+          "step": 810,
+          "train_loss": 2.6648,
+          "val_loss": 2.9049,
+          "val_bpc": 2.1635,
+          "val_ppl": 18.263
+        },
+        {
+          "step": 900,
+          "train_loss": 2.6431,
+          "val_loss": 2.8948,
+          "val_bpc": 2.156,
+          "val_ppl": 18.08
+        }
+      ],
+      "checkpoint": "results_frontier\\checkpoints\\res_gru_v2.pt"
+    },
+    "softmax_state_v2": {
+      "name": "softmax_state_v2",
+      "params": 370800,
+      "train_seconds": 242.02,
+      "chars_per_tok": 1.9371,
+      "val_loss": 2.8263,
+      "val_bpc": 2.105,
+      "val_ppl": 16.883,
+      "extrap_loss": {
+        "128": 2.8263,
+        "256": 2.8323,
+        "512": 2.8337
+      },
+      "extrap_bpc": {
+        "128": 2.105,
+        "256": 2.1094,
+        "512": 2.1105
+      },
+      "rep_greedy_raw": 65.1,
+      "rep_greedy_pen": 0.0,
+      "rep_frontier_sample": 0.0,
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, or how roop,\nNot trusts his son and Duke of York.\n\nDUKE VINCENTIO:\nHave you all in the lands and bearing word?\nIf it must be say to come, you did I,\nThen thou art say one end of the own grace;\nAnd sometimes but your blood of royal scorn.\nNow, threen you, pleased to be less, and therefore\nTo fly in my life and country m",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 6.2296,
+          "val_loss": 6.227,
+          "val_bpc": 4.6377,
+          "val_ppl": 506.223
+        },
+        {
+          "step": 90,
+          "train_loss": 4.6713,
+          "val_loss": 3.7009,
+          "val_bpc": 2.7564,
+          "val_ppl": 40.486
+        },
+        {
+          "step": 180,
+          "train_loss": 3.3737,
+          "val_loss": 3.3144,
+          "val_bpc": 2.4685,
+          "val_ppl": 27.506
+        },
+        {
+          "step": 270,
+          "train_loss": 3.0385,
+          "val_loss": 3.1916,
+          "val_bpc": 2.377,
+          "val_ppl": 24.327
+        },
+        {
+          "step": 360,
+          "train_loss": 2.8698,
+          "val_loss": 3.0635,
+          "val_bpc": 2.2816,
+          "val_ppl": 21.401
+        },
+        {
+          "step": 450,
+          "train_loss": 2.7809,
+          "val_loss": 2.9898,
+          "val_bpc": 2.2267,
+          "val_ppl": 19.882
+        },
+        {
+          "step": 540,
+          "train_loss": 2.7144,
+          "val_loss": 2.9474,
+          "val_bpc": 2.1951,
+          "val_ppl": 19.056
+        },
+        {
+          "step": 630,
+          "train_loss": 2.6526,
+          "val_loss": 2.9162,
+          "val_bpc": 2.1719,
+          "val_ppl": 18.47
+        },
+        {
+          "step": 720,
+          "train_loss": 2.5951,
+          "val_loss": 2.8875,
+          "val_bpc": 2.1505,
+          "val_ppl": 17.948
+        },
+        {
+          "step": 810,
+          "train_loss": 2.5746,
+          "val_loss": 2.8676,
+          "val_bpc": 2.1358,
+          "val_ppl": 17.596
+        },
+        {
+          "step": 900,
+          "train_loss": 2.5444,
+          "val_loss": 2.8519,
+          "val_bpc": 2.124,
+          "val_ppl": 17.32
+        }
+      ],
+      "checkpoint": "results_frontier\\checkpoints\\softmax_state_v2.pt"
+    },
+    "gated_deltanet": {
+      "name": "gated_deltanet",
+      "params": 372320,
+      "train_seconds": 287.57,
+      "chars_per_tok": 1.9371,
+      "val_loss": 2.8103,
+      "val_bpc": 2.093,
+      "val_ppl": 16.615,
+      "extrap_loss": {
+        "128": 2.8103,
+        "256": 2.8149,
+        "512": 2.8223
+      },
+      "extrap_bpc": {
+        "128": 2.093,
+        "256": 2.0965,
+        "512": 2.1019
+      },
+      "rep_greedy_raw": 2.88,
+      "rep_greedy_pen": 0.0,
+      "rep_frontier_sample": 0.0,
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, or well may heart,\nBut expose not the court of his winds\nAs I must be traitor to a high\nthough she bid them but sometime and such a purcure.\n\nSICINIUS:\nMy lord, here's my father is my perform'd;\nAnd says the old makes of Duke of Lancaster?\n\nHENRY BOLINGBROKE:\nWhen I'll beganced against the cousin,\nAre boy",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 6.2363,
+          "val_loss": 6.222,
+          "val_bpc": 4.634,
+          "val_ppl": 503.734
+        },
+        {
+          "step": 90,
+          "train_loss": 4.6728,
+          "val_loss": 3.6631,
+          "val_bpc": 2.7282,
+          "val_ppl": 38.983
+        },
+        {
+          "step": 180,
+          "train_loss": 3.3169,
+          "val_loss": 3.2886,
+          "val_bpc": 2.4493,
+          "val_ppl": 26.806
+        },
+        {
+          "step": 270,
+          "train_loss": 2.9977,
+          "val_loss": 3.1452,
+          "val_bpc": 2.3425,
+          "val_ppl": 23.225
+        },
+        {
+          "step": 360,
+          "train_loss": 2.8374,
+          "val_loss": 3.049,
+          "val_bpc": 2.2708,
+          "val_ppl": 21.095
+        },
+        {
+          "step": 450,
+          "train_loss": 2.7579,
+          "val_loss": 2.9792,
+          "val_bpc": 2.2189,
+          "val_ppl": 19.673
+        },
+        {
+          "step": 540,
+          "train_loss": 2.6878,
+          "val_loss": 2.9379,
+          "val_bpc": 2.188,
+          "val_ppl": 18.875
+        },
+        {
+          "step": 630,
+          "train_loss": 2.6281,
+          "val_loss": 2.8909,
+          "val_bpc": 2.153,
+          "val_ppl": 18.009
+        },
+        {
+          "step": 720,
+          "train_loss": 2.5675,
+          "val_loss": 2.881,
+          "val_bpc": 2.1457,
+          "val_ppl": 17.831
+        },
+        {
+          "step": 810,
+          "train_loss": 2.5496,
+          "val_loss": 2.8543,
+          "val_bpc": 2.1258,
+          "val_ppl": 17.362
+        },
+        {
+          "step": 900,
+          "train_loss": 2.5205,
+          "val_loss": 2.8429,
+          "val_bpc": 2.1173,
+          "val_ppl": 17.165
+        }
+      ],
+      "checkpoint": "results_frontier\\checkpoints\\gated_deltanet.pt"
+    },
+    "hybrid_3_1": {
+      "name": "hybrid_3_1",
+      "params": 370128,
+      "train_seconds": 287.91,
+      "chars_per_tok": 1.9371,
+      "val_loss": 2.8225,
+      "val_bpc": 2.1022,
+      "val_ppl": 16.819,
+      "extrap_loss": {
+        "128": 2.8225,
+        "256": 2.8295,
+        "512": 2.8378
+      },
+      "extrap_bpc": {
+        "128": 2.1022,
+        "256": 2.1073,
+        "512": 2.1135
+      },
+      "rep_greedy_raw": 19.19,
+      "rep_greedy_pen": 4.59,
+      "rep_frontier_sample": 0.0,
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, or I\nOn Scoff and all the heart of statue.\n\nClown:\nThat never some men, so? Help your ears:\nI know me time to choose any in my life;\nAnd that the duke is being but one sword of\nTo him here.\n\nCLARENCE:\nSo shall I, nor malice, as thou art thou wilt to be\nbanish'd a profition; and, no less which\nThat he was desperate, save it",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 6.2278,
+          "val_loss": 6.2279,
+          "val_bpc": 4.6384,
+          "val_ppl": 506.715
+        },
+        {
+          "step": 90,
+          "train_loss": 4.696,
+          "val_loss": 3.696,
+          "val_bpc": 2.7527,
+          "val_ppl": 40.288
+        },
+        {
+          "step": 180,
+          "train_loss": 3.3411,
+          "val_loss": 3.3208,
+          "val_bpc": 2.4732,
+          "val_ppl": 27.681
+        },
+        {
+          "step": 270,
+          "train_loss": 3.022,
+          "val_loss": 3.1787,
+          "val_bpc": 2.3674,
+          "val_ppl": 24.014
+        },
+        {
+          "step": 360,
+          "train_loss": 2.8611,
+          "val_loss": 3.0652,
+          "val_bpc": 2.2829,
+          "val_ppl": 21.439
+        },
+        {
+          "step": 450,
+          "train_loss": 2.7739,
+          "val_loss": 3.0024,
+          "val_bpc": 2.2361,
+          "val_ppl": 20.134
+        },
+        {
+          "step": 540,
+          "train_loss": 2.7076,
+          "val_loss": 2.9667,
+          "val_bpc": 2.2095,
+          "val_ppl": 19.427
+        },
+        {
+          "step": 630,
+          "train_loss": 2.6474,
+          "val_loss": 2.9223,
+          "val_bpc": 2.1764,
+          "val_ppl": 18.583
+        },
+        {
+          "step": 720,
+          "train_loss": 2.5898,
+          "val_loss": 2.9076,
+          "val_bpc": 2.1655,
+          "val_ppl": 18.313
+        },
+        {
+          "step": 810,
+          "train_loss": 2.5692,
+          "val_loss": 2.8733,
+          "val_bpc": 2.14,
+          "val_ppl": 17.696
+        },
+        {
+          "step": 900,
+          "train_loss": 2.5386,
+          "val_loss": 2.857,
+          "val_bpc": 2.1278,
+          "val_ppl": 17.409
+        }
+      ],
+      "checkpoint": "results_frontier\\checkpoints\\hybrid_3_1.pt"
+    },
+    "transformer_gqa_rope": {
+      "name": "transformer_gqa_rope",
+      "params": 363552,
+      "train_seconds": 223.6,
+      "chars_per_tok": 1.9371,
+      "val_loss": 2.8434,
+      "val_bpc": 2.1177,
+      "val_ppl": 17.174,
+      "extrap_loss": {
+        "128": 2.8434,
+        "256": 2.8691,
+        "512": 3.0293
+      },
+      "extrap_bpc": {
+        "128": 2.1177,
+        "256": 2.1368,
+        "512": 2.2561
+      },
+      "rep_greedy_raw": 19.22,
+      "rep_greedy_pen": 5.07,
+      "rep_frontier_sample": 0.0,
+      "sample": "FIRST CITIZEN:\nBefore we proceed any further, or I children,\nMakes the father of your time, he is revenge.\n\nShepherd:\nTo make us the king with action of thy life,\nAnd now the day's many bark in his crown'd,\nAnd strong'd, by the gates to have the other.\n\nKING RICHARD II:\nI am all my Aumerle; and since you are well.\n\nEXETER:\nTheir is the world of your brother's tripen,\nAnd do it in her father",
+      "history": [
+        {
+          "step": 1,
+          "train_loss": 6.2233,
+          "val_loss": 6.2186,
+          "val_bpc": 4.6314,
+          "val_ppl": 501.99
+        },
+        {
+          "step": 90,
+          "train_loss": 4.8438,
+          "val_loss": 3.8274,
+          "val_bpc": 2.8506,
+          "val_ppl": 45.944
+        },
+        {
+          "step": 180,
+          "train_loss": 3.5552,
+          "val_loss": 3.4636,
+          "val_bpc": 2.5796,
+          "val_ppl": 31.933
+        },
+        {
+          "step": 270,
+          "train_loss": 3.2067,
+          "val_loss": 3.2904,
+          "val_bpc": 2.4506,
+          "val_ppl": 26.854
+        },
+        {
+          "step": 360,
+          "train_loss": 3.0001,
+          "val_loss": 3.1272,
+          "val_bpc": 2.3291,
+          "val_ppl": 22.81
+        },
+        {
+          "step": 450,
+          "train_loss": 2.8961,
+          "val_loss": 3.0507,
+          "val_bpc": 2.2721,
+          "val_ppl": 21.13
+        },
+        {
+          "step": 540,
+          "train_loss": 2.8186,
+          "val_loss": 2.9947,
+          "val_bpc": 2.2304,
+          "val_ppl": 19.98
+        },
+        {
+          "step": 630,
+          "train_loss": 2.7528,
+          "val_loss": 2.9534,
+          "val_bpc": 2.1996,
+          "val_ppl": 19.171
+        },
+        {
+          "step": 720,
+          "train_loss": 2.694,
+          "val_loss": 2.912,
+          "val_bpc": 2.1688,
+          "val_ppl": 18.394
+        },
+        {
+          "step": 810,
+          "train_loss": 2.6698,
+          "val_loss": 2.8827,
+          "val_bpc": 2.147,
+          "val_ppl": 17.863
+        },
+        {
+          "step": 900,
+          "train_loss": 2.64,
+          "val_loss": 2.8768,
+          "val_bpc": 2.1426,
+          "val_ppl": 17.757
+        }
+      ],
+      "checkpoint": "results_frontier\\checkpoints\\transformer_gqa_rope.pt"
+    }
+  },
+  "scaling": {
+    "res_gru_v2": [
+      {
+        "context_len": 64,
+        "ms_per_step": 1.209,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 128,
+        "ms_per_step": 1.16,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 256,
+        "ms_per_step": 0.952,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 512,
+        "ms_per_step": 1.198,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 1024,
+        "ms_per_step": 0.778,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 2048,
+        "ms_per_step": 0.987,
+        "state_kb": 1.5
+      },
+      {
+        "context_len": 4096,
+        "ms_per_step": 0.976,
+        "state_kb": 1.5
+      }
+    ],
+    "softmax_state_v2": [
+      {
+        "context_len": 64,
+        "ms_per_step": 2.513,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 128,
+        "ms_per_step": 3.008,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 256,
+        "ms_per_step": 2.54,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 512,
+        "ms_per_step": 2.735,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 1024,
+        "ms_per_step": 2.738,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 2048,
+        "ms_per_step": 2.573,
+        "state_kb": 51.0
+      },
+      {
+        "context_len": 4096,
+        "ms_per_step": 2.35,
+        "state_kb": 51.0
+      }
+    ],
+    "gated_deltanet": [
+      {
+        "context_len": 64,
+        "ms_per_step": 2.971,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 128,
+        "ms_per_step": 2.692,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 256,
+        "ms_per_step": 2.832,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 512,
+        "ms_per_step": 2.862,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 1024,
+        "ms_per_step": 3.05,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 2048,
+        "ms_per_step": 2.751,
+        "state_kb": 49.5
+      },
+      {
+        "context_len": 4096,
+        "ms_per_step": 3.03,
+        "state_kb": 49.5
+      }
+    ],
+    "hybrid_3_1": [
+      {
+        "context_len": 64,
+        "ms_per_step": 2.603,
+        "state_kb": 67.12
+      },
+      {
+        "context_len": 128,
+        "ms_per_step": 3.024,
+        "state_kb": 91.12
+      },
+      {
+        "context_len": 256,
+        "ms_per_step": 3.092,
+        "state_kb": 139.12
+      },
+      {
+        "context_len": 512,
+        "ms_per_step": 2.699,
+        "state_kb": 235.12
+      },
+      {
+        "context_len": 1024,
+        "ms_per_step": 2.534,
+        "state_kb": 427.12
+      },
+      {
+        "context_len": 2048,
+        "ms_per_step": 3.261,
+        "state_kb": 811.12
+      },
+      {
+        "context_len": 4096,
+        "ms_per_step": 3.331,
+        "state_kb": 1579.12
+      }
+    ],
+    "transformer_gqa_rope": [
+      {
+        "context_len": 64,
+        "ms_per_step": 2.642,
+        "state_kb": 120.0
+      },
+      {
+        "context_len": 128,
+        "ms_per_step": 2.22,
+        "state_kb": 216.0
+      },
+      {
+        "context_len": 256,
+        "ms_per_step": 2.889,
+        "state_kb": 408.0
+      },
+      {
+        "context_len": 512,
+        "ms_per_step": 2.565,
+        "state_kb": 792.0
+      },
+      {
+        "context_len": 1024,
+        "ms_per_step": 3.182,
+        "state_kb": 1560.0
+      },
+      {
+        "context_len": 2048,
+        "ms_per_step": 3.85,
+        "state_kb": 3096.0
+      },
+      {
+        "context_len": 4096,
+        "ms_per_step": 8.948,
+        "state_kb": 6168.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "source": "/content/RNN/results_pure_frontier/checkpoints/flagship_gendelta_155m_smollm2_distill_experts_fp16.pt",
+  "fp16_out": "results_pure_frontier/checkpoints/flagship_gendelta_155m_dice_fp16.pt",
+  "int8_out": "results_pure_frontier/checkpoints/flagship_gendelta_155m_dice_int8.pt",
+  "wall_minutes": 55.09,
+  "spurious_execs_20": 2,
+  "ood_summary": {
+    "orig_80_acc": 93.8,
+    "conv_45_acc": 35.6
+  },
+  "pre_probes": {
+    "passed": "2/9",
+    "n_ok": 2,
+    "n_total": 9,
+    "probes": {
+      "id_who": {
+        "out": "I'm a human being, a human being, and a human being. I'm a human being, and I'm here to help you. I'm here to help you with your questions and concerns. I'm here",
+        "fired": [],
+        "ok": false
+      },
+      "id_name_baby": {
+        "out": "My name is Emily.",
+        "fired": [],
+        "ok": false
+      },
+      "calc_25x25k": {
+        "out": "That would be",
+        "fired": [
+          "STACK_FLUSH=625"
+        ],
+        "ok": false
+      },
+      "mt_25x25000": {
+        "out": "That's a lot of numbers!",
+        "fired": [],
+        "ok": false
+      },
+      "calc_pct": {
+        "out": "The answer is 6000.",
+        "fired": [
+          "STACK_FLUSH=6000"
+        ],
+        "ok": true
+      },
+      "calc_sq": {
+        "out": "That's 17.",
+        "fired": [
+          "STACK_FLUSH=17"
+        ],
+        "ok": false
+      },
+      "calc_hours": {
+        "out": "To find out how many seconds there are in 7 hours, we need to convert 7 hours into minutes and then convert that into seconds.  First, we convert 7 hours into minutes: 7 hours",
+        "fired": [],
+        "ok": false
+      },
+      "chat_photo": {
+        "out": "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy into chemical energy. It's a vital process that helps plants, algae, and some bacteria convert sunlight into energy.  The process",
+        "fired": [],
+        "ok": true
+      },
+      "chat_bh": {
+        "out": "A black hole is a region in space where the gravitational pull is so strong that nothing, not even light, can escape from it. It is formed when a massive star collapses in on itself, causing its core to collapse",
+        "fired": [],
+        "ok": false
+      }
+    }
+  },
+  "post_probes": {
+    "passed": "8/9",
+    "n_ok": 8,
+    "n_total": 9,
+    "probes": {
+      "id_who": {
+        "out": "I'm Dice! I'm a pure RNN assistant with zero attention layers and a built-in exact calculator. What's on your mind?",
+        "fired": [],
+        "ok": true
+      },
+      "id_name_baby": {
+        "out": "Haha, my name is Dice! What can I help you with today?",
+        "fired": [],
+        "ok": true
+      },
+      "calc_25x25k": {
+        "out": "25k is 25000, so 25 * 25000 = 625000.",
+        "fired": [
+          "STACK_FLUSH=625000"
+        ],
+        "ok": true
+      },
+      "mt_25x25000": {
+        "out": "25000 is 250000, so 25 * 250000 = 6250000.",
+        "fired": [
+          "STACK_FLUSH=6250000"
+        ],
+        "ok": true
+      },
+      "calc_pct": {
+        "out": "15% of 400 is 400 * 15 / 100 = 60.",
+        "fired": [
+          "STACK_FLUSH=60"
+        ],
+        "ok": true
+      },
+      "calc_sq": {
+        "out": "17 squared is 17 * 17 = 289.",
+        "fired": [
+          "STACK_FLUSH=289"
+        ],
+        "ok": true
+      },
+      "calc_hours": {
+        "out": "There are 3600 seconds in an hour, so 7 * 3600 = 25200 seconds.",
+        "fired": [
+          "STACK_FLUSH=25200"
+        ],
+        "ok": true
+      },
+      "chat_photo": {
+        "out": "Photosynthesis is the process by which plants convert sunlight, water, and carbon dioxide into glucose and oxygen.",
+        "fired": [],
+        "ok": true
+      },
+      "chat_bh": {
+        "out": "A black hole is a region in space where the gravitational pull is so strong that nothing, not even light, can escape.",
+        "fired": [],
+        "ok": false
+      }
+    }
+  },
+  "history": [
+    {
+      "step": 150,
+      "kl": 0.0885,
+      "dice": 0.7127,
+      "calc": 0.1905,
+      "rt": 0.5441,
+      "min": 11.69
+    },
+    {
+      "step": 300,
+      "kl": 0.0688,
+      "dice": 0.0074,
+      "calc": 0.0601,
+      "rt": 0.272,
+      "min": 23.99
+    },
+    {
+      "step": 450,
+      "kl": 0.0659,
+      "dice": 0.006,
+      "calc": 0.0544,
+      "rt": 0.1632,
+      "min": 36.26
+    },
+    {
+      "step": 600,
+      "kl": 0.0649,
+      "dice": 0.0057,
+      "calc": 0.0513,
+      "rt": 0.1012,
+      "min": 48.5
+    }
+  ]
+}

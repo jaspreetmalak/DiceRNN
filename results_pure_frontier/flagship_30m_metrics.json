@@ -1,0 +1,102 @@
+{
+  "model": "flagship_titans_ttt_30m",
+  "cell_kind": "titans_ttt_mlp",
+  "params": 30225280,
+  "state_kb": 6288.0,
+  "total_tokens_trained": 11796480,
+  "total_train_seconds": 2264.6,
+  "avg_train_tok_per_s": 5209.1,
+  "peak_train_vram_gb": 7.47,
+  "extrapolation": {
+    "512": {
+      "loss": 1.6787,
+      "ppl": 5.359,
+      "bpc": 0.6078
+    },
+    "1024": {
+      "loss": 1.6703,
+      "ppl": 5.314,
+      "bpc": 0.6047
+    },
+    "2048": {
+      "loss": 1.6498,
+      "ppl": 5.206,
+      "bpc": 0.5973
+    }
+  },
+  "mobile": {
+    "fp16_disk_mb": 61.74,
+    "int8_disk_mb": 38.74,
+    "state_ram_kb": 6288.0,
+    "cpu_int8_tok_per_s": 61.3,
+    "cpu_int8_ms_per_tok": 16.32
+  },
+  "history": [
+    {
+      "step": 50,
+      "tokens_m": 0.41,
+      "train_loss": 5.5882,
+      "val_loss": 3.8682,
+      "val_ppl": 47.854,
+      "tok_per_s": 5592.2
+    },
+    {
+      "step": 100,
+      "tokens_m": 0.819,
+      "train_loss": 3.4546,
+      "val_loss": 3.1843,
+      "val_ppl": 24.151,
+      "tok_per_s": 7155.1
+    },
+    {
+      "step": 360,
+      "tokens_m": 2.949,
+      "train_loss": 2.6755,
+      "val_loss": 2.336,
+      "val_ppl": 10.34,
+      "tok_per_s": 4907.0
+    },
+    {
+      "step": 720,
+      "tokens_m": 5.898,
+      "train_loss": 2.1012,
+      "val_loss": 1.9429,
+      "val_ppl": 6.979,
+      "tok_per_s": 5038.3
+    },
+    {
+      "step": 1080,
+      "tokens_m": 8.847,
+      "train_loss": 1.8314,
+      "val_loss": 1.7644,
+      "val_ppl": 5.838,
+      "tok_per_s": 5434.7
+    },
+    {
+      "step": 1440,
+      "tokens_m": 11.796,
+      "train_loss": 1.6928,
+      "val_loss": 1.6865,
+      "val_ppl": 5.4,
+      "tok_per_s": 5671.7
+    }
+  ],
+  "stories": [
+    {
+      "prompt": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning,",
+      "text": "Once upon a time, there was a little robot named Pip who lived in a quiet garden. One morning, Pip decided to go on an adventure.\nAs Pip walked, he saw a big tree with lots of leaves. He wanted to pick them up and play with them. So, Pip asked his mom if he could have some of the leaves. His mom said yes and they started to walk together.\nPip was very happy to be in the big tree. He knew that he had to wait for his turn to find more leaves. He looked around the forest and found a long stick with a red beak. Pip used the stick to pick up all the leaves. It was so good! Pip was so happy to have a new friend."
+    },
+    {
+      "prompt": "Lily found a shiny blue key buried under the old oak tree. She picked it up and",
+      "text": "Lily found a shiny blue key buried under the old oak tree. She picked it up and looked at it.\n\"Wow, look what I found!\" she said. \"It's so pretty!\"\nThe old man smiled back and nodded. He put the key in his pocket and took it home. Lily was very happy with her new key."
+    },
+    {
+      "prompt": "Max was a brave little puppy who was afraid of the dark. When the lights went out,",
+      "text": "Max was a brave little puppy who was afraid of the dark. When the lights went out, Max could not hear his name.\nOne day, Max saw a big dog coming up to him. The dog barked loudly and wagged its tail. Max felt happy that he could help the dog. He wanted to help the dog, so he ran after it. Max caught the dog and gave it some water.\nThe dog was very happy to have a new friend. Max felt good for helping the dog. They played together all day, and Max learned that helping others can make you feel better. And they lived happily ever after."
+    },
+    {
+      "prompt": "A clever squirrel wanted to share her acorns with the winter birds, so she decided to",
+      "text": "A clever squirrel wanted to share her acorns with the winter birds, so she decided to give it a chance. She started to play and sing.\nThe race began and all the birds came to listen. The bird was very happy and thanked Lucy for her help. They both had lots of fun playing together in their big tree."
+    }
+  ]
+}

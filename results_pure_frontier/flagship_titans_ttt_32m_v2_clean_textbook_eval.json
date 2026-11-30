@@ -1,0 +1,83 @@
+{
+  "dolly32": {
+    "greedy": {
+      "n_prompts": 32,
+      "doom_loop_rate": 62.5,
+      "n_loops": 20,
+      "unique_4gram": 51.7,
+      "eos_stop_rate": 9.4,
+      "mean_len": 89.7
+    },
+    "sampled": {
+      "n_prompts": 32,
+      "doom_loop_rate": 9.4,
+      "n_loops": 3,
+      "unique_4gram": 93.4,
+      "eos_stop_rate": 9.4,
+      "mean_len": 89.9
+    },
+    "showcase": [
+      {
+        "prompt": "### Instruction: Explain how photosynthesis works in simple terms.  ### Response:",
+        "sampled": "Certainly! Here are a few examples of photosynthesis:  1. **Poetic Energy**: This is a chemical reaction that creates the water molecules in the atmosphere. It dissolves in water, making it very hot. It reacts with water to make the water f",
+        "sampled_loop": false,
+        "greedy": "Certainly! The process of photosynthesis is a process that helps to reduce the amount of sunlight that is absorbed by the plant. The process of photosynthesis is a process that helps to reduce the amount of sunlight that is absorbed by the ",
+        "greedy_loop": true
+      },
+      {
+        "prompt": "### Instruction: What is the difference between a comet and an asteroid?  ### Response:",
+        "sampled": "A comet is a fictional, asteroid-like character in a series of cases where it can be seen in a wide range of scenarios, including:  According to the main characteristic of a comet, a comet is a 20-foot-hot moon. This is a human-match-of-the",
+        "sampled_loop": false,
+        "greedy": "A comet is a type of asteroid that is asteroid-like, or asteroid-like, asteroid-like, or asteroid-like, asteroid-like, or asteroid-like, asteroid-like, or asteroid-like, asteroid-like, or asteroid-like, asteroid-like, or asteroid-",
+        "greedy_loop": true
+      },
+      {
+        "prompt": "### Instruction: Why do objects fall toward the Earth?  ### Response:",
+        "sampled": "The Earth is a type of gravity that can be pulled into two or three different things. A single object is a shape that has a bigger, light, and much more than one object. It is usually considered one of the most fundamental forces in space, ",
+        "sampled_loop": false,
+        "greedy": "The Earth is a complex and complex system of equations that can be used to solve problems and solve problems. It's a complex and complex system that can be used to solve problems and solve problems.  The system of equations is a complex sys",
+        "greedy_loop": true
+      },
+      {
+        "prompt": "### Instruction: Explain what the water cycle is.  ### Response:",
+        "sampled": "The water cycle is a process that has been shown to increase the amount of water in a given time. It can cause the water cycle, as the water's mass is lowered. This process involves reducing heat and releasing heat from the water to the wat",
+        "sampled_loop": false,
+        "greedy": "The water cycle is a process where the water cycle is formed by the water cycle, which is a process called the water cycle. The water cycle is a process where the water cycle is absorbed by the water cycle, which is the water cycle of water",
+        "greedy_loop": false
+      },
+      {
+        "prompt": "### Instruction: What is a black hole?  ### Response:",
+        "sampled": "A black hole is a type of rock that's shaped like a stone. It has been around for hundreds of years, and it's a popular form of rock music. The black hole is often called a \"love\" or \"bird\" because it's usually made up of some of the most i",
+        "sampled_loop": false,
+        "greedy": "A black hole is a type of black hole that is a type of black hole that is not black. It is a black hole that is black and white, and it is a black hole. It is a black hole that is black and white, and it is black and white. It is a black ho",
+        "greedy_loop": true
+      },
+      {
+        "prompt": "### Instruction: Write a short story about a robot who learns to paint.  ### Response:",
+        "sampled": "A robot, I'm here to help you with your robotic adventures. What's on your mind? Are you looking for a robot, or perhaps a robot? And do you have any questions about the robot's skills or what kind of robots they're working on?",
+        "sampled_loop": false,
+        "greedy": "A robot, a robot, is a robot that can be used to make a robot. It's a type of robot that can be used to make a robot, a robot, or even a robot. The robot is a robot that can be used to make a robot, and it can be used to make a robot that c",
+        "greedy_loop": true
+      }
+    ]
+  },
+  "smoltalk32": {
+    "greedy": {
+      "n_prompts": 32,
+      "doom_loop_rate": 43.8,
+      "n_loops": 14,
+      "unique_4gram": 58.3,
+      "eos_stop_rate": 0.0,
+      "mean_len": 96.0
+    },
+    "sampled": {
+      "n_prompts": 32,
+      "doom_loop_rate": 9.4,
+      "n_loops": 3,
+      "unique_4gram": 95.5,
+      "eos_stop_rate": 9.4,
+      "mean_len": 92.7
+    },
+    "showcase": []
+  }
+}
