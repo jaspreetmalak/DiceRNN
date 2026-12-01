@@ -257,21 +257,38 @@ class GenDeltaVFirstCell(nn.Module):
         self.o_proj = nn.Linear(d_model, d_model, bias=False)
         self.dropout = nn.Dropout(dropout)
 
-    def _conv_silu(self, conv, proj, x, doc_ids):
-        z = proj(x)
-        if x.is_cuda and has_native_gpu_kernels() and conv.kernel_size == 4:
+    def _conv_silu_z(self, conv, z, doc_ids):
+        is_compiling = bool(getattr(getattr(torch, "compiler", None), "is_compiling", lambda: False)())
+        if z.is_cuda and has_native_gpu_kernels() and conv.kernel_size == 4 and (not is_compiling):
             return fused_conv4_silu_hip(z, conv.weight, conv.bias, doc_ids)
         return F.silu(conv(z, doc_ids))
+
+    def _conv_silu(self, conv, proj, x, doc_ids):
+        return self._conv_silu_z(conv, proj(x), doc_ids)
 
     def forward(self, x, doc_ids=None, reset_mask=None, v_first=None):
         B, T, D = x.shape
         H, Dh = self.n_heads, self.head_dim
-        q = _l2_norm(self._conv_silu(self.conv_q, self.q_proj, x, doc_ids).view(B, T, H, Dh).transpose(1, 2))
-        k_raw = self._conv_silu(self.conv_k, self.k_proj, x, doc_ids)
-        a_delta = self._conv_silu(self.conv_a, self.a_proj, x, doc_ids)
+        # Fuse Q/K/A/V/G into ONE single Tensor-Core GEMM (5x less input-x read traffic, zero state_dict change!)
+        if type(self.q_proj) is nn.Linear and type(self.g_proj) is nn.Linear:
+            w_qkavg = torch.cat(
+                [self.q_proj.weight, self.k_proj.weight, self.a_proj.weight, self.v_proj.weight, self.g_proj.weight],
+                dim=0,
+            )
+            zq, zk, za, zv, zg = F.linear(x, w_qkavg).chunk(5, dim=-1)
+            q = _l2_norm(self._conv_silu_z(self.conv_q, zq, doc_ids).view(B, T, H, Dh).transpose(1, 2))
+            k_raw = self._conv_silu_z(self.conv_k, zk, doc_ids)
+            a_delta = self._conv_silu_z(self.conv_a, za, doc_ids)
+            v_raw = self._conv_silu_z(self.conv_v, zv, doc_ids)
+            g = F.silu(zg)
+        else:
+            q = _l2_norm(self._conv_silu(self.conv_q, self.q_proj, x, doc_ids).view(B, T, H, Dh).transpose(1, 2))
+            k_raw = self._conv_silu(self.conv_k, self.k_proj, x, doc_ids)
+            a_delta = self._conv_silu(self.conv_a, self.a_proj, x, doc_ids)
+            v_raw = self._conv_silu(self.conv_v, self.v_proj, x, doc_ids)
+            g = F.silu(self.g_proj(x))
         k = _l2_norm(k_raw.view(B, T, H, Dh).transpose(1, 2))
         a = _l2_norm((k_raw + self.a_scale * a_delta).view(B, T, H, Dh).transpose(1, 2))
-        v_raw = self._conv_silu(self.conv_v, self.v_proj, x, doc_ids)
         if self.layer_idx == 0:
             v_first = v_raw
             v_flat = v_raw
@@ -279,7 +296,6 @@ class GenDeltaVFirstCell(nn.Module):
             alpha = torch.sigmoid(self.vres_gate(x))
             v_flat = v_raw + alpha * (v_first - v_raw)
         v = v_flat.view(B, T, H, Dh).transpose(1, 2)
-        g = F.silu(self.g_proj(x))
 
         gamma = torch.sigmoid(self.gamma_up(F.silu(self.gamma_down(x)))).view(B, T, H, Dh).transpose(1, 2)
         be = (2.0 * torch.sigmoid(self.beta_e_proj(x))).transpose(1, 2)

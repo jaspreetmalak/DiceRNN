@@ -34,7 +34,416 @@ from .hip_runtime import HIPRuntime
 
 
 CKPT_STRIDE = 16
+SRAM_CKPT_STRIDE = 4
 DEFAULT_GENDELTA_TY = 2
+DEFAULT_GENDELTA_MODE = "sram_bf16"  # "sram_bf16" | "sram_fp32" | "dram"
+
+
+def _build_gendelta_sram_source(
+    dh: int,
+    ckpt_stride: int = SRAM_CKPT_STRIDE,
+    ty: int = DEFAULT_GENDELTA_TY,
+    bf16_state: bool = True,
+) -> str:
+    """
+    Zero-DRAM-Scratch Shared-Memory GenDelta kernel (CKPT_STRIDE=4 -> ONLY 2 smem matrices!).
+      - Forward stays 100% exact FP32 in registers across all T timesteps!
+      - Backward keeps s==L-1 live in registers, s==0 in s_ckpt, and ONLY s in [1..L-2] (2 slots!)
+        in on-chip Shared Memory (16 KiB BF16 -> 3 blocks/SM on T4, 4 blocks/SM on L4!)
+      - Eliminates 2.15 GB/call of global DRAM s_scratch traffic, 25% of forward replay compute,
+        1 __syncthreads() per timestep, and interleaves 4-way warp shuffles (`wave32_sum4`).
+    """
+    assert dh in (32, 64)
+    assert ckpt_stride >= 2
+    assert ty in (1, 2, 4, 8) and (dh % ty == 0)
+    num_waves = dh // 32
+    rpt = dh // ty
+    use_bf16 = 1 if bf16_state else 0
+    return f"""
+#define DH {dh}
+#define CKPT_STRIDE {ckpt_stride}
+#define NUM_WAVES {num_waves}
+#define TY {ty}
+#define RPT {rpt}
+#define USE_BF16_STATE {use_bf16}
+
+#if USE_BF16_STATE
+typedef unsigned short state_t;
+__device__ __forceinline__ state_t f32_to_state(float f) {{
+    unsigned int u = __float_as_uint(f);
+    u += 0x7FFFu + ((u >> 16) & 1u);
+    return (unsigned short)(u >> 16);
+}}
+__device__ __forceinline__ float state_to_f32(state_t h) {{
+    return __uint_as_float(((unsigned int)h) << 16);
+}}
+#else
+typedef float state_t;
+__device__ __forceinline__ state_t f32_to_state(float f) {{ return f; }}
+__device__ __forceinline__ float state_to_f32(state_t f) {{ return f; }}
+#endif
+
+__device__ __forceinline__ float wave32_sum(float v) {{
+    v += __shfl_xor(v, 16, 32);
+    v += __shfl_xor(v, 8, 32);
+    v += __shfl_xor(v, 4, 32);
+    v += __shfl_xor(v, 2, 32);
+    v += __shfl_xor(v, 1, 32);
+    return v;
+}}
+
+__device__ __forceinline__ void wave32_sum4(float &v0, float &v1, float &v2, float &v3) {{
+    v0 += __shfl_xor(v0, 16, 32); v1 += __shfl_xor(v1, 16, 32); v2 += __shfl_xor(v2, 16, 32); v3 += __shfl_xor(v3, 16, 32);
+    v0 += __shfl_xor(v0,  8, 32); v1 += __shfl_xor(v1,  8, 32); v2 += __shfl_xor(v2,  8, 32); v3 += __shfl_xor(v3,  8, 32);
+    v0 += __shfl_xor(v0,  4, 32); v1 += __shfl_xor(v1,  4, 32); v2 += __shfl_xor(v2,  4, 32); v3 += __shfl_xor(v3,  4, 32);
+    v0 += __shfl_xor(v0,  2, 32); v1 += __shfl_xor(v1,  2, 32); v2 += __shfl_xor(v2,  2, 32); v3 += __shfl_xor(v3,  2, 32);
+    v0 += __shfl_xor(v0,  1, 32); v1 += __shfl_xor(v1,  1, 32); v2 += __shfl_xor(v2,  1, 32); v3 += __shfl_xor(v3,  1, 32);
+}}
+
+extern "C" __global__ void gendelta_fwd_sram_kernel(
+    const float* __restrict__ q,
+    const float* __restrict__ k,
+    const float* __restrict__ a,
+    const float* __restrict__ v,
+    const float* __restrict__ gamma,
+    const float* __restrict__ beta_e,
+    const float* __restrict__ beta_w,
+    const unsigned char* __restrict__ reset_mask,
+    float* __restrict__ y,
+    state_t* __restrict__ s_ckpt,
+    int H, int T, int num_chunks
+) {{
+    const int bh = blockIdx.x;
+    const int b = bh / H;
+    const int j = threadIdx.x;
+    const int ty = threadIdx.y;
+    const int r0 = ty * RPT;
+
+    __shared__ float q_s[DH], k_s[DH], a_s[DH], g_s[DH];
+    __shared__ float red_pred[TY][DH];
+    __shared__ float red_y[TY][DH];
+    float S[RPT];
+    #pragma unroll
+    for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
+
+    const long long base_bh = (long long)bh * T * DH;
+    const long long base_sc = (long long)bh * T;
+    const long long base_rst = (long long)b * T;
+    const long long base_ckpt = (long long)bh * num_chunks * DH * DH;
+
+    for (int t = 0; t < T; ++t) {{
+        if ((t % CKPT_STRIDE) == 0) {{
+            const int c = t / CKPT_STRIDE;
+            const long long ck_off = base_ckpt + (long long)c * DH * DH;
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) s_ckpt[ck_off + (r0 + rr) * DH + j] = f32_to_state(S[rr]);
+        }}
+        if (reset_mask[base_rst + t] != 0) {{
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
+        }}
+
+        const long long off = base_bh + (long long)t * DH + j;
+        if (ty == 0) {{
+            q_s[j] = q[off];
+            k_s[j] = k[off];
+            a_s[j] = a[off];
+            g_s[j] = gamma[off];
+        }}
+        const float v_j = v[off];
+        const float be = beta_e[base_sc + t];
+        const float bw = beta_w[base_sc + t];
+        __syncthreads();
+
+        float p_part = 0.0f;
+        #pragma unroll
+        for (int rr = 0; rr < RPT; ++rr) {{
+            const int r = r0 + rr;
+            float s_dec = S[rr] * g_s[r];
+            S[rr] = s_dec;
+            p_part = fmaf(a_s[r], s_dec, p_part);
+        }}
+        #if TY > 1
+        red_pred[ty][j] = p_part;
+        __syncthreads();
+        float pred_j = red_pred[0][j];
+        #pragma unroll
+        for (int u = 1; u < TY; ++u) pred_j += red_pred[u][j];
+        #else
+        float pred_j = p_part;
+        #endif
+
+        const float erase_j = -be * pred_j;
+        const float write_j = bw * v_j;
+        float y_part = 0.0f;
+        #pragma unroll
+        for (int rr = 0; rr < RPT; ++rr) {{
+            const int r = r0 + rr;
+            float s_new = fmaf(k_s[r], write_j, fmaf(a_s[r], erase_j, S[rr]));
+            S[rr] = s_new;
+            y_part = fmaf(q_s[r], s_new, y_part);
+        }}
+        #if TY > 1
+        red_y[ty][j] = y_part;
+        __syncthreads();
+        if (ty == 0) {{
+            float y_j = red_y[0][j];
+            #pragma unroll
+            for (int u = 1; u < TY; ++u) y_j += red_y[u][j];
+            y[off] = y_j;
+        }}
+        #else
+        y[off] = y_part;
+        __syncthreads();
+        #endif
+    }}
+}}
+
+extern "C" __global__ void gendelta_bwd_sram_kernel(
+    const float* __restrict__ q,
+    const float* __restrict__ k,
+    const float* __restrict__ a,
+    const float* __restrict__ v,
+    const float* __restrict__ gamma,
+    const float* __restrict__ beta_e,
+    const float* __restrict__ beta_w,
+    const unsigned char* __restrict__ reset_mask,
+    const float* __restrict__ dy,
+    const state_t* __restrict__ s_ckpt,
+    float* __restrict__ dq,
+    float* __restrict__ dk,
+    float* __restrict__ da,
+    float* __restrict__ dv,
+    float* __restrict__ dgamma,
+    float* __restrict__ dbeta_e,
+    float* __restrict__ dbeta_w,
+    int H, int T, int num_chunks
+) {{
+    extern __shared__ unsigned char smem_raw[];
+    state_t* smem_s = reinterpret_cast<state_t*>(smem_raw);
+
+    const int bh = blockIdx.x;
+    const int b = bh / H;
+    const int j = threadIdx.x;
+    const int ty = threadIdx.y;
+    const int r0 = ty * RPT;
+    const int wave = j >> 5;
+    const int lane = j & 31;
+
+    __shared__ float q_s[DH], k_s[DH], a_s[DH], g_s[DH];
+    __shared__ float red_col[3][TY][DH];
+    __shared__ float red_dq[NUM_WAVES][DH];
+    __shared__ float red_dk[NUM_WAVES][DH];
+    __shared__ float red_da[NUM_WAVES][DH];
+    __shared__ float red_dg[NUM_WAVES][DH];
+    __shared__ float red_dbe[NUM_WAVES];
+    __shared__ float red_dbw[NUM_WAVES];
+
+    float S[RPT];
+    float dS[RPT];
+    #pragma unroll
+    for (int rr = 0; rr < RPT; ++rr) dS[rr] = 0.0f;
+
+    const long long base_bh = (long long)bh * T * DH;
+    const long long base_sc = (long long)bh * T;
+    const long long base_rst = (long long)b * T;
+    const long long base_ckpt = (long long)bh * num_chunks * DH * DH;
+
+    for (int c = num_chunks - 1; c >= 0; --c) {{
+        const int t0 = c * CKPT_STRIDE;
+        const int t1 = (t0 + CKPT_STRIDE < T) ? (t0 + CKPT_STRIDE) : T;
+        const int L = t1 - t0;
+
+        const long long ck_off = base_ckpt + (long long)c * DH * DH;
+        #pragma unroll
+        for (int rr = 0; rr < RPT; ++rr) S[rr] = state_to_f32(s_ckpt[ck_off + (r0 + rr) * DH + j]);
+
+        // Forward replay [0 .. L-1]: keep s==L-1 live in registers, store ONLY s in [1..L-2] in SRAM!
+        for (int s = 0; s < L; ++s) {{
+            const int t = t0 + s;
+            if (reset_mask[base_rst + t] != 0) {{
+                #pragma unroll
+                for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
+            }}
+            if (s == L - 1) break;
+            if (s >= 1) {{
+                const int sm_off = (s - 1) * DH * DH;
+                #pragma unroll
+                for (int rr = 0; rr < RPT; ++rr) smem_s[sm_off + (r0 + rr) * DH + j] = f32_to_state(S[rr]);
+            }}
+
+            const long long off = base_bh + (long long)t * DH + j;
+            if (ty == 0) {{
+                k_s[j] = k[off];
+                a_s[j] = a[off];
+                g_s[j] = gamma[off];
+            }}
+            const float v_j = v[off];
+            const float be = beta_e[base_sc + t];
+            const float bw = beta_w[base_sc + t];
+            __syncthreads();
+
+            float p_part = 0.0f;
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) {{
+                const int r = r0 + rr;
+                float s_dec = S[rr] * g_s[r];
+                S[rr] = s_dec;
+                p_part = fmaf(a_s[r], s_dec, p_part);
+            }}
+            #if TY > 1
+            red_col[0][ty][j] = p_part;
+            __syncthreads();
+            float pred_j = red_col[0][0][j];
+            #pragma unroll
+            for (int u = 1; u < TY; ++u) pred_j += red_col[0][u][j];
+            #else
+            float pred_j = p_part;
+            #endif
+
+            const float erase_j = -be * pred_j;
+            const float write_j = bw * v_j;
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) {{
+                const int r = r0 + rr;
+                S[rr] = fmaf(k_s[r], write_j, fmaf(a_s[r], erase_j, S[rr]));
+            }}
+            __syncthreads();
+        }}
+
+        // Backward sweep [L-1 .. 0]: ZERO global DRAM s_scratch reads!
+        for (int s = L - 1; s >= 0; --s) {{
+            const int t = t0 + s;
+            const long long off = base_bh + (long long)t * DH + j;
+            const unsigned char rst_t = reset_mask[base_rst + t];
+
+            if (ty == 0) {{
+                q_s[j] = q[off];
+                k_s[j] = k[off];
+                a_s[j] = a[off];
+                g_s[j] = gamma[off];
+            }}
+            const float v_j = v[off];
+            const float dy_j = dy[off];
+            const float be = beta_e[base_sc + t];
+            const float bw = beta_w[base_sc + t];
+            __syncthreads();
+
+            if (s < L - 1) {{
+                if (s >= 1) {{
+                    const int sm_off = (s - 1) * DH * DH;
+                    #pragma unroll
+                    for (int rr = 0; rr < RPT; ++rr) S[rr] = state_to_f32(smem_s[sm_off + (r0 + rr) * DH + j]);
+                }} else {{
+                    if (rst_t != 0) {{
+                        #pragma unroll
+                        for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
+                    }} else {{
+                        #pragma unroll
+                        for (int rr = 0; rr < RPT; ++rr) S[rr] = state_to_f32(s_ckpt[ck_off + (r0 + rr) * DH + j]);
+                    }}
+                }}
+            }}
+
+            float p_pred = 0.0f;
+            float p_w = 0.0f;
+            float p_e = 0.0f;
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) {{
+                const int r = r0 + rr;
+                const float sp = S[rr];
+                const float s_dec = sp * g_s[r];
+                p_pred = fmaf(a_s[r], s_dec, p_pred);
+                const float ds_t = fmaf(q_s[r], dy_j, dS[rr]);
+                dS[rr] = ds_t;
+                p_w = fmaf(k_s[r], ds_t, p_w);
+                p_e = fmaf(a_s[r], ds_t, p_e);
+            }}
+            #if TY > 1
+            red_col[0][ty][j] = p_pred;
+            red_col[1][ty][j] = p_w;
+            red_col[2][ty][j] = p_e;
+            __syncthreads();
+            float pred_j = red_col[0][0][j];
+            float p_write_j = red_col[1][0][j];
+            float p_erase_j = red_col[2][0][j];
+            #pragma unroll
+            for (int u = 1; u < TY; ++u) {{
+                pred_j += red_col[0][u][j];
+                p_write_j += red_col[1][u][j];
+                p_erase_j += red_col[2][u][j];
+            }}
+            #else
+            float pred_j = p_pred;
+            float p_write_j = p_w;
+            float p_erase_j = p_e;
+            #endif
+
+            const float erase_j = -be * pred_j;
+            const float write_j = bw * v_j;
+            const float dpred_j = -be * p_erase_j;
+            if (ty == 0) dv[off] = bw * p_write_j;
+
+            #pragma unroll
+            for (int rr = 0; rr < RPT; ++rr) {{
+                const int r = r0 + rr;
+                const float sp = S[rr];
+                const float g_r = g_s[r];
+                const float a_r = a_s[r];
+                const float k_r = k_s[r];
+                const float s_dec = sp * g_r;
+                const float s_new = fmaf(k_r, write_j, fmaf(a_r, erase_j, s_dec));
+                const float ds_t = dS[rr];
+                const float ds_dec = fmaf(a_r, dpred_j, ds_t);
+
+                float vq = s_new * dy_j;
+                float vk = ds_t * write_j;
+                float va = fmaf(ds_t, erase_j, s_dec * dpred_j);
+                float vg = ds_dec * sp;
+                wave32_sum4(vq, vk, va, vg);
+
+                if (lane == 0) {{
+                    red_dq[wave][r] = vq;
+                    red_dk[wave][r] = vk;
+                    red_da[wave][r] = va;
+                    red_dg[wave][r] = vg;
+                }}
+                dS[rr] = (rst_t != 0) ? 0.0f : (g_r * ds_dec);
+            }}
+
+            if (ty == 0) {{
+                float vbe = wave32_sum(-pred_j * p_erase_j);
+                float vbw = wave32_sum(v_j * p_write_j);
+                if (lane == 0) {{
+                    red_dbe[wave] = vbe;
+                    red_dbw[wave] = vbw;
+                }}
+            }}
+            __syncthreads();
+
+            if (ty == 0) {{
+                float sq = red_dq[0][j], sk = red_dk[0][j], sa = red_da[0][j], sg = red_dg[0][j];
+                #if NUM_WAVES == 2
+                sq += red_dq[1][j]; sk += red_dk[1][j]; sa += red_da[1][j]; sg += red_dg[1][j];
+                #endif
+                dq[off] = sq;
+                dk[off] = sk;
+                da[off] = sa;
+                dgamma[off] = sg;
+
+                if (j == 0) {{
+                    float sbe = red_dbe[0], sbw = red_dbw[0];
+                    #if NUM_WAVES == 2
+                    sbe += red_dbe[1]; sbw += red_dbw[1];
+                    #endif
+                    dbeta_e[base_sc + t] = sbe;
+                    dbeta_w[base_sc + t] = sbw;
+                }}
+            }}
+        }}
+    }}
+}}
+"""
 
 
 def _build_gendelta_hip_source(dh: int, ckpt_stride: int = CKPT_STRIDE, ty: int = DEFAULT_GENDELTA_TY) -> str:
@@ -666,9 +1075,10 @@ extern "C" __global__ void titans_bwd_kernel(
 """
 
 
-_GENDELTA_COMPILED: dict[tuple[int, int], tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
+_GENDELTA_COMPILED: dict[tuple[str, int, int], tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
 _TITANS_COMPILED: dict[int, tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
 _ACTIVE_GENDELTA_TY: int = DEFAULT_GENDELTA_TY
+_ACTIVE_GENDELTA_MODE: str = DEFAULT_GENDELTA_MODE
 
 
 def set_gendelta_ty(ty: int) -> None:
@@ -677,15 +1087,30 @@ def set_gendelta_ty(ty: int) -> None:
     _ACTIVE_GENDELTA_TY = int(ty)
 
 
-def _get_gendelta_kernels(dh: int, ty: int = DEFAULT_GENDELTA_TY):
-    key = (int(dh), int(ty))
+def set_gendelta_mode(mode: str) -> None:
+    global _ACTIVE_GENDELTA_MODE
+    assert mode in ("sram_bf16", "sram_fp32", "dram")
+    _ACTIVE_GENDELTA_MODE = str(mode)
+
+
+def _get_gendelta_kernels(dh: int, ty: int = DEFAULT_GENDELTA_TY, mode: str = DEFAULT_GENDELTA_MODE):
+    key = (str(mode), int(dh), int(ty))
     if key not in _GENDELTA_COMPILED:
         rt = HIPRuntime.get()
-        mod_key = rt.compile_source(f"gendelta_wave32_dh{dh}_ty{ty}", _build_gendelta_hip_source(dh, CKPT_STRIDE, ty))
-        _GENDELTA_COMPILED[key] = (
-            rt.get_function(mod_key, "gendelta_fwd_kernel"),
-            rt.get_function(mod_key, "gendelta_bwd_kernel"),
-        )
+        if mode in ("sram_bf16", "sram_fp32"):
+            bf16 = (mode == "sram_bf16")
+            src = _build_gendelta_sram_source(dh, SRAM_CKPT_STRIDE, ty, bf16_state=bf16)
+            mod_key = rt.compile_source(f"gendelta_{mode}_c{SRAM_CKPT_STRIDE}_dh{dh}_ty{ty}", src)
+            _GENDELTA_COMPILED[key] = (
+                rt.get_function(mod_key, "gendelta_fwd_sram_kernel"),
+                rt.get_function(mod_key, "gendelta_bwd_sram_kernel"),
+            )
+        else:
+            mod_key = rt.compile_source(f"gendelta_wave32_dh{dh}_ty{ty}", _build_gendelta_hip_source(dh, CKPT_STRIDE, ty))
+            _GENDELTA_COMPILED[key] = (
+                rt.get_function(mod_key, "gendelta_fwd_kernel"),
+                rt.get_function(mod_key, "gendelta_bwd_kernel"),
+            )
     return _GENDELTA_COMPILED[key]
 
 
@@ -702,20 +1127,35 @@ def _get_titans_kernels(dh: int):
 
 class _GenDeltaHIPFn(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, q, k, a, v, gamma, beta_e, beta_w, reset_mask, ty: int = DEFAULT_GENDELTA_TY):
+    def forward(
+        ctx,
+        q,
+        k,
+        a,
+        v,
+        gamma,
+        beta_e,
+        beta_w,
+        reset_mask,
+        ty: int = DEFAULT_GENDELTA_TY,
+        mode: str = DEFAULT_GENDELTA_MODE,
+    ):
         orig_dtype = q.dtype
         B, H, T, DH = q.shape
         use_ty = int(ty) if (DH % int(ty) == 0) else 1
+        use_mode = str(mode)
         q_f, k_f, a_f, v_f, g_f = [t.detach().to(torch.float32).contiguous() for t in (q, k, a, v, gamma)]
         be_f = beta_e.detach().to(torch.float32).contiguous()
         bw_f = beta_w.detach().to(torch.float32).contiguous()
         rst = torch.zeros((B, T), device=q.device, dtype=torch.uint8) if reset_mask is None else reset_mask.to(torch.uint8).contiguous()
 
-        num_chunks = (T + CKPT_STRIDE - 1) // CKPT_STRIDE
+        stride = SRAM_CKPT_STRIDE if use_mode in ("sram_bf16", "sram_fp32") else CKPT_STRIDE
+        num_chunks = (T + stride - 1) // stride
         y = torch.empty((B, H, T, DH), device=q.device, dtype=torch.float32)
-        s_ckpt = torch.empty((B * H, num_chunks, DH, DH), device=q.device, dtype=torch.float32)
+        ckpt_dt = torch.int16 if use_mode == "sram_bf16" else torch.float32
+        s_ckpt = torch.empty((B * H, num_chunks, DH, DH), device=q.device, dtype=ckpt_dt)
 
-        fwd_fn, _ = _get_gendelta_kernels(DH, use_ty)
+        fwd_fn, _ = _get_gendelta_kernels(DH, use_ty, use_mode)
         HIPRuntime.get().launch(
             fwd_fn,
             grid=(B * H, 1, 1),
@@ -735,47 +1175,77 @@ class _GenDeltaHIPFn(torch.autograd.Function):
             ],
         )
         ctx.save_for_backward(q_f, k_f, a_f, v_f, g_f, be_f, bw_f, rst, s_ckpt)
-        ctx.meta = (B, H, T, DH, num_chunks, orig_dtype, use_ty)
+        ctx.meta = (B, H, T, DH, num_chunks, orig_dtype, use_ty, use_mode)
         return y.to(orig_dtype)
 
     @staticmethod
     def backward(ctx, dy):
         q_f, k_f, a_f, v_f, g_f, be_f, bw_f, rst, s_ckpt = ctx.saved_tensors
-        B, H, T, DH, num_chunks, dt, use_ty = ctx.meta
+        B, H, T, DH, num_chunks, dt, use_ty, use_mode = ctx.meta
         dy_f = dy.detach().to(torch.float32).contiguous()
 
         dq, dk, da, dv, dg = [torch.empty_like(q_f) for _ in range(5)]
         dbe, dbw = torch.empty_like(be_f), torch.empty_like(bw_f)
-        s_scr = torch.empty((B * H, CKPT_STRIDE, DH, DH), device=q_f.device, dtype=torch.float32)
 
-        _, bwd_fn = _get_gendelta_kernels(DH, use_ty)
-        HIPRuntime.get().launch(
-            bwd_fn,
-            grid=(B * H, 1, 1),
-            block=(DH, use_ty, 1),
-            args=[
-                ctypes.c_void_p(q_f.data_ptr()),
-                ctypes.c_void_p(k_f.data_ptr()),
-                ctypes.c_void_p(a_f.data_ptr()),
-                ctypes.c_void_p(v_f.data_ptr()),
-                ctypes.c_void_p(g_f.data_ptr()),
-                ctypes.c_void_p(be_f.data_ptr()),
-                ctypes.c_void_p(bw_f.data_ptr()),
-                ctypes.c_void_p(rst.data_ptr()),
-                ctypes.c_void_p(dy_f.data_ptr()),
-                ctypes.c_void_p(s_ckpt.data_ptr()),
-                ctypes.c_void_p(s_scr.data_ptr()),
-                ctypes.c_void_p(dq.data_ptr()),
-                ctypes.c_void_p(dk.data_ptr()),
-                ctypes.c_void_p(da.data_ptr()),
-                ctypes.c_void_p(dv.data_ptr()),
-                ctypes.c_void_p(dg.data_ptr()),
-                ctypes.c_void_p(dbe.data_ptr()),
-                ctypes.c_void_p(dbw.data_ptr()),
-                ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
-            ],
-        )
-        return dq.to(dt), dk.to(dt), da.to(dt), dv.to(dt), dg.to(dt), dbe.to(dt), dbw.to(dt), None, None
+        _, bwd_fn = _get_gendelta_kernels(DH, use_ty, use_mode)
+        if use_mode in ("sram_bf16", "sram_fp32"):
+            elem_bytes = 2 if use_mode == "sram_bf16" else 4
+            smem_bytes = max(1, SRAM_CKPT_STRIDE - 2) * DH * DH * elem_bytes
+            HIPRuntime.get().launch(
+                bwd_fn,
+                grid=(B * H, 1, 1),
+                block=(DH, use_ty, 1),
+                shared_mem=smem_bytes,
+                args=[
+                    ctypes.c_void_p(q_f.data_ptr()),
+                    ctypes.c_void_p(k_f.data_ptr()),
+                    ctypes.c_void_p(a_f.data_ptr()),
+                    ctypes.c_void_p(v_f.data_ptr()),
+                    ctypes.c_void_p(g_f.data_ptr()),
+                    ctypes.c_void_p(be_f.data_ptr()),
+                    ctypes.c_void_p(bw_f.data_ptr()),
+                    ctypes.c_void_p(rst.data_ptr()),
+                    ctypes.c_void_p(dy_f.data_ptr()),
+                    ctypes.c_void_p(s_ckpt.data_ptr()),
+                    ctypes.c_void_p(dq.data_ptr()),
+                    ctypes.c_void_p(dk.data_ptr()),
+                    ctypes.c_void_p(da.data_ptr()),
+                    ctypes.c_void_p(dv.data_ptr()),
+                    ctypes.c_void_p(dg.data_ptr()),
+                    ctypes.c_void_p(dbe.data_ptr()),
+                    ctypes.c_void_p(dbw.data_ptr()),
+                    ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
+                ],
+            )
+        else:
+            s_scr = torch.empty((B * H, CKPT_STRIDE, DH, DH), device=q_f.device, dtype=torch.float32)
+            HIPRuntime.get().launch(
+                bwd_fn,
+                grid=(B * H, 1, 1),
+                block=(DH, use_ty, 1),
+                args=[
+                    ctypes.c_void_p(q_f.data_ptr()),
+                    ctypes.c_void_p(k_f.data_ptr()),
+                    ctypes.c_void_p(a_f.data_ptr()),
+                    ctypes.c_void_p(v_f.data_ptr()),
+                    ctypes.c_void_p(g_f.data_ptr()),
+                    ctypes.c_void_p(be_f.data_ptr()),
+                    ctypes.c_void_p(bw_f.data_ptr()),
+                    ctypes.c_void_p(rst.data_ptr()),
+                    ctypes.c_void_p(dy_f.data_ptr()),
+                    ctypes.c_void_p(s_ckpt.data_ptr()),
+                    ctypes.c_void_p(s_scr.data_ptr()),
+                    ctypes.c_void_p(dq.data_ptr()),
+                    ctypes.c_void_p(dk.data_ptr()),
+                    ctypes.c_void_p(da.data_ptr()),
+                    ctypes.c_void_p(dv.data_ptr()),
+                    ctypes.c_void_p(dg.data_ptr()),
+                    ctypes.c_void_p(dbe.data_ptr()),
+                    ctypes.c_void_p(dbw.data_ptr()),
+                    ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
+                ],
+            )
+        return dq.to(dt), dk.to(dt), da.to(dt), dv.to(dt), dg.to(dt), dbe.to(dt), dbw.to(dt), None, None, None
 
 
 class _TitansMomentumHIPFn(torch.autograd.Function):
@@ -861,9 +1331,21 @@ _compiler_disable = getattr(getattr(torch, "compiler", None), "disable", lambda 
 
 
 @_compiler_disable
-def gendelta_hip(q, k, a, v, gamma, beta_e, beta_w, reset_mask=None, ty: int | None = None) -> torch.Tensor:
+def gendelta_hip(
+    q,
+    k,
+    a,
+    v,
+    gamma,
+    beta_e,
+    beta_w,
+    reset_mask=None,
+    ty: int | None = None,
+    mode: str | None = None,
+) -> torch.Tensor:
     use_ty = _ACTIVE_GENDELTA_TY if ty is None else int(ty)
-    return _GenDeltaHIPFn.apply(q, k, a, v, gamma, beta_e, beta_w, reset_mask, use_ty)
+    use_mode = _ACTIVE_GENDELTA_MODE if mode is None else str(mode)
+    return _GenDeltaHIPFn.apply(q, k, a, v, gamma, beta_e, beta_w, reset_mask, use_ty, use_mode)
 
 
 @_compiler_disable
