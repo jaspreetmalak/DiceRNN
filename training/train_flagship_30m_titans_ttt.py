@@ -375,13 +375,15 @@ def main():
     )
 
     if args.compile != "none" and dev.type == "cuda":
+        if hasattr(torch, "_dynamo"):
+            torch._dynamo.config.cache_size_limit = max(32, int(getattr(torch._dynamo.config, "cache_size_limit", 8)))
         for blk in model.blocks:
             blk.ffn.compile()
             if args.compile == "blocks":
                 blk.cell.compile()
         if mtp_head is not None:
             mtp_head.compile()
-        print(f"  [Compile] In-place torch.compile enabled (mode={args.compile}, state_dict keys preserved).")
+        print(f"  [Compile] In-place torch.compile enabled (mode={args.compile}, cache_size_limit=32, state_dict keys preserved).")
 
     router_lr_scale = 2.5 if (not args.no_detach_router) else 1.0
     opt = build_muon_or_adamw_optimizer(

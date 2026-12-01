@@ -34,7 +34,7 @@ from .hip_runtime import HIPRuntime
 
 
 CKPT_STRIDE = 16
-DEFAULT_GENDELTA_TY = 4
+DEFAULT_GENDELTA_TY = 2
 
 
 def _build_gendelta_hip_source(dh: int, ckpt_stride: int = CKPT_STRIDE, ty: int = DEFAULT_GENDELTA_TY) -> str:
