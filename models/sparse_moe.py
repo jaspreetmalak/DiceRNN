@@ -229,6 +229,22 @@ class SparseMoEFFN(nn.Module):
             routed.index_add_(0, tok_pos, (y_e * w_e).to(routed.dtype))
         return out + routed
 
+    @_compiler_disable
+    def _forward_single_token(
+        self,
+        x_flat: torch.Tensor,
+        topk_idx: torch.Tensor,
+        topk_w: torch.Tensor,
+        out: torch.Tensor,
+    ) -> torch.Tensor:
+        """Fast O(top_k) eager single-token path for step()/generate() (zero Dynamo overhead)."""
+        idx_row = topk_idx[0].tolist()
+        w_row = topk_w[0]
+        for k_i, e_id in enumerate(idx_row):
+            e_out = self.experts[int(e_id)](x_flat)
+            out = out + (w_row[k_i].to(e_out.dtype) * e_out).to(out.dtype)
+        return out
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         orig_shape = x.shape
         D = orig_shape[-1]
@@ -241,12 +257,7 @@ class SparseMoEFFN(nn.Module):
         # Fast single-token inference path (B=1 step()): ONLY touches the `top_k` active experts!
         if N == 1 and (not self.training):
             self.last_aux_loss = None
-            idx_row = topk_idx[0].tolist()
-            w_row = topk_w[0]
-            for k_i, e_id in enumerate(idx_row):
-                e_out = self.experts[int(e_id)](x_flat)
-                out = out + (w_row[k_i].to(e_out.dtype) * e_out).to(out.dtype)
-            return out.view(orig_shape)
+            return self._forward_single_token(x_flat, topk_idx, topk_w, out).view(orig_shape)
 
         flat_experts = topk_idx.reshape(-1)
         counts = torch.bincount(flat_experts, minlength=self.n_experts)
@@ -265,12 +276,7 @@ class SparseMoEFFN(nn.Module):
             self.last_aux_loss = None
 
         if N == 1:
-            idx_row = topk_idx[0].tolist()
-            w_row = topk_w[0]
-            for k_i, e_id in enumerate(idx_row):
-                e_out = self.experts[int(e_id)](x_flat)
-                out = out + (w_row[k_i].to(e_out.dtype) * e_out).to(out.dtype)
-            return out.view(orig_shape)
+            return self._forward_single_token(x_flat, topk_idx, topk_w, out).view(orig_shape)
 
         mode = self.dispatch_mode
         if mode == "loop" or (not self._can_batch_weights()):
