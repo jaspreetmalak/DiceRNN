@@ -770,9 +770,14 @@ class _TitansMomentumHIPFn(torch.autograd.Function):
         return dq.to(dt), dk.to(dt), dv.to(dt), dg.to(dt), db.to(dt), de.to(dt), None
 
 
+_compiler_disable = getattr(getattr(torch, "compiler", None), "disable", lambda fn: fn)
+
+
+@_compiler_disable
 def gendelta_hip(q, k, a, v, gamma, beta_e, beta_w, reset_mask=None) -> torch.Tensor:
     return _GenDeltaHIPFn.apply(q, k, a, v, gamma, beta_e, beta_w, reset_mask)
 
 
+@_compiler_disable
 def titans_momentum_hip(q, k, v, gamma, beta, eta, reset_mask=None) -> torch.Tensor:
     return _TitansMomentumHIPFn.apply(q, k, v, gamma, beta, eta, reset_mask)

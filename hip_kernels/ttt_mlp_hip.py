@@ -852,6 +852,10 @@ class _TTTMLPHIPFn(torch.autograd.Function):
         return dq.to(dt), dk.to(dt), dv.to(dt), dlr.to(dt), dwd.to(dt), dmom.to(dt), dw1_init, dw2_init, None, None
 
 
+_compiler_disable = getattr(getattr(torch, "compiler", None), "disable", lambda fn: fn)
+
+
+@_compiler_disable
 def ttt_mlp_hip(
     q: torch.Tensor,
     k: torch.Tensor,

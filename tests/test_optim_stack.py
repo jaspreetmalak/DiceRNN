@@ -297,10 +297,93 @@ def test_sparse_moe_looped_parity_balancing_and_int8():
     )
 
 
+def test_phase2_batched_moe_batched_muon_syncfree_ce_and_wsd():
+    """Phase 2: Bit-exact Batched bmm SparseMoE vs loop, Batched NS5 vs serial, sync-free all-ignored CE/MTP, hard-token CE, WSD."""
+    from models.sparse_moe import SparseMoEFFN
+    from training.optim_stack import (
+        _zeropower_via_newtonschulz5,
+        _zeropower_via_newtonschulz5_batched,
+        wsd_lr,
+    )
+
+    # 1. Bit-exact Batched BMM SparseMoEFFN vs Loop Reference (forward + ALL parameter & input grads!)
+    torch.manual_seed(123)
+    moe_ref = SparseMoEFFN(64, d_ff_shared=48, d_ff_routed=40, n_experts=8, top_k=2, dispatch_mode="loop").train()
+    moe_bmm = SparseMoEFFN(64, d_ff_shared=48, d_ff_routed=40, n_experts=8, top_k=2, dispatch_mode="bmm").train()
+    moe_bmm.load_state_dict(moe_ref.state_dict())
+    # Force an uneven routing distribution (including a 0-token expert!) via router_bias
+    moe_ref.router_bias.copy_(torch.tensor([-5.0, 0.2, 0.5, -0.3, 0.1, 0.4, -0.2, 0.0]))
+    moe_bmm.router_bias.copy_(moe_ref.router_bias)
+
+    x0 = torch.randn(3, 19, 64)
+    w_loss = torch.randn_like(x0)
+
+    x_ref = x0.clone().requires_grad_(True)
+    y_ref = moe_ref(x_ref)
+    ((y_ref * w_loss).sum() + moe_ref.last_aux_loss).backward()
+
+    x_bmm = x0.clone().requires_grad_(True)
+    y_bmm = moe_bmm(x_bmm)
+    ((y_bmm * w_loss).sum() + moe_bmm.last_aux_loss).backward()
+
+    fwd_err = float((y_ref - y_bmm).abs().max().item())
+    dx_err = float((x_ref.grad - x_bmm.grad).abs().max().item())
+    max_pg_err = max(
+        float((pr.grad - pb.grad).abs().max().item())
+        for pr, pb in zip(moe_ref.parameters(), moe_bmm.parameters())
+        if pr.grad is not None and pb.grad is not None
+    )
+    assert fwd_err < 1e-5, f"Batched MoE fwd mismatch: {fwd_err}"
+    assert dx_err < 1e-5, f"Batched MoE dx mismatch: {dx_err}"
+    assert max_pg_err < 2e-5, f"Batched MoE param grad mismatch: {max_pg_err}"
+    assert torch.allclose(moe_ref._step_counts, moe_bmm._step_counts), "Step counts mismatch!"
+
+    # 2. Bit-exact Batched NS5 vs serial NS5 on both tall (80, 48) and wide (48, 80) batches
+    for shape in ((6, 80, 48), (6, 48, 80)):
+        torch.manual_seed(shape[1])
+        G = torch.randn(*shape)
+        batched = _zeropower_via_newtonschulz5_batched(G, steps=5)
+        serial = torch.stack([_zeropower_via_newtonschulz5(G[i], steps=5) for i in range(shape[0])], dim=0)
+        err = float((batched - serial).abs().max().item())
+        assert err < 1e-5, f"Batched NS5 mismatch for {shape}: {err}"
+
+    # 3. Sync-free all-ignored targets in chunked_linear_ce_zloss & MTPHead (must be finite 0.0 + zero grad!)
+    h_ign = torch.randn(2, 16, 64, requires_grad=True)
+    w_ign = torch.randn(128, 64, requires_grad=True)
+    t_ign = torch.full((2, 16), -100, dtype=torch.long)
+    ce_ign, z_ign = chunked_linear_ce_zloss(h_ign, w_ign, t_ign, z_loss_weight=1e-4, chunk_tokens=8)
+    (ce_ign + z_ign).backward()
+    assert torch.isfinite(ce_ign) and float(ce_ign.item()) == 0.0
+    assert torch.isfinite(h_ign.grad).all() and float(h_ign.grad.abs().max()) == 0.0
+
+    # 4. Hard-token surprisal weighting produces finite loss & higher weight on high-loss tokens
+    h_ht = torch.randn(2, 16, 64, requires_grad=True)
+    w_ht = torch.randn(128, 64, requires_grad=True)
+    t_ht = torch.randint(0, 128, (2, 16))
+    ce_base, _ = chunked_linear_ce_zloss(h_ht, w_ht, t_ht, z_loss_weight=0.0, hard_token_alpha=0.0)
+    ce_hard, _ = chunked_linear_ce_zloss(h_ht, w_ht, t_ht, z_loss_weight=0.0, hard_token_alpha=0.35)
+    ce_hard.backward()
+    assert torch.isfinite(ce_hard) and float(ce_hard.item()) >= float(ce_base.item()) - 1e-5
+    assert torch.isfinite(h_ht.grad).all()
+
+    # 5. WSD LR schedule checks (warmup -> flat plateau -> smooth cooldown)
+    assert wsd_lr(30, 1000, 1e-3, 0.06, 0.20, 0.05) == 0.5e-3
+    assert wsd_lr(400, 1000, 1e-3, 0.06, 0.20, 0.05) == 1e-3
+    assert wsd_lr(800, 1000, 1e-3, 0.06, 0.20, 0.05) == 1e-3
+    assert abs(wsd_lr(1000, 1000, 1e-3, 0.06, 0.20, 0.05) - 0.05e-3) < 1e-9
+    assert wsd_lr(900, 1000, 1e-3, 0.06, 0.20, 0.05) < 0.5e-3
+
+    print(
+        f"  [PASS] Phase-2 Batched MoE (fwd={fwd_err:.2e}, dx={dx_err:.2e}, dW={max_pg_err:.2e}) + "
+        f"Batched NS5 (<1e-5) + Sync-Free CE + Hard-Token CE + WSD!"
+    )
+
+
 if __name__ == "__main__":
     print("=== DiceRNN Frontier Optimization Stack CPU Verification Suite ===")
     test_chunked_wy_forward_and_backward_parity()
     test_chunked_ce_zloss_and_mtp()
     test_hybrid_muon_adamw_convergence_and_memory()
     test_sparse_moe_looped_parity_balancing_and_int8()
+    test_phase2_batched_moe_batched_muon_syncfree_ce_and_wsd()
     print("=== ALL OPTIMIZATION STACK TESTS PASSED! ===")

@@ -609,6 +609,10 @@ class _FusedConv4SiLUHIPFn(torch.autograd.Function):
         return dx.to(orig_dtype), dw.to(orig_dtype), db.to(orig_dtype), None
 
 
+_compiler_disable = getattr(getattr(torch, "compiler", None), "disable", lambda fn: fn)
+
+
+@_compiler_disable
 def fused_conv4_silu_hip(x: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor, doc_ids: torch.Tensor | None = None) -> torch.Tensor:
     return _FusedConv4SiLUHIPFn.apply(x, weight, bias, doc_ids)
 
@@ -723,6 +727,7 @@ class _KDADeltaNetHIPFn(torch.autograd.Function):
         return dq.to(dt), dk.to(dt), dv.to(dt), dgamma.to(dt), dbeta.to(dt), None
 
 
+@_compiler_disable
 def kda_deltanet_hip(
     q: torch.Tensor,
     k: torch.Tensor,
@@ -801,12 +806,13 @@ class _FusedRMSNormHIPFn(torch.autograd.Function):
         return dx.view(ctx.orig_shape).to(ctx.orig_dtype), dw.to(ctx.orig_dtype), None
 
 
+@_compiler_disable
 def fused_rmsnorm_hip(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
     return _FusedRMSNormHIPFn.apply(x, weight, eps)
 
 
 class FusedRMSNormHIP(nn.Module):
-    """Drop-in RMSNorm backed by our custom GPU C++ kernel (ROCm HIP & NVIDIA CUDA, clean CPU fallback)."""
+    """Drop-in RMSNorm backed by our custom GPU C++ kernel (ROCm HIP & NVIDIA CUDA, clean CPU & Inductor fallback)."""
 
     def __init__(self, dim: int, eps: float = 1e-6):
         super().__init__()
@@ -814,7 +820,9 @@ class FusedRMSNormHIP(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        if x.is_cuda and has_native_gpu_kernels():
+        is_compiling = bool(getattr(getattr(torch, "compiler", None), "is_compiling", lambda: False)())
+        if x.is_cuda and has_native_gpu_kernels() and (not is_compiling):
             return fused_rmsnorm_hip(x, self.weight, self.eps)
-        rms = torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + self.eps)
-        return x * rms * self.weight
+        xf = x.float()
+        rms = torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (xf * rms * self.weight.float()).to(x.dtype)

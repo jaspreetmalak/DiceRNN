@@ -68,7 +68,7 @@ from training.expert_convergence import (
     compute_expert_batch_counts,
     frozen_backbone_expert_converge,
 )
-from training.optim_stack import MTPHead, build_muon_or_adamw_optimizer, chunked_linear_ce_zloss
+from training.optim_stack import MTPHead, build_muon_or_adamw_optimizer, chunked_linear_ce_zloss, wsd_lr
 from training.train_flagship_multi_expert import ZeroDropVMPacker, make_vm_nop_targets, print_vm_eval
 from training.train_flagship_neural_alu import (
     ZeroDropNALUPacker,
@@ -225,7 +225,11 @@ def main():
     parser.add_argument("--moe-shared-dff", type=int, default=0, help="Shared expert FFN width (0=auto ~40% of d_ff).")
     parser.add_argument("--moe-routed-dff", type=int, default=0, help="Per-routed-expert FFN width (0=auto iso-FLOP).")
     parser.add_argument("--moe-bias-gamma", type=float, default=0.001, help="DeepSeek-V3 aux-loss-free router bias update rate.")
-    parser.add_argument("--lr", type=float, default=5.0e-4, help="Peak cosine LR (5.0e-4 + long_stable proven un-explodable on long docs).")
+    parser.add_argument("--lr-schedule", type=str, default="cosine", choices=["cosine", "wsd"], help="cosine | wsd (Warmup-Stable-Decay 1-sqrt cooldown).")
+    parser.add_argument("--wsd-decay-frac", type=float, default=0.20, help="Cooldown fraction for --lr-schedule wsd.")
+    parser.add_argument("--hard-token-alpha", type=float, default=0.0, help="Optional label-free hard-token surprisal focus weight in chunked CE (e.g. 0.25; 0=off).")
+    parser.add_argument("--compile", type=str, default="none", choices=["none", "ffn", "blocks"], help="In-place torch.compile mode preserving state_dict keys (ffn | blocks).")
+    parser.add_argument("--lr", type=float, default=5.0e-4, help="Peak LR (5.0e-4 + long_stable proven un-explodable on long docs).")
     parser.add_argument("--gate-mode", type=str, default="long_stable", choices=["long_stable", "legacy"])
     parser.add_argument("--no-detach-router", action="store_true", help="Allow Layer-5 router_loss gradients into shared Layers 0-5 (ablation).")
     parser.add_argument("--rsi-every", type=int, default=250, help="Run a swarm-free Pretrain RSI cycle every N steps in Phase 2/3.")
@@ -359,8 +363,8 @@ def main():
         f"Unified Step-0 Native Multi-Expert Flagship (`{args.cell_kind}` + Layer-{expert_layer} CalcExpert + VMExpert)\n"
         f"{loop_banner}"
         f"{moe_banner}"
-        f"  Optim  : {args.optimizer.upper()} (muon_mult={args.muon_lr_mult}x) | MTP={args.mtp_weight} | "
-        f"chunked_ce={args.chunked_ce or (mtp_head is not None)} | chunked_wy={args.chunked_wy} (C={args.wy_chunk_size})\n"
+        f"  Optim  : {args.optimizer.upper()} (muon_mult={args.muon_lr_mult}x) | sched={args.lr_schedule} | MTP={args.mtp_weight} | "
+        f"chunked_ce={args.chunked_ce or (mtp_head is not None)} (hard_a={args.hard_token_alpha}) | compile={args.compile}\n"
         f"  Corpus : {dmeta.get('corpus', args.corpus)} ({args.fineweb_mb:.0f} MB, {prose_lbl}={dmeta['fineweb_train_tokens']/1e6:.1f}M + "
         f"{chat_lbl}={dmeta['dolly_train_tokens']/1e6:.1f}M tok) | vocab={tok.vocab_size:,} ({cpt:.2f} chars/tok)\n"
         f"  Params : {n_params:,} total ({train_params:,} trainable, {active_params:,} active/tok) | O(1) state: {state_kb/1024:.2f} MB | AMP: {amp_dtype}\n"
@@ -369,6 +373,15 @@ def main():
         f"  Budget : {args.steps:,} steps x ({args.batch_size}x{args.grad_accum}x{args.seq_len} = {toks_per_step:,} tok/step) "
         f"= {total_toks/1e6:.1f}M tokens | lr={args.lr:.1e}"
     )
+
+    if args.compile != "none" and dev.type == "cuda":
+        for blk in model.blocks:
+            blk.ffn.compile()
+            if args.compile == "blocks":
+                blk.cell.compile()
+        if mtp_head is not None:
+            mtp_head.compile()
+        print(f"  [Compile] In-place torch.compile enabled (mode={args.compile}, state_dict keys preserved).")
 
     router_lr_scale = 2.5 if (not args.no_detach_router) else 1.0
     opt = build_muon_or_adamw_optimizer(
@@ -451,7 +464,10 @@ def main():
     toks_since = 0
 
     for step in range(start_step + 1, args.steps + 1):
-        cur_lr = cosine_lr(step, args.steps, args.lr, warmup_frac=0.06, min_ratio=0.05) * lr_mult
+        if args.lr_schedule == "wsd":
+            cur_lr = wsd_lr(step, args.steps, args.lr, warmup_frac=0.06, decay_frac=float(args.wsd_decay_frac), min_ratio=0.05) * lr_mult
+        else:
+            cur_lr = cosine_lr(step, args.steps, args.lr, warmup_frac=0.06, min_ratio=0.05) * lr_mult
         for pg in opt.param_groups:
             pg["lr"] = cur_lr * pg["lr_scale"]
 
@@ -519,7 +535,7 @@ def main():
 
         opt.zero_grad(set_to_none=True)
         step_valid = True
-        m_lm = m_ca = m_vm = m_rs = m_rt = 0.0
+        m_acc = torch.zeros(5, device=dev, dtype=torch.float32)
 
         for _ in range(args.grad_accum):
             if n_dl > 0:
@@ -584,7 +600,10 @@ def main():
                         return_loop_logits=want_deep_sup, return_hidden=True,
                     )
                     lm_w = model.lm_head.weight
-                    l_lm, z_loss = chunked_linear_ce_zloss(h_norm[:i1], lm_w, yl, ignore_index=-100, z_loss_weight=1.0e-4)
+                    l_lm, z_loss = chunked_linear_ce_zloss(
+                        h_norm[:i1], lm_w, yl, ignore_index=-100, z_loss_weight=1.0e-4,
+                        hard_token_alpha=float(args.hard_token_alpha),
+                    )
                     if want_deep_sup and len(loop_h_list) > 1:
                         ds_terms = [
                             chunked_linear_ce_zloss(hr[:i1], lm_w, yl, ignore_index=-100, z_loss_weight=0.0)[0]
@@ -648,23 +667,19 @@ def main():
             else:
                 loss = 0.85 * l_lm + z_loss + 0.22 * l_ca + 0.22 * l_vm + 0.10 * l_rs + 0.30 * router_loss
 
-            if not torch.isfinite(loss):
-                print(f"  [WARN] step {step}: non-finite loss, skipping")
-                del logits, lm_lg, l_lm, z_loss, l_ca, l_vm, l_rs, router_loss, loss
-                step_valid = False
-                break
-
             scaled_loss = loss / float(args.grad_accum)
             if use_scaler:
                 scaler.scale(scaled_loss).backward()
             else:
                 scaled_loss.backward()
 
-            m_lm += float(l_lm.item()) / args.grad_accum
-            m_ca += float(l_ca.item()) / args.grad_accum
-            m_vm += float(l_vm.item()) / args.grad_accum
-            m_rs += float(l_rs.item()) / args.grad_accum
-            m_rt += float(router_loss.item()) / args.grad_accum
+            with torch.no_grad():
+                inv_ga = 1.0 / float(args.grad_accum)
+                m_acc[0].add_(l_lm.detach(), alpha=inv_ga)
+                m_acc[1].add_(l_ca.detach(), alpha=inv_ga)
+                m_acc[2].add_(l_vm.detach(), alpha=inv_ga)
+                m_acc[3].add_(l_rs.detach(), alpha=inv_ga)
+                m_acc[4].add_(router_loss.detach(), alpha=inv_ga)
             del logits, lm_lg, l_lm, z_loss, l_ca, l_vm, l_rs, router_loss, loss, scaled_loss, loop_lg_list
 
         if not step_valid:
@@ -690,10 +705,16 @@ def main():
             gnorm = torch.nn.utils.clip_grad_norm_(all_train_params, 1.0)
             if torch.isfinite(gnorm):
                 scaler.step(opt)
+            else:
+                opt.zero_grad(set_to_none=True)
+                scaler.update()
+                continue
             scaler.update()
         else:
             gnorm = torch.nn.utils.clip_grad_norm_(all_train_params, 1.0)
             if not torch.isfinite(gnorm):
+                print(f"  [WARN] step {step}: non-finite gnorm, skipping")
+                opt.zero_grad(set_to_none=True)
                 continue
             opt.step()
 
@@ -702,6 +723,7 @@ def main():
         else:
             moe_stat = {}
 
+        m_lm, m_ca, m_vm, m_rs, m_rt = m_acc.tolist()
         lm_s += m_lm
         ca_s += m_ca
         vm_s += m_vm
