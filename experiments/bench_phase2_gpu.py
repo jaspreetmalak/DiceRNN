@@ -39,6 +39,8 @@ from training.optim_stack import (
     build_muon_or_adamw_optimizer,
     chunked_linear_ce_zloss,
 )
+from training.train_flagship_multi_expert import make_vm_nop_targets
+from training.train_flagship_neural_alu import make_story_nop_targets
 
 
 def _sync():
@@ -207,15 +209,25 @@ def bench_end_to_end(dev: torch.device, amp_dtype: torch.dtype) -> dict:
 
         x = torch.randint(1, 8192, (B, T), device=dev)
         y = torch.randint(1, 8192, (B, T), device=dev)
+        # Real training always supplies parallel calc_targets & vm_targets (avoiding random-router sequential step() fallback!)
+        calc_t = make_story_nop_targets(B, T, dev)
+        vm_t = make_vm_nop_targets(B, T, dev)
+        use_scaler = (amp_dtype == torch.float16)
+        scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
-        def _one_step():
+        def _one_step(timing: dict | None = None):
             opt.zero_grad(set_to_none=True)
+            t_fwd = t_loss = t_bwd = 0.0
             for _ in range(grad_accum):
+                if timing is not None:
+                    _sync(); a0 = time.perf_counter()
                 with torch.amp.autocast("cuda", dtype=amp_dtype):
                     h_fin, h_norm, rt_loss, loop_h = model(
-                        x, isolate_docs=True, return_router_loss=True,
-                        num_loops=3, return_loop_logits=True, return_hidden=True,
+                        x, isolate_docs=True, calc_targets=calc_t, vm_targets=vm_t,
+                        return_router_loss=True, num_loops=3, return_loop_logits=True, return_hidden=True,
                     )
+                    if timing is not None:
+                        _sync(); a1 = time.perf_counter(); t_fwd += a1 - a0
                     lm_w = model.lm_head.weight
                     l_lm, z_loss = chunked_linear_ce_zloss(h_norm, lm_w, y, z_loss_weight=1e-4)
                     ds_terms = [
@@ -226,10 +238,31 @@ def bench_end_to_end(dev: torch.device, amp_dtype: torch.dtype) -> dict:
                         l_lm = l_lm + 0.15 * (sum(ds_terms) / float(len(ds_terms)))
                     l_mtp = mtp.compute_loss(h_fin, y, model.tok_emb, lm_w, eos_id=0)
                     loss = (l_lm + z_loss + 0.25 * l_mtp + 0.10 * rt_loss) / float(grad_accum)
-                loss.backward()
-            torch.nn.utils.clip_grad_norm_(all_p, 1.0)
-            opt.step()
+                if timing is not None:
+                    _sync(); a2 = time.perf_counter(); t_loss += a2 - a1
+                if use_scaler:
+                    scaler.scale(loss).backward()
+                else:
+                    loss.backward()
+                if timing is not None:
+                    _sync(); a3 = time.perf_counter(); t_bwd += a3 - a2
+            if timing is not None:
+                _sync(); o0 = time.perf_counter()
+            if use_scaler:
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(all_p, 1.0)
+                scaler.step(opt)
+                scaler.update()
+            else:
+                torch.nn.utils.clip_grad_norm_(all_p, 1.0)
+                opt.step()
             update_moe_load_balance(model, gamma=0.001)
+            if timing is not None:
+                _sync(); o1 = time.perf_counter()
+                timing["fwd_ms"] += t_fwd * 1000.0
+                timing["ce_mtp_ms"] += t_loss * 1000.0
+                timing["bwd_ms"] += t_bwd * 1000.0
+                timing["opt_ms"] += (o1 - o0) * 1000.0
 
         try:
             # Warmup (3 steps so Inductor finishes compiling!)
@@ -248,15 +281,25 @@ def bench_end_to_end(dev: torch.device, amp_dtype: torch.dtype) -> dict:
             dt = (time.perf_counter() - t0) / n_steps
             tps = toks_per_step / dt
             vram_gb = torch.cuda.max_memory_allocated() / (1024 ** 3)
+            # 2-step exact phase breakdown
+            bd = {"fwd_ms": 0.0, "ce_mtp_ms": 0.0, "bwd_ms": 0.0, "opt_ms": 0.0}
+            for _ in range(2):
+                _one_step(timing=bd)
+            bd = {k: round(v / 2.0, 1) for k, v in bd.items()}
             out[name] = {
                 "step_ms": round(dt * 1000.0, 1),
                 "tok_per_s": round(tps, 1),
                 "peak_vram_gb": round(vram_gb, 2),
                 "warmup_s": round(warmup_s, 1),
+                "breakdown": bd,
                 "total_params": tot_p,
                 "active_params": act_p,
             }
-            print(f"  [{name:28s}] {tps:8.1f} tok/s | {dt*1000:7.1f} ms/step | VRAM={vram_gb:.2f} GB (warmup {warmup_s:.1f}s)")
+            print(
+                f"  [{name:28s}] {tps:8.1f} tok/s | {dt*1000:6.1f} ms/step "
+                f"(fwd={bd['fwd_ms']}, ce+mtp={bd['ce_mtp_ms']}, bwd={bd['bwd_ms']}, opt={bd['opt_ms']}) "
+                f"| VRAM={vram_gb:.2f} GB (warmup {warmup_s:.1f}s)"
+            )
         except Exception as exc:
             out[name] = {"error": f"{type(exc).__name__}: {exc}"}
             print(f"  [{name:28s}] FAILED: {type(exc).__name__}: {exc}")

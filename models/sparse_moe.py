@@ -26,6 +26,7 @@ import torch.nn.functional as F
 
 from models.pure_rnn import SwiGLUFFN
 
+_compiler_disable = getattr(getattr(torch, "compiler", None), "disable", lambda fn: fn)
 _GROUPED_MM_CACHE: dict[tuple[str, int], bool] = {}
 
 
@@ -162,6 +163,7 @@ class SparseMoEFFN(nn.Module):
         routed.index_add_(0, sorted_tok, (y_sorted * sorted_w.unsqueeze(-1).to(y_sorted.dtype)).to(routed.dtype))
         return out + routed
 
+    @_compiler_disable
     def _forward_bmm(
         self,
         x_flat: torch.Tensor,
