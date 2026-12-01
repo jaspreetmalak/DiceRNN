@@ -1,0 +1,110 @@
+{
+  "gpu": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "amp_dtype": "torch.float16",
+  "moe_isolated": {
+    "grouped_mm_supported": false,
+    "modes": {
+      "loop": {
+        "ms_per_call": 16.111,
+        "peak_mb": 401.1,
+        "speedup_vs_loop": 1.0
+      },
+      "bmm": {
+        "ms_per_call": 13.091,
+        "peak_mb": 428.9,
+        "speedup_vs_loop": 1.23
+      }
+    },
+    "parity": {
+      "bmm": {
+        "max_y_err": 0.00024,
+        "rel_y_err": 1e-05,
+        "max_dx_err": 6e-05
+      }
+    }
+  },
+  "muon_step": {
+    "n_muon_matrices": 195,
+    "serial_ns5_ms": 313.64,
+    "batched_full_step_ms": 303.87,
+    "speedup": 1.03
+  },
+  "end_to_end_vnext": {
+    "phase1_loop_eager": {
+      "step_ms": 3027.6,
+      "tok_per_s": 5411.5,
+      "peak_vram_gb": 12.29,
+      "warmup_s": 9.2,
+      "breakdown": {
+        "fwd_ms": 584.2,
+        "ce_mtp_ms": 85.0,
+        "bwd_ms": 1991.6,
+        "opt_ms": 312.5
+      },
+      "total_params": 66124838,
+      "active_params": 36633638,
+      "speedup_vs_phase1": 1.0
+    },
+    "phase2_bmm_eager": {
+      "step_ms": 2868.2,
+      "tok_per_s": 5712.2,
+      "peak_vram_gb": 12.74,
+      "warmup_s": 8.6,
+      "breakdown": {
+        "fwd_ms": 552.6,
+        "ce_mtp_ms": 87.3,
+        "bwd_ms": 1941.6,
+        "opt_ms": 309.6
+      },
+      "total_params": 66124838,
+      "active_params": 36633638,
+      "speedup_vs_phase1": 1.06
+    },
+    "phase2_auto_eager": {
+      "step_ms": 2923.7,
+      "tok_per_s": 5603.9,
+      "peak_vram_gb": 12.73,
+      "warmup_s": 8.7,
+      "breakdown": {
+        "fwd_ms": 556.8,
+        "ce_mtp_ms": 87.1,
+        "bwd_ms": 1959.1,
+        "opt_ms": 316.2
+      },
+      "total_params": 66124838,
+      "active_params": 36633638,
+      "speedup_vs_phase1": 1.04
+    },
+    "phase2_auto_compile_ffn": {
+      "step_ms": 2919.2,
+      "tok_per_s": 5612.6,
+      "peak_vram_gb": 12.5,
+      "warmup_s": 14.1,
+      "breakdown": {
+        "fwd_ms": 551.5,
+        "ce_mtp_ms": 87.6,
+        "bwd_ms": 1949.0,
+        "opt_ms": 319.5
+      },
+      "total_params": 66124838,
+      "active_params": 36633638,
+      "speedup_vs_phase1": 1.04
+    },
+    "phase2_auto_compile_blocks": {
+      "step_ms": 2616.7,
+      "tok_per_s": 6261.4,
+      "peak_vram_gb": 11.41,
+      "warmup_s": 11.1,
+      "breakdown": {
+        "fwd_ms": 456.2,
+        "ce_mtp_ms": 87.2,
+        "bwd_ms": 1734.9,
+        "opt_ms": 312.1
+      },
+      "total_params": 66124838,
+      "active_params": 36633638,
+      "speedup_vs_phase1": 1.16
+    }
+  }
+}
