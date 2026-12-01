@@ -397,7 +397,7 @@ def chunked_linear_ce_zloss(
     ignore_index: int = -100,
     z_loss_weight: float = 1.0e-4,
     chunk_tokens: int = 0,
-    use_checkpoint: bool = True,
+    use_checkpoint: bool | None = None,
     hard_token_alpha: float = 0.0,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """
@@ -405,13 +405,18 @@ def chunked_linear_ce_zloss(
     Never materializes the full `(B*T, V)` FP32 logit tensor at once and performs ZERO
     CPU-GPU synchronizations — cuts peak CE VRAM by 3.6x-8x while matching standard CE + z-loss
     forward & backward to machine precision!
+    When `use_checkpoint is None`, automatically enables checkpointing for large vocabs
+    (`V > 16384`) or large microbatches (`N > 8192`), skipping redundant recompute on compact vocabs.
     """
     D = hidden.size(-1)
     h_flat = hidden.reshape(-1, D)
     t_flat = targets.reshape(-1)
     N = h_flat.size(0)
+    V = lm_weight.size(0)
     if chunk_tokens <= 0:
-        chunk_tokens = 2048 if lm_weight.size(0) <= 16384 else 1024
+        chunk_tokens = 2048 if V <= 16384 else 1024
+    if use_checkpoint is None:
+        use_checkpoint = bool(V > 16384 or N > 8192)
     total_valid = (t_flat != ignore_index).sum().clamp_min(1).float()
 
     ce_acc = torch.zeros((), device=hidden.device, dtype=torch.float32)

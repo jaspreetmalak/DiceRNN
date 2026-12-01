@@ -1,0 +1,71 @@
+{
+  "gpu": "Tesla T4",
+  "amp_dtype": "torch.float16",
+  "components": {
+    "moe_bmm_eager": 13.67,
+    "moe_bmm_compile_dyn": 9.29,
+    "cell_sram_eager": 44.55,
+    "cell_sram_compile": 28.85,
+    "ce_v8192_ckpt_True": {
+      "ms": 47.91,
+      "mb": 458.4
+    },
+    "ce_v8192_ckpt_False": {
+      "ms": 34.5,
+      "mb": 824.5
+    }
+  },
+  "end_to_end": {
+    "b16_ga2_fullbptt_dynffn": {
+      "B": 16,
+      "ga": 2,
+      "bptt": 0,
+      "ce_ckpt": true,
+      "step_ms": 1740.2,
+      "tok_per_s": 9414.8,
+      "peak_vram_gb": 10.37,
+      "breakdown": {
+        "fwd_ms": 351.8,
+        "ce_mtp_ms": 80.8,
+        "bwd_ms": 1210.6,
+        "opt_ms": 101.0
+      }
+    },
+    "b16_ga2_tbptt2_dynffn": {
+      "B": 16,
+      "ga": 2,
+      "bptt": 2,
+      "ce_ckpt": true,
+      "step_ms": 1443.4,
+      "tok_per_s": 11351.2,
+      "peak_vram_gb": 8.11,
+      "breakdown": {
+        "fwd_ms": 348.9,
+        "ce_mtp_ms": 66.4,
+        "bwd_ms": 931.9,
+        "opt_ms": 104.9
+      }
+    },
+    "b16_ga2_tbptt2_dynffn_cenockpt": {
+      "B": 16,
+      "ga": 2,
+      "bptt": 2,
+      "ce_ckpt": false,
+      "step_ms": 1420.0,
+      "tok_per_s": 11538.0,
+      "peak_vram_gb": 9.39,
+      "breakdown": {
+        "fwd_ms": 347.6,
+        "ce_mtp_ms": 66.2,
+        "bwd_ms": 901.5,
+        "opt_ms": 103.7
+      }
+    },
+    "b32_ga1_tbptt2_dynffn": {
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 64.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 11.81 MiB is free. Including non-PyTorch memory, this process has 14.55 GiB memory in use. Of the allocated memory 14.06 GiB is allocated by PyTorch, and 355.81 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    },
+    "b32_ga1_tbptt2_dynffn_cenockpt": {
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 3.81 MiB is free. Including non-PyTorch memory, this process has 14.56 GiB memory in use. Of the allocated memory 14.22 GiB is allocated by PyTorch, and 195.60 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)"
+    }
+  }
+}

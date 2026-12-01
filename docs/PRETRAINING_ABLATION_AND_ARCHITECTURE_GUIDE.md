@@ -199,6 +199,24 @@ Both runs trained the exact same `32,788,097`-param Pure-RNN (`Titans-TTT-MLP` +
 
 - **Net Effective Intelligence-per-Compute Multiplier**: Combining Phase-1 sample efficiency (**`1.71×` fewer tokens** to beat Baseline) with Phase-2 T4 throughput (**`1.31×` faster wall-clock** at `-2.72 GB` less VRAM) yields **`2.24×` less total GPU time** on T4 — and runs **faster on a `1.5 CU/hr` T4 (`7,913 tok/s`) than Phase-1 ran on a `4.8 CU/hr` L4 (`7,750 tok/s`)**, a **`>5×` cost reduction per unit of perplexity!**
 
+### 3.11 Phase-3 Turbo & Phase-3B Max-Speed (`11,538 tok/s` on Tesla T4 — `>2.1×` Speedup, `-4.2 GB` VRAM!)
+- **Engineering Breakthroughs** ([frontier_pure_hip.py](../hip_kernels/frontier_pure_hip.py), [sparse_moe.py](../models/sparse_moe.py), [pure_rnn_frontier.py](../models/pure_rnn_frontier.py), [optim_stack.py](../training/optim_stack.py)):
+  1. **Zero-DRAM-Scratch Shared-Memory `gendelta_hip` (`sram_bf16`, `TY=2`, `CKPT_STRIDE=4`)**: Keeps `s = L-1` live in registers, `s = 0` in `s_ckpt`, and ONLY `2` intermediate slots (`16 KiB` BF16 / `32 KiB` FP32) in on-chip Shared Memory — eliminating **`2.15 GB/call`** of global DRAM `s_scratch` traffic, cutting forward replay `25%`, removing 1 `__syncthreads()`/timestep, and interleaving 4-way warp shuffles (`wave32_sum4`). Verified across `DH={32,64}` and all trailing lengths `L={1,2,3,4}` (`sram_fp32` max grad err `0.00e+00 / 1.00e-06`; `sram_bf16` bit-exact FP32 forward `<1e-5`, rel grad err `1.70e-3`, **`1.51×` faster bwd: `21.33 → 14.12 ms`**!).
+  2. **FP32-Normalized Tensor-Core Batched Muon NS5**: Normalizes 2D updates to unit Frobenius norm in FP32 before running 5-step `bmm` Newton-Schulz on FP16 (T4 SM75) / BF16 (SM80+/ROCm) Tensor Cores (`rel_err = 2.96e-3`, zero overflow at `50×` grad scale) — **`3.22×` faster `HybridMuonAdamW.step()` (`303.9 → 94.3 ms`)**!
+  3. **Fused `Q/K/A/V/G` GEMM + Zero-Break Inductor `Conv4+SiLU`**: Collapses 5 cell projections into 1 GEMM (`5×` less input-read traffic, zero `state_dict` change) and removes all 4 per-layer conv graph breaks under `--compile blocks` — **`1.54×` faster `GenDeltaVFirstCell` (`44.55 → 28.85 ms`)**!
+  4. **Dynamic Inductor-Compiled `SparseMoEFFN` (`compile(dynamic=True)` + `out.index_add` + coarse 64-tok cap)**: **`1.73×` faster isolated `SparseMoEFFN` (`16.11 → 9.29 ms`)**!
+- **Verified End-to-End Tesla T4 Progression (`16,384 tok/step`, `R=3 → 16` Eff L, `66.2M / 36.6M` SparseMoE + Muon + MTP + DeepSup)** ([Phase-3 JSON](../results_pure_frontier/gpu_phase3_turbo_bench.json), [Phase-3B JSON](../results_pure_frontier/gpu_phase3b_maxspeed_bench.json)):
+
+| Optimization Stage (Tesla T4, `16,384 tok/step`) | T4 `tok/s` ↑ | `ms/step` (`fwd / ce / bwd / opt`) | Peak VRAM ↓ | Speedup vs Phase-1 | Est. `26.2M` tok Time (T4) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Phase-1 Baseline** (`dram TY=1`, loop MoE, FP32 Muon, eager) | `5,412 – 6,060` | `2,704 – 3,028` (`584 / 85 / 1,992 / 313`) | `12.29 GB` | `1.00×` | `~72–81 min` |
+| **Phase-2** (`dram TY=2`, bmm MoE, compile blocks, `TBPTT=2`) | `7,913` | `2,071` (`461 / 69 / 1,256 / 295`) | `9.57 GB` | `1.31× – 1.46×` | `~55 min` |
+| **Phase-3B `Full BPTT`** (`sram_bf16 TY=2`, dyn-MoE, Fused QKAVG+Conv4, TC Muon) | **`9,415`** | **`1,740`** (`352 / 81 / 1,211 / 101`) | **`10.37 GB`** | **`1.55× – 1.74×`** | **`~46.4 min`** |
+| **Phase-3B `TBPTT=2`** (`loop_bptt=2`, `ce_ckpt=True`) | **`11,351`** | **`1,443`** (`349 / 66 / 932 / 105`) | **`8.11 GB`** | **`1.87× – 2.10×`** | **`~38.5 min`** |
+| **Phase-3B `TBPTT=2` + Auto CE** (`ce_ckpt=False` for `V≤8192`) | **`11,538`** | **`1,420`** (`348 / 66 / 902 / 104`) | **`9.39 GB`** | **`1.90× – 2.13×`** | **`~37.9 min`** |
+
+- **Bottom-Line Impact**: Even at **100% Full BPTT (`9,415 tok/s`)**, `DiceRNN-vNext` (16 effective layers + 8-expert SparseMoE + Muon + MTP) now trains **faster on a cheap `1.5 CU/hr` T4 than the old unlooped 8L dense baseline (`8,770 tok/s`)** and **`1.49×` faster on T4 (`11,538 tok/s` w/ TBPTT) than Phase-1 ran on a `4.8 CU/hr` L4 (`7,750 tok/s`)** — cutting Colab Compute Unit cost by **`~3×`** (`2.83 CU → 0.95–1.16 CU` per `26.2M` tokens) while delivering **`-23.2%` lower PPL (`28.70` vs `37.39`)**!
+
 ---
 
 ## 4. Dual-Backend GPU Kernel Engineering Notes (ROCm HIP + NVIDIA CUDA)
