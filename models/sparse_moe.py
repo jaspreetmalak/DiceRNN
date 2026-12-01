@@ -69,6 +69,15 @@ def _supports_grouped_mm(device: torch.device, dtype: torch.dtype) -> bool:
     return ok
 
 
+@_compiler_disable
+def _compute_bmm_cap(counts: torch.Tensor) -> int:
+    """Coarse 64-token bucket cap: minimizes TorchDynamo shape specializations while preserving exactness."""
+    max_c = int(counts.max().item())
+    if max_c <= 0:
+        return 0
+    return ((max_c + 63) // 64) * 64
+
+
 def _active_gemm_dtype(x: torch.Tensor) -> torch.dtype:
     if x.is_cuda and torch.is_autocast_enabled():
         return torch.get_autocast_gpu_dtype()
@@ -158,12 +167,8 @@ class SparseMoEFFN(nn.Module):
         if self.dropout_p > 0.0 and self.training:
             h = F.dropout(h, p=self.dropout_p, training=True)
         y_sorted = grouped_mm(h, w_dn.transpose(1, 2), offs=offs)
+        return out.index_add(0, sorted_tok, (y_sorted * sorted_w.unsqueeze(-1).to(y_sorted.dtype)).to(out.dtype))
 
-        routed = torch.zeros_like(out)
-        routed.index_add_(0, sorted_tok, (y_sorted * sorted_w.unsqueeze(-1).to(y_sorted.dtype)).to(routed.dtype))
-        return out + routed
-
-    @_compiler_disable
     def _forward_bmm(
         self,
         x_flat: torch.Tensor,
@@ -173,14 +178,12 @@ class SparseMoEFFN(nn.Module):
         out: torch.Tensor,
         gemm_dtype: torch.dtype,
     ) -> torch.Tensor:
-        """Universal vectorized StridedBatchedGemm (`torch.bmm`) dispatch (zero Python expert loop!)."""
+        """Universal vectorized StridedBatchedGemm (`torch.bmm`) dispatch (Inductor-fusable SwiGLU + zero extra add!)."""
         M = flat_experts.size(0)
         D = x_flat.size(-1)
-        max_c = int(counts.max().item())
-        if max_c == 0:
+        C = _compute_bmm_cap(counts)
+        if C == 0:
             return out
-        # Align expert bucket capacity to multiple of 8 for peak Tensor-Core efficiency
-        C = ((max_c + 7) // 8) * 8
 
         perm = torch.argsort(flat_experts.to(torch.int32))
         sorted_e = flat_experts.index_select(0, perm)
@@ -206,9 +209,7 @@ class SparseMoEFFN(nn.Module):
         y_packed = torch.bmm(h, w_dn.transpose(1, 2))
 
         y_sorted = y_packed.reshape(self.n_experts * C, D).index_select(0, flat_dst)
-        routed = torch.zeros_like(out)
-        routed.index_add_(0, sorted_tok, (y_sorted * sorted_w.unsqueeze(-1).to(y_sorted.dtype)).to(routed.dtype))
-        return out + routed
+        return out.index_add(0, sorted_tok, (y_sorted * sorted_w.unsqueeze(-1).to(y_sorted.dtype)).to(out.dtype))
 
     def _forward_loop(
         self,
