@@ -162,6 +162,28 @@ Both runs trained the exact same `32,788,097`-param Pure-RNN (`Titans-TTT-MLP` +
     - **Zero-Retraining Test-Time Depth Scaling (`R=1..5`, 24-batch)**: `R=1` (`8L`, `1.19 MB`) = **`35.83`** (already beats 8L baseline at identical inference FLOPs!) → `R=2` (`12L`) = **`34.23`** → `R=3` (`16L`) = **`34.03`** → `R=4` (`20L`) = **`34.17`** → OOD `R=5` (`24L`, unseen in training!) = **`34.46`** (bounded norm, zero divergence!).
     - **Dev X-Ray Fixed-Point Convergence (CPU INT8 `showdown_looped_design_a_r3_int8.pt`)**: `dRMS` contracts monotonically across loops (`0.800 → 0.615 → 0.160 → 0.103`), entropy drops monotonically (`6.128 → 6.093 → 6.022 → 6.001 → 5.814`), native Step-0 Dice identity (`"I'm Dice, a pure-RNN AI assistant with a built-in exact calculator."`) and Coda `CalcExpert` (`784 × 306 = 239904.`) both exact!
 
+### 3.9 `DiceRNN-vNext`: Iso-FLOP Training Optimization Stack (`Design-A Looped` + `DeepSeek-V3 SparseMoE` + `HybridMuonAdamW` + `MTP` + `Chunked CE`)
+- **Modules**: [models/sparse_moe.py](../models/sparse_moe.py), [training/optim_stack.py](../training/optim_stack.py), [models/chunked_gendelta.py](../models/chunked_gendelta.py), [tests/test_optim_stack.py](../tests/test_optim_stack.py)
+- **L4 GPU Kernel & Memory Micro-Benchmark** ([gpu_optim_microbench.json](../results_pure_frontier/gpu_optim_microbench.json)):
+  - **Custom C++ `gendelta_hip` vs Eager Python Chunked WY**: `gendelta_hip` (`6.78 ms/call`, `180.8 MB`) is **`4.4×` faster** than eager PyTorch `chunked_gendelta_wy` (`29.59 ms` @ `C=32`, `50.92 ms` @ `C=16`). Auto-defaulted to native `gendelta_hip` (`--chunked-wy` kept as research option).
+  - **`chunked_linear_ce_zloss` VRAM Savings**: **`3.34×` lower peak VRAM** at `V=8,192` (`668.3 → 200.3 MB`) and **`3.63×` lower** at `V=49,152` (`3,920.3 → 1,080.3 MB`, saving `2.84 GB`/microbatch with `< 1e-5` exact forward/backward parity).
+- **Controlled 3-Way Iso-FLOP Showdown (`1,600` Steps = `26.2M` Tokens, Identical Corpus & Seed `42`, `gendelta_vfirst`)**:
+
+| Architecture (`26.2M` Tokens, `~36.6M` Active Params/Tok) | Total / Active Params | Combined PPL (`T=512`) ↓ | BPC ↓ | `4×` PPL (`T=2048`) ↓ | Prose PPL ↓ | Chat PPL ↓ | Tokens to Beat Baseline Final (`38.63`) | Spurious |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1. Unlooped Dense Baseline (`R=1`, `8L`, AdamW)** | `36.73M / 36.73M` | `37.39` | `1.4229` | `35.81` | `45.74` | `19.90` | `26.2M` (`1.00×`) | `1/20` |
+| **2. Design-A Looped Dense (`R=3`, `16` eff L, AdamW)** | `36.60M / 36.60M` | `34.67` (`-7.3%`) | `1.3933` | `32.88` | `42.24` | `18.43` | `19.7M` (`1.33×`) | `2/20` |
+| **3. `DiceRNN-vNext` (Looped `R=3` + `1s+8r` Top-2 SparseMoE + Muon + MTP)** | `66.21M / 36.63M` | **`28.70` (`-23.2%`)** | **`1.3191`** | **`26.96` (`-24.7%`)** | **`35.38`** | **`14.96` (`-24.8%`)** | **`~15.3M` (`1.71×`)** | **`1/20`** |
+
+- **Raw Metrics**: [showdown_vnext_looped_moe_muon_mtp_metrics.json](../results_pure_frontier/showdown_vnext_looped_moe_muon_mtp_metrics.json) (`59.2 min` on Colab L4, `14.87 GB` peak VRAM, `2.83 CU`):
+  - **Zero-Retraining Test-Time Depth Scaling (`R=1..5`, 24-batch)**: `R=1` (`8L`, `1.19 MB` state) = **`29.80`** (crushes 8L baseline `37.39` by `-7.59` PPL at identical inference FLOPs!) → `R=2` (`12L`) = **`28.31`** → `R=3` (`16L`) = **`28.18`** → `R=4` (`20L`) = **`28.23`** → OOD `R=5` (`24L`, unseen in training) = **`28.33`**.
+  - **Aux-Loss-Free MoE Load Balance**: Learned `router_bias` stayed tightly bounded across all 8 layers (`[-0.16, +0.14]`), zero expert collapse.
+  - **Step-0 Native Experts at 1,600 Steps**: `Calc-OOD-160 = 50.6%` (`81/160` across all 8 ID+OOD buckets), `CodeVM-OOD-60 = 25.0%`, `Spurious = 1/20`.
+  - **Live CPU INT8 Verification** (`showdown_vnext_looped_moe_muon_mtp_int8.pt`, **`77.98 MB`**):
+    - **`R=1` (`8L`)**: **`31.4 – 33.5 tok/s`** pure CPU (`What is 25 * 25k?` → `"25k is 25000, so 25 * 25000 = 625000."` exact; `784 * 306` → `306` miss at 1 loop).
+    - **`R=3` (`16` eff L)**: **`16.3 – 19.1 tok/s`** pure CPU (`784 * 306? Answer:` → **`239904`** exact once given 3 loops of depth thinking!).
+  - **Honest Bottleneck Identified for Phase 2**: Despite `1.71×` sample efficiency, L4 wall-clock throughput was throttled to **`7.8K tok/s`** due to `SparseMoEFFN`'s 8-expert Python loop + `torch.where` (`nonzero()`) forcing **`>320` hard `cudaStreamSynchronize()` stalls per optimizer step** (plus unbatched per-matrix Muon NS5 calls). Phase 2 directly eliminates these stalls via Batched Tensor-Core Grouped/Strided-Batched MoE + Batched Muon NS5 + Sync-Free Chunked CE + selective `torch.compile`.
+
 ---
 
 ## 4. Dual-Backend GPU Kernel Engineering Notes (ROCm HIP + NVIDIA CUDA)
