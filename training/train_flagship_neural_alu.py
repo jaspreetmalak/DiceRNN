@@ -85,7 +85,7 @@ class ZeroDropNALUPacker:
 
     def sample_batch(self, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         S = self.seq_len
-        x = np.zeros((batch_size, S), dtype=np.int64)
+        x = np.full((batch_size, S), self.tok.eos_id, dtype=np.int64)
         y = np.full((batch_size, S), -100, dtype=np.int64)
         c_mode = np.full((batch_size, S), -100, dtype=np.int64)
         c_dig = np.full((batch_size, S), -100, dtype=np.int64)

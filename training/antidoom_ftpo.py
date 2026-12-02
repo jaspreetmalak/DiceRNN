@@ -237,7 +237,7 @@ def harvest_antidoom_pairs(
     for s0 in range(0, len(candidates), bs):
         chunk = candidates[s0 : s0 + bs]
         max_l = max(len(c[0]) for c in chunk)
-        x = torch.zeros((len(chunk), max_l), dtype=torch.long, device=device)
+        x = torch.full((len(chunk), max_l), int(model.cfg.eos_id), dtype=torch.long, device=device)
         lens = []
         for b, (pref, _, _, _) in enumerate(chunk):
             x[b, : len(pref)] = torch.tensor(pref, dtype=torch.long, device=device)
@@ -245,9 +245,12 @@ def harvest_antidoom_pairs(
         c_nop = make_story_nop_targets(len(chunk), max_l, device) if has_calc else None
         v_nop = make_vm_nop_targets(len(chunk), max_l, device) if has_vm else None
         with torch.amp.autocast(device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
-            logits, _ = model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop)
+            _, h_norm, _, _ = model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop, return_hidden=True)
+            b_idx_c = torch.arange(len(chunk), device=device)
+            l_idx_c = torch.tensor([L - 1 for L in lens], dtype=torch.long, device=device)
+            last_lgs = model.lm_head(h_norm[b_idx_c, l_idx_c]).float()
         for b, (pref, y_rej, banned, t_star) in enumerate(chunk):
-            last_lg = logits[b, lens[b] - 1].float()
+            last_lg = last_lgs[b]
             topk = torch.topk(last_lg, k=min(top_k_alt, last_lg.numel())).indices.tolist()
             # Allow clean EOS stop when a loop begins late after sentence-ending punctuation
             prev_txt = tok.decode(pref[-2:]).rstrip() if len(pref) >= 2 else ""
@@ -290,7 +293,7 @@ def ftpo_step_cached(
     """
     B = len(batch_pairs)
     max_l = max(len(p["prefix_ids"]) for p in batch_pairs)
-    x = torch.zeros((B, max_l), dtype=torch.long, device=device)
+    x = torch.full((B, max_l), int(model.cfg.eos_id), dtype=torch.long, device=device)
     last_idx = torch.zeros((B,), dtype=torch.long, device=device)
     y_cho = torch.tensor([p["y_chosen"] for p in batch_pairs], dtype=torch.long, device=device)
     y_rej = torch.tensor([p["y_rejected"] for p in batch_pairs], dtype=torch.long, device=device)
@@ -305,12 +308,11 @@ def ftpo_step_cached(
     has_vm = model.cfg.vm_expert_layer >= 0
     c_nop = make_story_nop_targets(B, max_l, device) if has_calc else None
     v_nop = make_vm_nop_targets(B, max_l, device) if has_vm else None
+    b_idx = torch.arange(B, device=device)
 
     with torch.amp.autocast(device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
-        logits, _ = model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop)
-
-    b_idx = torch.arange(B, device=device)
-    cur_last = logits[b_idx, last_idx].float()
+        _, h_norm, _, _ = model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop, return_hidden=True)
+        cur_last = model.lm_head(h_norm[b_idx, last_idx]).float()
 
     if all("ref_logits" in p for p in batch_pairs):
         ref_last = torch.stack([p["ref_logits"] for p in batch_pairs], dim=0).to(device=device, dtype=torch.float32)
@@ -318,8 +320,8 @@ def ftpo_step_cached(
         assert ref_model is not None, "Need cached ref_logits or explicit ref_model for FTPO!"
         with torch.no_grad():
             with torch.amp.autocast(device.type, dtype=amp_dtype, enabled=(device.type == "cuda")):
-                ref_logits, _ = ref_model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop)
-        ref_last = ref_logits[b_idx, last_idx].float()
+                _, ref_h, _, _ = ref_model(x, isolate_docs=True, calc_targets=c_nop, vm_targets=v_nop, return_hidden=True)
+                ref_last = ref_model.lm_head(ref_h[b_idx, last_idx]).float()
 
     cur_lp = F.log_softmax(cur_last, dim=-1)
     ref_lp = F.log_softmax(ref_last, dim=-1)

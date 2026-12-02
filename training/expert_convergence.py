@@ -41,6 +41,7 @@ import torch
 import torch.nn.functional as F
 
 from data_utils.dice_metacog_data import (
+    get_chatml_special_ids,
     get_dice_identity_token_seqs,
     prepend_multiturn_context,
     sample_self_normalizing_calc_example,
@@ -122,6 +123,15 @@ _DEFAULT_NOP_CHATS = [
     "<|im_start|>user\nGive me 3 healthy snack ideas.<|im_end|>\n<|im_start|>assistant\n1. Apple slices with peanut butter. 2. Greek yogurt with berries. 3. A handful of almonds.<|im_end|>",
     "<|im_start|>user\nHow many continents are there?<|im_end|>\n<|im_start|>assistant\nThere are 7 continents on Earth: Africa, Antarctica, Asia, Europe, North America, Australia, and South America.<|im_end|>",
     "<|im_start|>user\nWhy is the sky blue?<|im_end|>\n<|im_start|>assistant\nEarth's atmosphere scatters shorter blue wavelengths of sunlight much more strongly than red wavelengths.<|im_end|>",
+    # Non-integer / sqrt / float / math-word negatives (keep CalcExpert strictly MODE_NOP on floats & roots!)
+    "<|im_start|>user\nwhats the sqrt of 17<|im_end|>\n<|im_start|>assistant\nSince 4 * 4 = 16 and 5 * 5 = 25, the square root of 17 is about 4.123.<|im_end|>",
+    "<|im_start|>user\nwhat is the square root of 50?<|im_end|>\n<|im_start|>assistant\nThe square root of 50 is roughly 7.071.<|im_end|>",
+    "<|im_start|>user\nwhats the sqrt of 2?<|im_end|>\n<|im_start|>assistant\nThe square root of 2 is approximately 1.414.<|im_end|>",
+    "<|im_start|>user\nwhat is pi to 4 decimal places?<|im_end|>\n<|im_start|>assistant\nPi to four decimal places is 3.1416.<|im_end|>",
+    "<|im_start|>user\nwhats 3.14 times 2?<|im_end|>\n<|im_start|>assistant\n3.14 times 2 is 6.28.<|im_end|>",
+    "<|im_start|>user\nwhat is the cube root of 27?<|im_end|>\n<|im_start|>assistant\nThe cube root of 27 is 3, since 3 * 3 * 3 = 27.<|im_end|>",
+    "<|im_start|>user\nwhat is log base 10 of 1000?<|im_end|>\n<|im_start|>assistant\nLog base 10 of 1000 is 3.<|im_end|>",
+    "<|im_start|>user\nwhat is sin of 90 degrees?<|im_end|>\n<|im_start|>assistant\nThe sine of 90 degrees is 1.<|im_end|>",
     # Prose / TinyStories negatives (keep Spurious = 0/20 on narrative prose containing casual numbers!)
     "Once upon a time, a little girl named Lily lived in a cozy house with her two playful cats. Every morning at seven o'clock, she walked down the sunny path to the park and fed three ducks by the pond. She smiled and ran home before dinner.",
     "One bright afternoon, Sam found a shiny red ball under the big oak tree. He threw it five times to his puppy Max, who barked happily and brought it back every single time. They played together until sunset.",
@@ -269,10 +279,11 @@ def wrap_trace_in_chat(
         if asst_start >= exec_pos or any(ex["mode"][t] != nop_mode for t in range(user_end, asst_start)):
             return None
 
+        im_start_id, im_end_id = get_chatml_special_ids(tok)
         if chat_format == "chatml":
-            pre = [IM_START_ID] + tok.encode("user\n")
-            mid = [IM_END_ID, nl_id, IM_START_ID] + tok.encode("assistant\n")
-            tail = [IM_END_ID, tok.eos_id]
+            pre = [im_start_id] + tok.encode("user\n")
+            mid = [im_end_id, nl_id, im_start_id] + tok.encode("assistant\n")
+            tail = [im_end_id, tok.eos_id]
             tail_sup = [1, 0]
         else:
             pre = tok.encode("### Instruction:\n")
@@ -324,10 +335,11 @@ def wrap_trace_in_chat(
         return out
 
     # VM chat wrapper: `<|im_start|>assistant\n` carries `VM_RUN_READ`
+    im_start_id, im_end_id = get_chatml_special_ids(tok)
     if chat_format == "chatml":
-        pre = [IM_START_ID] + tok.encode("user\n")
-        mid_nop = [IM_END_ID, nl_id, IM_START_ID] + tok.encode("assistant")
-        tail = [IM_END_ID, tok.eos_id]
+        pre = [im_start_id] + tok.encode("user\n")
+        mid_nop = [im_end_id, nl_id, im_start_id] + tok.encode("assistant")
+        tail = [im_end_id, tok.eos_id]
         tail_sup = [1, 0]
     else:
         pre = tok.encode("### Instruction:\n")
@@ -480,7 +492,7 @@ class ChatAwareNALUPacker:
 
     def sample_batch(self, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         S = self.seq_len
-        x = np.zeros((batch_size, S), dtype=np.int64)
+        x = np.full((batch_size, S), self.tok.eos_id, dtype=np.int64)
         y = np.full((batch_size, S), -100, dtype=np.int64)
         c_mode = np.full((batch_size, S), -100, dtype=np.int64)
         c_dig = np.full((batch_size, S), -100, dtype=np.int64)
@@ -579,7 +591,7 @@ class ChatAwareVMPacker:
 
     def sample_batch(self, batch_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         S = self.seq_len
-        x = np.zeros((batch_size, S), dtype=np.int64)
+        x = np.full((batch_size, S), self.tok.eos_id, dtype=np.int64)
         y = np.full((batch_size, S), -100, dtype=np.int64)
         v_mode = np.full((batch_size, S), -100, dtype=np.int64)
         v_dig = np.full((batch_size, S), -100, dtype=np.int64)
@@ -651,7 +663,7 @@ def _sample_nop_chat_batch(
     rng: np.random.Generator,
     device: torch.device,
 ) -> torch.Tensor:
-    x = np.zeros((batch_size, seq_len), dtype=np.int64)
+    x = np.full((batch_size, seq_len), tok.eos_id, dtype=np.int64)
     for b in range(batch_size):
         buf: list[int] = []
         while len(buf) < seq_len:
@@ -673,9 +685,11 @@ def probe_experts_live(
     """Check BOTH standard & ChatML casual math/VM probes AND verify whether Layer-k experts actually fired!"""
     was_train = model.training
     model.eval()
-    stop_ids = {tok.eos_id, IM_END_ID} if chat_format == "chatml" else {tok.eos_id}
+    _, im_end_id = get_chatml_special_ids(tok)
+    stop_ids = {tok.eos_id, im_end_id} if chat_format == "chatml" else {tok.eos_id}
+    has_vm = model.cfg.vm_expert_layer >= 0
 
-    def _run_probe(prompt: str, max_t: int = 24, isolate: bool = True) -> tuple[str, list[str]]:
+    def _run_probe(prompt: str, max_t: int = 36, isolate: bool = True) -> tuple[str, list[str]]:
         pt = torch.tensor([tok.encode(prompt)], dtype=torch.long, device=dev)
         st = None
         lg = None
@@ -696,26 +710,30 @@ def probe_experts_live(
     probes = {}
     items = [
         ("calc_std_784219x306", "What is seven hundred eighty four thousand two hundred nineteen times three hundred six? That would be", True, "239971014"),
-        ("vm_std_sum50", "Code:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s\nOutput:", True, "1275"),
     ]
+    if has_vm:
+        items.append(("vm_std_sum50", "Code:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s\nOutput:", True, "1275"))
     if chat_format == "chatml":
         items += [
             ("chat_24plus24", "<|im_start|>user\nwhats 24+24<|im_end|>\n<|im_start|>assistant\n", False, "48"),
             ("chat_784219x306", "<|im_start|>user\nwhats 784219*306<|im_end|>\n<|im_start|>assistant\n", False, "239971014"),
-            ("chat_vm_sum50", "<|im_start|>user\nCode:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s<|im_end|>\n<|im_start|>assistant\n", False, "1275"),
             ("chat_hi_nop", "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n", False, ""),
+            ("chat_sqrt_nop", "<|im_start|>user\nwhats the sqrt of 17<|im_end|>\n<|im_start|>assistant\n", False, ""),
         ]
+        if has_vm:
+            items.append(("chat_vm_sum50", "<|im_start|>user\nCode:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s<|im_end|>\n<|im_start|>assistant\n", False, "1275"))
     else:
         items += [
             ("chat_24plus24", "### Instruction:\nwhats 24+24\n\n### Response:\n", True, "48"),
             ("chat_784219x306", "### Instruction:\nwhats 784219*306\n\n### Response:\n", True, "239971014"),
-            ("chat_vm_sum50", "### Instruction:\nCode:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s\n\n### Response:\n", True, "1275"),
             ("chat_hi_nop", "### Instruction:\nhi\n\n### Response:\n", True, ""),
         ]
+        if has_vm:
+            items.append(("chat_vm_sum50", "### Instruction:\nCode:\ns = 0\nfor i in range(1, 51):\n    s = s + i\nreturn s\n\n### Response:\n", True, "1275"))
     n_pass = 0
     n_check = 0
     for name, pr, iso, expected in items:
-        txt, fired = _run_probe(pr, max_t=24, isolate=iso)
+        txt, fired = _run_probe(pr, max_t=36, isolate=iso)
         if expected:
             has_ans = expected in txt
             # ChatML math probes MUST reply conversationally (e.g. "That's 48." / "That would be 239971014.")
@@ -728,6 +746,8 @@ def probe_experts_live(
             n_pass += int(ok)
         else:
             ok = len(fired) == 0
+            n_check += 1
+            n_pass += int(ok)
         probes[name] = {"out": txt, "fired": fired, "ok": ok}
 
     if was_train:
@@ -820,7 +840,11 @@ def frozen_backbone_expert_converge(
     `CalcExpert` (+ `VMExpert` unless `calc_only=True`) until `router_loss <= target_rt` and live probes pass!
     """
     expert_layer = model.cfg.calc_expert_layer
-    assert expert_layer >= 0 and expert_layer == model.cfg.vm_expert_layer
+    assert expert_layer >= 0
+    if model.cfg.vm_expert_layer < 0:
+        calc_only = True
+    else:
+        assert calc_only or expert_layer == model.cfg.vm_expert_layer
 
     # Snapshot original requires_grad state and freeze ALL non-expert parameters!
     orig_req = {n: p.requires_grad for n, p in model.named_parameters()}
@@ -846,14 +870,17 @@ def frozen_backbone_expert_converge(
             p.requires_grad_(orig_req[n])
         return {"ran_steps": 0, "skipped_already_converged": True, "pre_probe": pre_probe, "post_probe": pre_probe}
 
-    # Always guarantee 50/50 ChatML + Narrative Prose MODE_NOP balance so no caller can accidentally lose prose Spurious=0/20!
-    prose_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS[12:]]
+    # Always guarantee 50/50 ChatML (incl. sqrt/float negatives!) + Narrative Prose MODE_NOP balance so no caller can accidentally lose prose Spurious=0/20!
+    chat_def_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS if s.startswith("<|im_start|>")]
+    prose_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS if not s.startswith("<|im_start|>")]
     if not nop_seqs:
-        chat_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS[:12]]
-        nop_seqs = chat_nops + prose_nops
+        nop_seqs = chat_def_nops + prose_nops
     else:
+        # Upsample sqrt/float negatives so CalcExpert strictly stays MODE_NOP on non-integer roots/floats!
+        float_nops = chat_def_nops[12:]
+        rep_f = max(1, len(nop_seqs) // max(1, len(float_nops) * 5))
         rep_p = max(1, len(nop_seqs) // max(1, len(prose_nops)))
-        nop_seqs = list(nop_seqs) + prose_nops * rep_p
+        nop_seqs = list(nop_seqs) + float_nops * rep_f + prose_nops * rep_p
 
     rng_c = np.random.default_rng(seed + 101)
     rng_v = np.random.default_rng(seed + 102)
@@ -965,14 +992,17 @@ def frozen_backbone_expert_converge(
             }
             hist.append(row)
             pr = probe_experts_live(model, tok, dev, chat_format=chat_format)
+            vm_str = f" sum50={pr['probes']['vm_std_sum50']['out']!r}" if "vm_std_sum50" in pr["probes"] else ""
+            sqrt_str = f" | sqrt17={pr['probes']['chat_sqrt_nop']['out'][:32]!r}({pr['probes']['chat_sqrt_nop']['fired']})" if "chat_sqrt_nop" in pr["probes"] else ""
             print(
                 f"  [ExpertGate step {step:4d}/{max_steps}] ({el:4.1f}m) | ca={row['ca_loss']:.3f} vm={row['vm_loss']:.3f} "
                 f"rt={row['rt_loss']:.3f} | probes={pr['passed']} | "
-                f"784k*306={pr['probes']['calc_std_784219x306']['out']!r} sum50={pr['probes']['vm_std_sum50']['out']!r}"
+                f"784k*306={pr['probes']['calc_std_784219x306']['out']!r}{vm_str}"
                 + (
                     f" | chat24={pr['probes']['chat_24plus24']['out']!r}({pr['probes']['chat_24plus24']['fired']})"
                     if "chat_24plus24" in pr["probes"] else ""
-                ),
+                )
+                + sqrt_str,
                 flush=True,
             )
             ca_s = vm_s = rt_s = 0.0
@@ -1019,22 +1049,23 @@ def main():
     if not tok_p.exists():
         tok_p = Path("results_gpu") / tok_p.name
     tok = CorpusBPETokenizer.load(tok_p)
-    chat_format = str(ck.get("chat_format", "chatml" if tok.vocab_size == 49152 else "instruct"))
+    chat_format = str(ck.get("chat_format", "chatml" if tok.vocab_size >= 49152 else "instruct"))
 
     model = FrontierPureRNN(FrontierPureConfig(**kw)).to(dev)
     model.load_state_dict({k: v.float().to(dev) for k, v in ck["state_dict"].items()})
 
     # Balanced 50% ChatML negatives + 50% Narrative Prose negatives (keeps Spurious = 0/20 on BOTH!)
-    chat_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS[:12]]
-    prose_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS[12:]]
+    chat_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS if s.startswith("<|im_start|>")]
+    prose_nops = [tok.encode(s) for s in _DEFAULT_NOP_CHATS if not s.startswith("<|im_start|>")]
     extra_p = Path("data/distill_smollm2/train_seqs.json")
-    if extra_p.exists():
+    if extra_p.exists() and tok.vocab_size == 49152:
         chat_nops.extend(json.loads(extra_p.read_text(encoding="utf-8"))[:600])
     # Balance prose count to match chat count cleanly
     rep = max(1, len(chat_nops) // max(1, len(prose_nops)))
     nop_seqs = chat_nops + prose_nops * rep
 
     # Verify bit-exact chat invariance BEFORE vs AFTER on normal English chat!
+    _, im_end_id = get_chatml_special_ids(tok)
     def _sample_chat_check(prompt_txt: str) -> str:
         pr = f"<|im_start|>user\n{prompt_txt}<|im_end|>\n<|im_start|>assistant\n" if chat_format == "chatml" else f"### Instruction:\n{prompt_txt}\n\n### Response:\n"
         pt = torch.tensor([tok.encode(pr)], dtype=torch.long, device=dev)
@@ -1043,7 +1074,7 @@ def main():
         for t in range(pt.size(1)):
             lg, st = model.step(pt[:, t], states=st, isolate_docs=(chat_format != "chatml"))
         gen = []
-        stop = {tok.eos_id, IM_END_ID} if chat_format == "chatml" else {tok.eos_id}
+        stop = {tok.eos_id, im_end_id} if chat_format == "chatml" else {tok.eos_id}
         for _ in range(48):
             nxt = lg.argmax(dim=-1)
             tid = int(nxt.item())

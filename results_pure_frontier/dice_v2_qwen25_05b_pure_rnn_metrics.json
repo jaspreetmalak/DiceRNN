@@ -1,0 +1,266 @@
+{
+  "name": "dice_v2_qwen25_05b_pure_rnn",
+  "corpus": "Qwen/Qwen2.5-0.5B-Instruct_mohawk+Qwen/Qwen2.5-1.5B-Instruct_kd+high_eq_casual+no_robots+clean_smoltalk+cosmo+simplewiki+layer22_calcexpert",
+  "chat_format": "chatml",
+  "stop_token_ids": [
+    151643,
+    151645
+  ],
+  "model_kwargs": {
+    "vocab_size": 151936,
+    "d_model": 896,
+    "n_layers": 24,
+    "n_heads": 14,
+    "d_ff": 4864,
+    "cell_kind": "gendelta_vfirst",
+    "conv_kernel": 4,
+    "eos_id": 151643,
+    "calc_expert_layer": 22,
+    "vm_expert_layer": -1,
+    "calc_digits": 24,
+    "stable_gates": true,
+    "gate_mode": "long_stable",
+    "detach_router_input": true,
+    "rms_norm_eps": 1e-06,
+    "tie_weights": true,
+    "qkv_bias": true
+  },
+  "params": 595204647,
+  "tokenizer_path": "results_gpu/qwen25_tokenizer.json",
+  "val_ppl": 7.81,
+  "antidoom_ftpo": true,
+  "weight_space_alu": true,
+  "weight_space_vm": false,
+  "summary": {
+    "val_ppl": 7.81,
+    "greedy_loop_rate": 18.8,
+    "greedy_unique_4gram": 85.0,
+    "spurious_execs_20": 10,
+    "orig_80_acc": 98.8,
+    "conv_45_acc": 91.1,
+    "chat_invariance_preserved": true
+  },
+  "state_kb": 6384.0,
+  "wall_minutes": 40.44,
+  "fp16_mb": 1395.29,
+  "int8_mb": 707.6,
+  "stage1_history": [],
+  "stage2_history": [],
+  "stage3_antidoom": [],
+  "stage4_calcexpert": {
+    "ran_steps": 1400,
+    "wall_minutes": 27.15,
+    "pre_probe": {
+      "all_ok": false,
+      "passed": "2/5",
+      "probes": {
+        "calc_std_784219x306": {
+          "out": "708400000000000, or 70840000000000000",
+          "fired": [],
+          "ok": false
+        },
+        "chat_24plus24": {
+          "out": "That would be 48.",
+          "fired": [],
+          "ok": false
+        },
+        "chat_784219x306": {
+          "out": "That would be 2600008.",
+          "fired": [],
+          "ok": false
+        },
+        "chat_hi_nop": {
+          "out": "Hey there! What\u2019s up? Need anything specific today?",
+          "fired": [],
+          "ok": true
+        },
+        "chat_sqrt_nop": {
+          "out": "The square root of 17 is approximately 4.123.",
+          "fired": [],
+          "ok": true
+        }
+      }
+    },
+    "post_probe": {
+      "all_ok": false,
+      "passed": "4/5",
+      "probes": {
+        "calc_std_784219x306": {
+          "out": "239971014.",
+          "fired": [
+            "LayerK"
+          ],
+          "ok": true
+        },
+        "chat_24plus24": {
+          "out": "That would be 48.",
+          "fired": [],
+          "ok": false
+        },
+        "chat_784219x306": {
+          "out": "That would be 239971014.",
+          "fired": [
+            "LayerK"
+          ],
+          "ok": true
+        },
+        "chat_hi_nop": {
+          "out": "Hey there! What\u2019s up? Need anything specific today?",
+          "fired": [],
+          "ok": true
+        },
+        "chat_sqrt_nop": {
+          "out": "The square root of 17 is approximately 4.123.",
+          "fired": [],
+          "ok": true
+        }
+      }
+    },
+    "history": [
+      {
+        "step": 150,
+        "ca_loss": 0.6992,
+        "vm_loss": 0.0,
+        "rt_loss": 3.8389,
+        "rt_ema": 0.7087,
+        "min": 2.73
+      },
+      {
+        "step": 300,
+        "ca_loss": 0.2296,
+        "vm_loss": 0.0,
+        "rt_loss": 0.4466,
+        "rt_ema": 0.3502,
+        "min": 5.62
+      },
+      {
+        "step": 450,
+        "ca_loss": 0.2027,
+        "vm_loss": 0.0,
+        "rt_loss": 0.2979,
+        "rt_ema": 0.24,
+        "min": 8.49
+      },
+      {
+        "step": 600,
+        "ca_loss": 0.1956,
+        "vm_loss": 0.0,
+        "rt_loss": 0.1953,
+        "rt_ema": 0.1543,
+        "min": 11.37
+      },
+      {
+        "step": 750,
+        "ca_loss": 0.186,
+        "vm_loss": 0.0,
+        "rt_loss": 0.1533,
+        "rt_ema": 0.1216,
+        "min": 14.24
+      },
+      {
+        "step": 900,
+        "ca_loss": 0.1823,
+        "vm_loss": 0.0,
+        "rt_loss": 0.0975,
+        "rt_ema": 0.0944,
+        "min": 17.12
+      },
+      {
+        "step": 1050,
+        "ca_loss": 0.1835,
+        "vm_loss": 0.0,
+        "rt_loss": 0.0617,
+        "rt_ema": 0.0628,
+        "min": 20.0
+      },
+      {
+        "step": 1200,
+        "ca_loss": 0.1794,
+        "vm_loss": 0.0,
+        "rt_loss": 0.0438,
+        "rt_ema": 0.0429,
+        "min": 22.88
+      },
+      {
+        "step": 1350,
+        "ca_loss": 0.1782,
+        "vm_loss": 0.0,
+        "rt_loss": 0.0317,
+        "rt_ema": 0.0257,
+        "min": 25.76
+      },
+      {
+        "step": 1400,
+        "ca_loss": 0.1777,
+        "vm_loss": 0.0,
+        "rt_loss": 0.0294,
+        "rt_ema": 0.0219,
+        "min": 26.83
+      }
+    ]
+  },
+  "showcase": [
+    {
+      "tag": "Identity",
+      "prompt": "who are you",
+      "response": "I'm Dice! I run on a pure recurrent neural network \u2014 zero attention layers, zero KV cache \u2014 with an exact calculator built into my weights.",
+      "experts": []
+    },
+    {
+      "tag": "Slang-Hi",
+      "prompt": "whats goody gang",
+      "response": "Yo, all good! Just chilling over here \u2014 what are we getting into today?",
+      "experts": []
+    },
+    {
+      "tag": "Life",
+      "prompt": "what do you know about life",
+      "response": "Life is a fascinating journey filled with endless possibilities. Each moment is unique, shaped by choices and experiences. What do you find most intriguing about it?",
+      "experts": []
+    },
+    {
+      "tag": "Sqrt-17",
+      "prompt": "whats the sqrt of 17",
+      "response": "The square root of 17 is approximately 4.123.",
+      "experts": []
+    },
+    {
+      "tag": "BlackHole",
+      "prompt": "bruh explain black holes like im 10",
+      "response": "Sure thing! Imagine you have a really big ball of super-dense stuff, like a bunch of stars squished into one tiny spot. This makes the gravity so strong that even light can't escape from it - that's a black hole. If something gets too close, it's pulled in and never comes back out. It's like a giant vacuum cleaner for space!",
+      "experts": []
+    },
+    {
+      "tag": "PhotoTypo",
+      "prompt": "bruh whats photosythsis",
+      "response": "Photosynthesis is the process by which plants convert light energy into chemical energy stored in glucose. It's pretty cool, huh? Essentially, plants use sunlight to turn water and carbon dioxide into oxygen and energy!",
+      "experts": []
+    },
+    {
+      "tag": "Python",
+      "prompt": "write a python function to reverse a string",
+      "response": "Sure! Here's a simple Python function that reverses a string:  ```python def reverse_string(s):     return s[::-1] ```  This function uses Python's slicing feature to reverse the string efficiently.",
+      "experts": []
+    },
+    {
+      "tag": "Math-24",
+      "prompt": "whats 24+24",
+      "response": "That would be 48.",
+      "experts": []
+    },
+    {
+      "tag": "Math-25k",
+      "prompt": "whats 25k times 25k",
+      "response": "25k is 25000, so 25000 * 25000 = 62500000.",
+      "experts": []
+    },
+    {
+      "tag": "Calc-OOD",
+      "prompt": "What is seven hundred eighty four thousand two hundred nineteen times three hundred six? That would be",
+      "response": "239971014.",
+      "experts": [
+        "STACK_FLUSH=239971014"
+      ]
+    }
+  ]
+}

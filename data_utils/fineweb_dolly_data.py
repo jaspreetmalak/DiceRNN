@@ -63,14 +63,16 @@ _BPE_SPECIAL_VOCAB_SEED = (
 # ---------------------------------------------------------------------------
 
 class CorpusBPETokenizer:
-    """Byte-level BPE tokenizer with `<|endoftext|>` at ID 0 and guaranteed single-digit tokens."""
+    """Byte-level BPE tokenizer with `<|endoftext|>` EOS support and guaranteed single-digit tokens."""
 
     def __init__(self, tok: Tokenizer):
         self.tok = tok
         self.vocab_size = tok.get_vocab_size()
         eid = tok.token_to_id(EOS_TOKEN)
-        assert eid == 0, f"Expected {EOS_TOKEN} at id 0, got {eid}"
-        self.eos_id = 0
+        assert eid is not None, f"Expected {EOS_TOKEN} in tokenizer vocab, got None"
+        self.eos_id = int(eid)
+        self.im_start_id = tok.token_to_id("<|im_start|>")
+        self.im_end_id = tok.token_to_id("<|im_end|>")
 
     @classmethod
     def load(cls, path: Path) -> "CorpusBPETokenizer":
@@ -135,7 +137,7 @@ class CorpusBPETokenizer:
 
     def verify_expert_token_invariants(self) -> None:
         """Verify invariants required by Layer-5 `CalcExpert` & `VMExpert`."""
-        assert self.eos_id == 0
+        assert self.eos_id >= 0
         assert len(self.encode(" ")) == 1, f"Space must be 1 token, got {self.encode(' ')}"
         assert len(self.encode(" -")) == 1, f"' -' must be 1 token, got {self.encode(' -')}"
         for d in range(10):

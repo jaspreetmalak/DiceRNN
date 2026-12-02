@@ -1,8 +1,8 @@
 """
-Pure-CPU Streaming Web Chat UI + OpenAI-Compatible API for Pure-RNN (`Titans-TTT-MLP` + Layer-5 Experts).
+Pure-CPU Streaming Web Chat UI + OpenAI-Compatible API for Dice Pure-RNN (0 Attention, 0 KV Cache, Weight-Space CalcExpert).
 
 Zero extra dependencies beyond PyTorch + tokenizers (uses Python stdlib ThreadingHTTPServer + SSE streaming).
-Runs 100% on CPU (`46.64 MB` INT8 checkpoint, `0%` GPU load, `~300 MB` RAM, `6.14 MB` O(1) recurrent state).
+Runs 100% on CPU (Dice v2: 595.2M params, Per-Channel INT8, 0% GPU load, 6.23 MB O(1) constant recurrent state).
 
 Usage:
     python serve/app.py --port 7860
@@ -33,7 +33,7 @@ from generate import load_pure_rnn_checkpoint
 from models.pure_rnn import sample_logits
 
 
-DEFAULT_CKPT = "results_pure_frontier/checkpoints/flagship_gendelta_155m_dice_int8.pt"
+DEFAULT_CKPT = "results_pure_frontier/checkpoints/dice_v2_qwen25_05b_pure_rnn_int8.pt"
 
 HTML_PAGE = r"""<!doctype html>
 <html lang="en">
@@ -175,11 +175,11 @@ HTML_PAGE = r"""<!doctype html>
 
   <div class="examples">
     <button class="ex-chip" data-mode="chat" data-text="Who are you?">Who are you?</button>
-    <button class="ex-chip" data-mode="chat" data-text="What's 25*25k">What's 25*25k</button>
+    <button class="ex-chip" data-mode="chat" data-text="what do you know about life">Life</button>
+    <button class="ex-chip" data-mode="chat" data-text="whats 784219*306">784219*306</button>
     <button class="ex-chip" data-mode="chat" data-text="whats 15% of 400">15% of 400</button>
-    <button class="ex-chip" data-mode="chat" data-text="whats 17 squared">17 squared</button>
-    <button class="ex-chip" data-mode="chat" data-text="bruh whats photosythsis">photosythsis</button>
-    <button class="ex-chip" data-mode="chat" data-text="What is a black hole?">Black hole</button>
+    <button class="ex-chip" data-mode="chat" data-text="whats the sqrt of 17">sqrt(17)</button>
+    <button class="ex-chip" data-mode="chat" data-text="bruh explain black holes like im 10">Black holes (ELI10)</button>
   </div>
 
   <div id="chat">
@@ -211,7 +211,7 @@ fetch("/health").then(r => r.json()).then(d => {
   document.getElementById("modelMeta").textContent =
     `${d.state_mb} MB O(1) state · 0 Attention · 0 KV Cache`;
   document.getElementById("welcomeMsg").textContent =
-    `Ready! 100% Pure Dense RNN (${d.params_m}M params, 0 Attention, 0 KV Cache, ${d.state_mb} MB O(1) state on CPU INT8) with Layer-28 CalcExpert. Type anything below or tap an example.`;
+    `Ready! 100% Pure Dense RNN (${d.params_m}M params, 0 Attention, 0 KV Cache, ${d.state_mb} MB O(1) state on CPU INT8) with Layer-${d.calc_layer} CalcExpert. Type anything below or tap an example.`;
 });
 
 function setMode(m) {
@@ -355,15 +355,14 @@ class ModelRuntime:
         self.ckpt_mb = round(ckpt_path.stat().st_size / (1024 * 1024), 2)
         self.chat_format = str(self.meta.get("chat_format", "instruct"))
         self.stop_ids = set(int(i) for i in self.meta.get("stop_token_ids", [self.tok.eos_id]))
+        self.im_start_id = int(getattr(self.tok, "im_start_id", None) or 1)
+        self.im_end_id = int(getattr(self.tok, "im_end_id", None) or 2)
+        self.calc_layer = int(self.model.cfg.calc_expert_layer)
         # Precompute digit/number token IDs so adaptive sampling NEVER rolls random dice on numbers/math!
         self.digit_token_ids: set[int] = set()
-        for tid in range(self.tok.vocab_size):
-            try:
-                piece = self.tok.decode([tid])
-                if any("0" <= ch <= "9" for ch in piece):
-                    self.digit_token_ids.add(tid)
-            except Exception:
-                pass
+        for piece, tid in self.tok.tok.get_vocab().items():
+            if any("0" <= ch <= "9" for ch in piece):
+                self.digit_token_ids.add(int(tid))
         # O(1) Recurrent State Cache (up to 4 concurrent sessions x 5.01 MB -> 5-10x faster multi-turn!)
         self.sessions: dict[str, dict[str, Any]] = {}
 
@@ -428,7 +427,7 @@ class ModelRuntime:
                 # (NOT at `<|im_end|>` after user!) while keeping all 30 RNN language layers' memory intact!
                 if (
                     self.chat_format == "chatml"
-                    and tok_val == 1
+                    and tok_val == self.im_start_id
                     and t + 1 < prompt_t.size(1)
                     and int(prompt_t[0, t + 1].item()) == user_tid
                     and st is not None
@@ -475,7 +474,7 @@ class ModelRuntime:
 
             # Advance cached O(1) RNN state through turn-closing tokens (`<|im_end|>\n`) for instant next turn!
             if mode == "chat" and session_id and st is not None and self.chat_format == "chatml":
-                close_ids = [2] + self.tok.encode("\n")
+                close_ids = [self.im_end_id] + self.tok.encode("\n")
                 for cid in close_ids:
                     _, st = self.model.step(torch.tensor([cid], dtype=torch.long, device=self.device), states=st, isolate_docs=False)
                 self.sessions[session_id] = {"ids": p_ids + gen_ids + close_ids, "state": st, "ts": time.time()}
@@ -534,6 +533,7 @@ def make_handler(rt: ModelRuntime):
                     "ckpt_mb": rt.ckpt_mb,
                     "params_m": rt.params_m,
                     "state_mb": rt.state_mb,
+                    "calc_layer": rt.calc_layer,
                     "device": str(rt.device),
                     "load_s": rt.load_s,
                 })

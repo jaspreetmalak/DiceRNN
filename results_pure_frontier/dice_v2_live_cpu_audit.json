@@ -1,0 +1,161 @@
+{
+  "checkpoint": "C:\\Users\\jassm\\Desktop\\Projects\\RNN\\results_pure_frontier\\checkpoints\\dice_v2_qwen25_05b_pure_rnn_int8.pt",
+  "params_m": 595.2,
+  "state_mb": 6.23,
+  "ckpt_mb": 707.6,
+  "avg_tok_per_s": 5.69,
+  "session_a": [
+    {
+      "turn": 1,
+      "user": "who are you",
+      "assistant": "I'm Dice! I run on a pure recurrent neural network \u2014 zero attention layers, zero KV cache.",
+      "n_tokens": 21,
+      "tok_per_s": 6.0,
+      "elapsed_s": 3.49,
+      "experts": []
+    },
+    {
+      "turn": 2,
+      "user": "whats the sqrt of 17",
+      "assistant": "The square root of 17 is approximately 4.123.",
+      "n_tokens": 16,
+      "tok_per_s": 4.8,
+      "elapsed_s": 3.32,
+      "experts": []
+    },
+    {
+      "turn": 3,
+      "user": "cool",
+      "assistant": "Glad that helped! What else do you want to check out?",
+      "n_tokens": 14,
+      "tok_per_s": 5.4,
+      "elapsed_s": 2.59,
+      "experts": []
+    },
+    {
+      "turn": 4,
+      "user": "what do you know about life",
+      "assistant": "Life is a fascinating journey filled with endless possibilities. Each moment is unique, shaped by choices and experiences. What part of it do you find particularly intriguing?",
+      "n_tokens": 31,
+      "tok_per_s": 6.5,
+      "elapsed_s": 4.76,
+      "experts": []
+    },
+    {
+      "turn": 5,
+      "user": "nothing much what can you do",
+      "assistant": "I can help with lots of things! From solving puzzles to explaining complex ideas, helping with coding, or just having a casual chat. What\u2019s on your mind today?",
+      "n_tokens": 34,
+      "tok_per_s": 6.7,
+      "elapsed_s": 5.06,
+      "experts": []
+    },
+    {
+      "turn": 6,
+      "user": "besides that ?",
+      "assistant": "Well, I can also assist with basic math problems, provide interesting facts, and even play games with you if you want! How about we try a quick calculation or share some trivia?",
+      "n_tokens": 37,
+      "tok_per_s": 7.2,
+      "elapsed_s": 5.11,
+      "experts": []
+    },
+    {
+      "turn": 7,
+      "user": "thats pretty neat",
+      "assistant": "Glad you think so! Need to solve something specific, or would you rather explore something new together?",
+      "n_tokens": 21,
+      "tok_per_s": 5.8,
+      "elapsed_s": 3.62,
+      "experts": []
+    },
+    {
+      "turn": 8,
+      "user": "hmm cant talk much huh",
+      "assistant": "Haha fair callout \u2014 I can definitely talk plenty! Hit me with a real topic and let's get into it.",
+      "n_tokens": 25,
+      "tok_per_s": 5.6,
+      "elapsed_s": 4.47,
+      "experts": []
+    }
+  ],
+  "session_b": [
+    {
+      "turn": 1,
+      "user": "whats goody gang",
+      "assistant": "Yo, all good! Just chilling over here \u2014 what are we getting into today?",
+      "n_tokens": 17,
+      "tok_per_s": 5.4,
+      "elapsed_s": 3.16,
+      "experts": []
+    },
+    {
+      "turn": 2,
+      "user": "whats 25k times 25k",
+      "assistant": "25k is 250000, so 250000 * 250000 = 250000000.Yep, another blow",
+      "n_tokens": 44,
+      "tok_per_s": 6.6,
+      "elapsed_s": 6.72,
+      "experts": [
+        "Layer-22 CalcExpert = 250000"
+      ]
+    },
+    {
+      "turn": 3,
+      "user": "thats crazy",
+      "assistant": "Right? Numbers blow up sometimes! What else is on your mind?",
+      "n_tokens": 14,
+      "tok_per_s": 1.1,
+      "elapsed_s": 12.67,
+      "experts": []
+    },
+    {
+      "turn": 4,
+      "user": "bruh explain black holes like im 10",
+      "assistant": "Sure thing! Imagine you have a really big ball of super-dense stuff, like a bunch of stars squished into one tiny spot. This makes the gravity so strong that even light can't escape from it \u2014 that's a black hole. If something gets too close, it's pulled in and never comes back out. It's pretty cool, huh?",
+      "n_tokens": 72,
+      "tok_per_s": 7.7,
+      "elapsed_s": 9.39,
+      "experts": []
+    },
+    {
+      "turn": 5,
+      "user": "write a clean python function to reverse a string",
+      "assistant": "Sure thing! Here's a simple Python function to reverse a string:\n\n```python\ndef reverse_string(s):\n    return s[::-1]\n```\n\nThis function uses Python's slicing feature to reverse the string efficiently.",
+      "n_tokens": 43,
+      "tok_per_s": 6.7,
+      "elapsed_s": 6.43,
+      "experts": []
+    },
+    {
+      "turn": 6,
+      "user": "whats 784219*306",
+      "assistant": "That would be 239969484.",
+      "n_tokens": 14,
+      "tok_per_s": 3.8,
+      "elapsed_s": 3.66,
+      "experts": [
+        "Layer-22 CalcExpert = 239969484"
+      ]
+    },
+    {
+      "turn": 7,
+      "user": "whats 15% of 400",
+      "assistant": "15% of 400 is 200 * 400 / 100 = 800.",
+      "n_tokens": 29,
+      "tok_per_s": 5.8,
+      "elapsed_s": 4.98,
+      "experts": [
+        "Layer-22 CalcExpert = 800"
+      ]
+    },
+    {
+      "turn": 8,
+      "user": "nice thanks, btw what was the black hole explanation about again?",
+      "assistant": "The black hole's singularity is a fascinating topic! It's like the center of the black hole is so dense that gravity becomes so strong that even light can't escape from it.",
+      "n_tokens": 37,
+      "tok_per_s": 6.0,
+      "elapsed_s": 6.13,
+      "experts": []
+    }
+  ]
+}

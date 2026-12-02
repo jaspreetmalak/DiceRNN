@@ -57,6 +57,18 @@ from models.neural_alu import (
 IM_START_ID = 1
 IM_END_ID = 2
 
+
+def get_chatml_special_ids(tok: Any) -> tuple[int, int]:
+    """Return `(im_start_id, im_end_id)` dynamically for SmolLM2 (1, 2) or Qwen2.5 (151644, 151645)."""
+    inner = getattr(tok, "tok", tok)
+    t2i = getattr(inner, "token_to_id", None)
+    if callable(t2i):
+        s_id = t2i("<|im_start|>")
+        e_id = t2i("<|im_end|>")
+        if s_id is not None and e_id is not None:
+            return int(s_id), int(e_id)
+    return IM_START_ID, IM_END_ID
+
 # ---------------------------------------------------------------------------
 # 1. Native "Dice" Identity Dialogues (Single-Turn & Multi-Turn, Zero Slop!)
 # ---------------------------------------------------------------------------
@@ -264,10 +276,11 @@ def compile_self_norm_calc_example(
     if not user_ids or not lead_ids:
         return None
 
+    im_start_id, im_end_id = get_chatml_special_ids(tok)
     if chat_format == "chatml":
-        pre_u = [IM_START_ID] + tok.encode("user\n")
-        mid = [IM_END_ID, nl_ids[0], IM_START_ID] + tok.encode("assistant\n")
-        tail = [IM_END_ID, tok.eos_id]
+        pre_u = [im_start_id] + tok.encode("user\n")
+        mid = [im_end_id, nl_ids[0], im_start_id] + tok.encode("assistant\n")
+        tail = [im_end_id, tok.eos_id]
         tail_sup = [1, 0]
     else:
         pre_u = tok.encode("### Instruction:\n")
@@ -547,9 +560,10 @@ def append_post_math_exit_turn(
         u_raw, a_tmpl = POST_MATH_EXIT_TURNS[0]
     a_txt = a_tmpl.format(ans=ans_str)
 
+    _, im_end_id = get_chatml_special_ids(tok)
     if chat_format == "chatml":
         u_part = tok.encode(f"\n<|im_start|>user\n{u_raw}<|im_end|>\n<|im_start|>assistant\n")
-        a_part = tok.encode(a_txt) + [IM_END_ID]
+        a_part = tok.encode(a_txt) + [im_end_id]
         add_ids = u_part + a_part + ([tok.eos_id] if has_eos else [])
         add_sup = [0] * len(u_part) + [1] * len(a_part) + ([0] if has_eos else [])
     else:

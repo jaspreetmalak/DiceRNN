@@ -1,6 +1,19 @@
-# Pure From-Scratch Frontier RNNs + 6 Custom AMD RDNA 4 (`gfx1200`) HIP Kernels
+# Dice Pure-RNN (`595.2M` Pure Dense RNN · 0 Attention · 0 KV Cache · CPU INT8) + Custom HIP/CUDA Kernels
 
-A standalone **100% pure dense Recurrent Neural Network** research lab (zero Transformer self-attention layers, zero KV cache, zero MoE) accelerated by **6 hand-written native AMD RDNA 4 (`gfx1200`) Wave32 HIP C++ GPU kernels** compiled via `hiprtc`.
+A standalone **100% pure dense Recurrent Neural Network** research lab & conversational assistant (**zero Transformer self-attention layers, zero KV cache, constant $O(1)$ recurrent state**) featuring a **weight-space `CalcExpert`** (compiled 24-digit `Base10LinearALU` inside the residual stream — zero external calculator tools) and **6 hand-written native GPU kernels** compiled via `hiprtc` (AMD RDNA 4 `gfx1200`) / `nvrtc` (NVIDIA CUDA).
+
+## 0. Flagship Conversational Assistant: Dice v2 (`595.2M` Pure-RNN, CPU Per-Channel INT8)
+
+* **Architecture** ([models/pure_rnn_frontier.py](models/pure_rnn_frontier.py), [training/train_dice_v2_pure_rnn.py](training/train_dice_v2_pure_rnn.py)): `595.2M` params (`24L, d=896, H=14, DH=64, d_ff=4864, V=151,936`, `GenDeltaVFirstCell` + `qkv_bias`), **`0` Attention Layers**, **`0` KV Cache**, **`6.23 MB` constant $O(1)$ recurrent state**, Layer-22 weight-space `CalcExpert`.
+* **Training & Quantization** ([metrics](results_pure_frontier/dice_v2_qwen25_05b_pure_rnn_metrics.json), [live CPU audit](results_pure_frontier/dice_v2_live_cpu_audit.json)):
+  * **MOHAWK Stage 1** (`Qwen2.5-0.5B-Instruct` → Pure-RNN, `cos=0.9666`, Val PPL `10.08`) → **Stage 2** (`Qwen2.5-3B-Instruct` Chunked Top-128 KD, gentle fused AdamW, Val PPL `7.65`) → **Stage 2.5** (High-EQ Conversational Polish, Val PPL **`7.47`**) → **Stage 4** (100% Frozen-Backbone Layer-22 `CalcExpert`, **`ChatDrift = 0.0000`**, **`Orig-80 = 98.8%`**, **`Conv-45 = 91.1%`**).
+  * **Per-Channel Symmetric Dynamic INT8 + QARC v2 + RMS-Equivariant Readout** (`707.6 MB` disk checkpoint, **`0%` GPU**, **`95.7%` Top-1 FP32 match** vs `56.5%` per-tensor): fluent multi-turn conversation (casual slang, philosophical Q&A, ELI10 science, Python coding) + exact weight-space arithmetic (`784219*306 = 239971014`, `98765*4321 = 426763565`, `15% of 400 = 60`, `17^2 = 289`, while keeping `sqrt(17) ≈ 4.123` strictly `MODE_NOP`).
+* **Launch Live CPU-Only Streaming Web UI & OpenAI API** ([serve/app.py](serve/app.py)):
+  ```powershell
+  $env:CUDA_VISIBLE_DEVICES=""
+  .venv-rocm\Scripts\python.exe serve/app.py --port 7860
+  # Open http://127.0.0.1:7860 (0% GPU load, 6.23 MB O(1) state!)
+  ```
 
 ## 1. 5-Architecture Pure-RNN Frontier Showdown (`pure_rnn_frontier.py`)
 

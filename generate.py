@@ -35,17 +35,43 @@ def load_pure_rnn_checkpoint(path: Path, device: torch.device):
     tokenizer = CorpusBPETokenizer.load(tp)
     if arch in ("pure_kda_rnn", "pure_kda_rnn_int8"):
         model = PureKDARNN(PureRNNConfig(**ckpt["model_kwargs"])).cpu().eval()
-    elif arch in ("frontier_pure_rnn", "frontier_pure_rnn_int8", "frontier_pure_rnn_nalu_int8", "frontier_pure_rnn_calcexpert_int8"):
+    elif arch in (
+        "frontier_pure_rnn",
+        "frontier_pure_rnn_int8",
+        "frontier_pure_rnn_nalu_int8",
+        "frontier_pure_rnn_calcexpert_int8",
+        "frontier_pure_rnn_calcexpert_int8_pc",
+    ):
         model = FrontierPureRNN(FrontierPureConfig(**ckpt["model_kwargs"])).cpu().eval()
     else:
         raise ValueError(f"Unsupported checkpoint arch '{arch}'.")
 
-    if arch == "frontier_pure_rnn_calcexpert_int8":
+    if arch in ("frontier_pure_rnn_calcexpert_int8", "frontier_pure_rnn_calcexpert_int8_pc"):
         # Quantize every block's recurrent cell & SwiGLU FFN to INT8 while keeping CalcExpert ALU exact FP32!
-        for blk in model.blocks:
-            blk.cell = torch.ao.quantization.quantize_dynamic(blk.cell, {torch.nn.Linear}, dtype=torch.qint8)
-            blk.ffn = torch.ao.quantization.quantize_dynamic(blk.ffn, {torch.nn.Linear}, dtype=torch.qint8)
-        model.load_state_dict(ckpt["state_dict"])
+        if arch == "frontier_pure_rnn_calcexpert_int8_pc":
+            pc_qcfg = torch.ao.quantization.QConfig(
+                activation=torch.ao.quantization.PlaceholderObserver.with_args(
+                    dtype=torch.float32, compute_dtype=torch.quint8
+                ),
+                weight=torch.ao.quantization.default_per_channel_weight_observer,
+            )
+            for blk in model.blocks:
+                blk.cell = torch.ao.quantization.quantize_dynamic(blk.cell, {torch.nn.Linear: pc_qcfg})
+                blk.ffn = torch.ao.quantization.quantize_dynamic(blk.ffn, {torch.nn.Linear: pc_qcfg})
+        else:
+            for blk in model.blocks:
+                blk.cell = torch.ao.quantization.quantize_dynamic(blk.cell, {torch.nn.Linear}, dtype=torch.qint8)
+                blk.ffn = torch.ao.quantization.quantize_dynamic(blk.ffn, {torch.nn.Linear}, dtype=torch.qint8)
+        sd = ckpt["state_dict"]  # Preserve OrderedDict._metadata (required by torch.ao.quantized Linear v3!)
+        # Support compact FP16-stored embeddings/head inside INT8 checkpoints (casts cleanly to FP32 & keeps tie!)
+        if "tok_emb.weight" in sd and isinstance(sd["tok_emb.weight"], torch.Tensor) and sd["tok_emb.weight"].dtype == torch.float16:
+            w32 = sd["tok_emb.weight"].float()
+            sd["tok_emb.weight"] = w32
+            if "lm_head.weight" in sd:
+                sd["lm_head.weight"] = w32
+        elif "lm_head.weight" in sd and isinstance(sd["lm_head.weight"], torch.Tensor) and sd["lm_head.weight"].dtype == torch.float16:
+            sd["lm_head.weight"] = sd["lm_head.weight"].float()
+        model.load_state_dict(sd)
         device = torch.device("cpu")
     elif arch == "frontier_pure_rnn_nalu_int8":
         model.blocks = torch.ao.quantization.quantize_dynamic(model.blocks, {torch.nn.Linear}, dtype=torch.qint8)

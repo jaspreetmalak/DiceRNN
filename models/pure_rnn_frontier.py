@@ -92,6 +92,8 @@ class FrontierPureConfig:
     moe_top_k: int = 2                 # Active routed experts per token
     moe_shared_d_ff: int = 0           # Shared expert width (0 => auto ~40% of d_ff, rounded to 32)
     moe_routed_d_ff: int = 0           # Per-routed-expert width (0 => auto iso-FLOP (d_ff - shared)//top_k)
+    # --- Optional Q/K/A/V biases (matches Qwen2.5 self_attn biases for lossless MOHAWK transplant!) ---
+    qkv_bias: bool = False
 
 
 def _l2_norm(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
@@ -208,6 +210,7 @@ class GenDeltaVFirstCell(nn.Module):
         dropout: float = 0.0,
         use_chunked_wy: bool = False,
         wy_chunk_size: int = 16,
+        qkv_bias: bool = False,
     ):
         super().__init__()
         self.d_model, self.n_heads, self.head_dim = d_model, n_heads, d_model // n_heads
@@ -215,10 +218,10 @@ class GenDeltaVFirstCell(nn.Module):
         self.use_chunked_wy = bool(use_chunked_wy)
         self.wy_chunk_size = int(wy_chunk_size)
 
-        self.q_proj = nn.Linear(d_model, d_model, bias=False)
-        self.k_proj = nn.Linear(d_model, d_model, bias=False)
-        self.a_proj = nn.Linear(d_model, d_model, bias=False)  # Dedicated erase-key projection!
-        self.v_proj = nn.Linear(d_model, d_model, bias=False)
+        self.q_proj = nn.Linear(d_model, d_model, bias=qkv_bias)
+        self.k_proj = nn.Linear(d_model, d_model, bias=qkv_bias)
+        self.a_proj = nn.Linear(d_model, d_model, bias=qkv_bias)  # Dedicated erase-key projection!
+        self.v_proj = nn.Linear(d_model, d_model, bias=qkv_bias)
         self.g_proj = nn.Linear(d_model, d_model, bias=False)
 
         self.conv_q = DocIsolatedCausalConv1d(d_model, conv_kernel)
@@ -275,7 +278,20 @@ class GenDeltaVFirstCell(nn.Module):
                 [self.q_proj.weight, self.k_proj.weight, self.a_proj.weight, self.v_proj.weight, self.g_proj.weight],
                 dim=0,
             )
-            zq, zk, za, zv, zg = F.linear(x, w_qkavg).chunk(5, dim=-1)
+            if self.q_proj.bias is not None:
+                b_qkavg = torch.cat(
+                    [
+                        self.q_proj.bias,
+                        self.k_proj.bias,
+                        self.a_proj.bias,
+                        self.v_proj.bias,
+                        torch.zeros_like(self.q_proj.bias),
+                    ],
+                    dim=0,
+                )
+            else:
+                b_qkavg = None
+            zq, zk, za, zv, zg = F.linear(x, w_qkavg, b_qkavg).chunk(5, dim=-1)
             q = _l2_norm(self._conv_silu_z(self.conv_q, zq, doc_ids).view(B, T, H, Dh).transpose(1, 2))
             k_raw = self._conv_silu_z(self.conv_k, zk, doc_ids)
             a_delta = self._conv_silu_z(self.conv_a, za, doc_ids)
@@ -1142,6 +1158,7 @@ class FrontierPureBlock(nn.Module):
             self.cell = GenDeltaVFirstCell(
                 cfg.d_model, cfg.n_heads, layer_idx, cfg.conv_kernel, cfg.dropout,
                 use_chunked_wy=cfg.use_chunked_wy, wy_chunk_size=cfg.wy_chunk_size,
+                qkv_bias=cfg.qkv_bias,
             )
         elif cfg.cell_kind == "titans_momentum":
             self.cell = TitansMomentumCell(cfg.d_model, cfg.n_heads, layer_idx, cfg.conv_kernel, cfg.dropout)
@@ -1184,11 +1201,19 @@ class FrontierPureBlock(nn.Module):
             if cfg.vm_expert_layer == layer_idx else None
         )
 
+    @staticmethod
+    def _rms_match_expert_out(base_x: torch.Tensor, exp_out: torch.Tensor) -> torch.Tensor:
+        """Scale-equivariant expert injection against Pre-Norm Massive Activation spikes (1.0 on normal tokens, 0.0 when idle)."""
+        x_rms = base_x.float().pow(2).mean(dim=-1, keepdim=True).sqrt()
+        scale = (x_rms / 3.2).clamp(min=1.0, max=8.0).to(dtype=exp_out.dtype)
+        return exp_out * scale
+
     def forward(self, x, doc_ids=None, reset_mask=None, v_first=None, calc_targets=None, vm_targets=None):
         h_rec, v_first = self.cell(self.norm1(x), doc_ids=doc_ids, reset_mask=reset_mask, v_first=v_first)
         x = x + h_rec
         h_ffn = self.norm2(x)
         delta = self.ffn(h_ffn)
+        base_x = x + delta
         aux_loss = None
         if isinstance(self.ffn, SparseMoEFFN) and self.ffn.last_aux_loss is not None:
             aux_loss = self.ffn.last_aux_loss
@@ -1197,13 +1222,13 @@ class FrontierPureBlock(nn.Module):
             calc_out, calc_aux = self.calc_expert.forward_train(
                 h_ffn, reset_mask, calc_targets, detach_router=self.detach_router_input
             )
-            delta = delta + calc_out
+            delta = delta + self._rms_match_expert_out(base_x, calc_out)
             aux_loss = calc_aux if aux_loss is None else (aux_loss + calc_aux)
         if self.vm_expert is not None:
             vm_out, vm_aux = self.vm_expert.forward_train(
                 h_ffn, reset_mask, vm_targets, detach_router=self.detach_router_input
             )
-            delta = delta + vm_out
+            delta = delta + self._rms_match_expert_out(base_x, vm_out)
             aux_loss = vm_aux if aux_loss is None else (aux_loss + vm_aux)
         x = x + delta
         return x, v_first, aux_loss
@@ -1219,14 +1244,15 @@ class FrontierPureBlock(nn.Module):
         delta = self.ffn(h_ffn)
         if not has_experts:
             return x_t + delta, new_cell_st, v_first
+        base_x = x_t + delta
         new_st: dict[str, Any] = {"cell": new_cell_st}
         if self.calc_expert is not None:
             calc_out, new_calc_st = self.calc_expert.step(h_ffn, calc_st, reset_mask=reset_mask, trace_log=trace_log)
-            delta = delta + calc_out
+            delta = delta + self._rms_match_expert_out(base_x, calc_out)
             new_st["calc"] = new_calc_st
         if self.vm_expert is not None:
             vm_out, new_vm_st = self.vm_expert.step(h_ffn, vm_st, reset_mask=reset_mask, trace_log=trace_log)
-            delta = delta + vm_out
+            delta = delta + self._rms_match_expert_out(base_x, vm_out)
             new_st["vm"] = new_vm_st
         return x_t + delta, new_st, v_first
 
@@ -1394,11 +1420,22 @@ class FrontierPureRNN(nn.Module):
         loop_logits: list[torch.Tensor] = []
 
         if not self.is_looped:
+            use_gc = bool(getattr(self, "grad_checkpointing", False)) and self.training
             for block in self.blocks:
-                x, v_first, blk_aux = block(
-                    x, doc_ids=doc_ids, reset_mask=reset_mask, v_first=v_first,
-                    calc_targets=calc_targets, vm_targets=vm_targets,
-                )
+                if use_gc:
+                    def _blk_fn(h_in, vf_in, _blk=block):
+                        return _blk(
+                            h_in, doc_ids=doc_ids, reset_mask=reset_mask, v_first=vf_in,
+                            calc_targets=calc_targets, vm_targets=vm_targets,
+                        )
+                    x, v_first, blk_aux = torch.utils.checkpoint.checkpoint(
+                        _blk_fn, x, v_first, use_reentrant=False
+                    )
+                else:
+                    x, v_first, blk_aux = block(
+                        x, doc_ids=doc_ids, reset_mask=reset_mask, v_first=v_first,
+                        calc_targets=calc_targets, vm_targets=vm_targets,
+                    )
                 if blk_aux is not None:
                     router_loss = router_loss + blk_aux
         else:
