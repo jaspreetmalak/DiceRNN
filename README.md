@@ -110,3 +110,13 @@ cmake --build build -j
 ./build/dicernn-train --device gpu --cell gendelta_vfirst --d-model 512 --n-layers 8 --n-heads 8 --d-ff 1344 --vocab 8192 --batch 16 --seq-len 512 --grad-accum 2 --steps 100 --optimizer muon --schedule wsd --save dice_8l_int8.dicernn --export-int8
 ./build/dicernn-cli -m dice_8l_int8.dicernn --bench
 ```
+
+### Linux with AMD ROCm HIP (Native GPU Training via `hipcc` + `rocBLAS`, Zero Python)
+```bash
+# Supports RDNA 3 (gfx1100), RDNA 4 (gfx1200/gfx1201), CDNA 2/3 (gfx90a/gfx942)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDICERNN_ENABLE_HIP=ON -DDICERNN_HIP_ARCH="gfx1201"
+cmake --build build -j
+
+./build/dicernn-train --parity-check --fp32 --cell gendelta_vfirst
+./build/dicernn-train --device gpu --cell gendelta_vfirst --d-model 512 --n-layers 8 --n-heads 8 --d-ff 1344 --vocab 8192 --batch 16 --seq-len 512 --grad-accum 2 --steps 100 --optimizer muon --schedule wsd --save dice_8l_int8.dicernn --export-int8
+```

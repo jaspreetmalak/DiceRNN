@@ -9,7 +9,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(DICERNN_AVX512      "Enable AVX-512F/BW/FMA/F16C SIMD kernels (Zen 4 / Skylake-X+)" ON)
 option(DICERNN_AVX2        "Enable AVX2/FMA/F16C SIMD kernels" ON)
 option(DICERNN_ENABLE_CUDA "Build native CUDA + cuBLAS GPU training backend (kernels/train_gpu.cu)" OFF)
-option(DICERNN_ENABLE_HIP  "Build native ROCm HIP + rocBLAS GPU training backend" OFF)
+option(DICERNN_ENABLE_HIP  "Build native ROCm HIP + rocBLAS GPU training backend (kernels/train_gpu.cu)" OFF)
+set(DICERNN_HIP_ARCH "gfx1100;gfx1200;gfx1201;gfx90a;gfx942" CACHE STRING "AMD GPU offload architectures for ROCm HIP")
+
+if(DICERNN_ENABLE_CUDA AND DICERNN_ENABLE_HIP)
+    message(FATAL_ERROR "Enable either DICERNN_ENABLE_CUDA or DICERNN_ENABLE_HIP, not both.")
+endif()
 
 add_library(dicernn_core STATIC
     src/ops.c
@@ -57,6 +62,48 @@ if(DICERNN_ENABLE_CUDA)
     target_compile_definitions(dicernn_core PUBLIC DICERNN_HAS_CUDA=1)
     target_link_libraries(dicernn_gpu PUBLIC CUDA::cudart CUDA::cublas)
     target_link_libraries(dicernn_core PUBLIC dicernn_gpu)
+endif()
+
+if(DICERNN_ENABLE_HIP)
+    if(DEFINED ENV{ROCM_PATH})
+        list(APPEND CMAKE_PREFIX_PATH "$ENV{ROCM_PATH}")
+    endif()
+    list(APPEND CMAKE_PREFIX_PATH "/opt/rocm")
+
+    find_program(HIPCC_EXECUTABLE NAMES hipcc PATHS "$ENV{ROCM_PATH}/bin" "/opt/rocm/bin" REQUIRED)
+    find_package(hip REQUIRED)
+    find_package(rocblas REQUIRED)
+
+    set(DICERNN_HIP_ARCH_FLAGS "")
+    foreach(_arch ${DICERNN_HIP_ARCH})
+        list(APPEND DICERNN_HIP_ARCH_FLAGS "--offload-arch=${_arch}")
+    endforeach()
+
+    set(DICERNN_HIP_OBJ "${CMAKE_CURRENT_BINARY_DIR}/train_gpu_hip.o")
+    add_custom_command(
+        OUTPUT "${DICERNN_HIP_OBJ}"
+        COMMAND "${HIPCC_EXECUTABLE}"
+            -x hip -c -O3 -std=c++17 -fPIC
+            -D__HIP_PLATFORM_AMD__ -DDICERNN_HAS_HIP=1
+            -I"${CMAKE_CURRENT_SOURCE_DIR}/include"
+            -I"${CMAKE_CURRENT_SOURCE_DIR}/kernels"
+            ${DICERNN_HIP_ARCH_FLAGS}
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/train_gpu.cu"
+            -o "${DICERNN_HIP_OBJ}"
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/train_gpu.cu"
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/dicernn_gpu_common.cuh"
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/conv4_rmsnorm.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/kernels/gendelta_sram.hip"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/dicernn/train.hpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/dicernn/format.h"
+        COMMENT "Compiling native ROCm HIP + rocBLAS training backend (kernels/train_gpu.cu)"
+        VERBATIM
+    )
+    add_custom_target(dicernn_gpu_hip_obj DEPENDS "${DICERNN_HIP_OBJ}")
+    add_dependencies(dicernn_core dicernn_gpu_hip_obj)
+    target_compile_definitions(dicernn_core PUBLIC DICERNN_HAS_HIP=1)
+    target_link_libraries(dicernn_core PUBLIC "${DICERNN_HIP_OBJ}" hip::host roc::rocblas)
 endif()
 
 add_executable(dicernn-cli src/cli_main.cpp)

@@ -67,7 +67,15 @@
     } \
 } while (0)
 
-#if !defined(DICERNN_GPU_HIP)
+#if defined(DICERNN_GPU_HIP)
+#define ROCBLAS_CHECK(call) do { \
+    rocblas_status _st = (call); \
+    if (_st != rocblas_status_success) { \
+        fprintf(stderr, "[dicernn-gpu] rocBLAS error %s:%d: code %d\n", __FILE__, __LINE__, (int)_st); \
+        std::abort(); \
+    } \
+} while (0)
+#else
 #define CUBLAS_CHECK(call) do { \
     cublasStatus_t _st = (call); \
     if (_st != CUBLAS_STATUS_SUCCESS) { \
@@ -1245,7 +1253,9 @@ struct GpuTrainer::Impl {
     bool use_fp16 = true;
     bool use_sram_gendelta = false;
 
-#if !defined(DICERNN_GPU_HIP)
+#if defined(DICERNN_GPU_HIP)
+    rocblas_handle rocblas = nullptr;
+#else
     cublasHandle_t cublas = nullptr;
 #endif
 
@@ -1313,7 +1323,7 @@ struct GpuTrainer::Impl {
     }
 
     void free_batch() {
-        for (void* p : batch_ptrs) if (p) gpuFree(p);
+        for (void* p : batch_ptrs) if (p) (void)gpuFree(p);
         batch_ptrs.clear();
         total_alloc_bytes = base_alloc_bytes;
         alloc_B = 0; alloc_T = 0;
@@ -1321,9 +1331,11 @@ struct GpuTrainer::Impl {
 
     ~Impl() {
         free_batch();
-        for (void* p : owned_ptrs) if (p) gpuFree(p);
+        for (void* p : owned_ptrs) if (p) (void)gpuFree(p);
         owned_ptrs.clear();
-#if !defined(DICERNN_GPU_HIP)
+#if defined(DICERNN_GPU_HIP)
+        if (rocblas) rocblas_destroy_handle(rocblas);
+#else
         if (cublas) cublasDestroy(cublas);
 #endif
     }
@@ -1345,14 +1357,51 @@ struct GpuTrainer::Impl {
         int M, int N, int K,
         int transA, int transB, bool accum
     ) {
-#if !defined(DICERNN_GPU_HIP)
         float alpha = 1.0f;
         float beta  = accum ? 1.0f : 0.0f;
-        cublasOperation_t opB = transB ? CUBLAS_OP_T : CUBLAS_OP_N;
-        cublasOperation_t opA = transA ? CUBLAS_OP_T : CUBLAS_OP_N;
         int ldb = transB ? K : N;
         int lda = transA ? M : K;
         int ldc = N;
+
+#if defined(DICERNN_GPU_HIP)
+        rocblas_operation opB = transB ? rocblas_operation_transpose : rocblas_operation_none;
+        rocblas_operation opA = transA ? rocblas_operation_transpose : rocblas_operation_none;
+
+        if (use_fp16 && M >= 8 && N >= 8 && K >= 8) {
+            size_t szA = (size_t)M * K;
+            size_t szB = (size_t)K * N;
+            const __half* hA = A_f16_pre;
+            const __half* hB = B_f16_pre;
+            if (!hA || !hB) ensure_f16_scratch(szA, szB);
+            if (!hA) {
+                cast_f32_to_f16_kernel<<<(int)((szA + 255) / 256), 256>>>(A, s_f16_a, szA);
+                hA = s_f16_a;
+            }
+            if (!hB) {
+                cast_f32_to_f16_kernel<<<(int)((szB + 255) / 256), 256>>>(B, s_f16_b, szB);
+                hB = s_f16_b;
+            }
+            ROCBLAS_CHECK(rocblas_gemm_ex(
+                rocblas, opB, opA, N, M, K,
+                &alpha,
+                hB, rocblas_datatype_f16_r, ldb,
+                hA, rocblas_datatype_f16_r, lda,
+                &beta,
+                C,  rocblas_datatype_f32_r, ldc,
+                C,  rocblas_datatype_f32_r, ldc,
+                rocblas_datatype_f32_r,
+                rocblas_gemm_algo_standard,
+                0, 0
+            ));
+        } else {
+            ROCBLAS_CHECK(rocblas_sgemm(
+                rocblas, opB, opA, N, M, K,
+                &alpha, B, ldb, A, lda, &beta, C, ldc
+            ));
+        }
+#else
+        cublasOperation_t opB = transB ? CUBLAS_OP_T : CUBLAS_OP_N;
+        cublasOperation_t opA = transA ? CUBLAS_OP_T : CUBLAS_OP_N;
 
         if (use_fp16 && M >= 8 && N >= 8 && K >= 8) {
             size_t szA = (size_t)M * K;
@@ -1545,11 +1594,17 @@ std::string gpu_device_summary() {
     int count = 0;
     if (gpuGetDeviceCount(&count) != gpuSuccess || count <= 0) return "None";
     gpuDeviceProp prop{};
-    gpuGetDeviceProperties(&prop, 0);
+    if (gpuGetDeviceProperties(&prop, 0) != gpuSuccess) return "None";
     char buf[256];
-    snprintf(buf, sizeof(buf), "%s (SM %d.%d, %.1f GB VRAM)",
+#if defined(DICERNN_GPU_HIP)
+    snprintf(buf, sizeof(buf), "%s (%s, %.1f GB VRAM, ROCm HIP)",
+             prop.name, prop.gcnArchName,
+             (double)prop.totalGlobalMem / (1024.0 * 1024.0 * 1024.0));
+#else
+    snprintf(buf, sizeof(buf), "%s (SM %d.%d, %.1f GB VRAM, CUDA)",
              prop.name, prop.major, prop.minor,
              (double)prop.totalGlobalMem / (1024.0 * 1024.0 * 1024.0));
+#endif
     return std::string(buf);
 }
 
@@ -1559,7 +1614,9 @@ GpuTrainer::GpuTrainer(TrainablePureRNN& model) : impl_(std::make_unique<Impl>()
     I.gamma_rank = model.gamma_rank();
     I.use_fp16 = I.cfg.gpu_fp16_tc;
 
-#if !defined(DICERNN_GPU_HIP)
+#if defined(DICERNN_GPU_HIP)
+    ROCBLAS_CHECK(rocblas_create_handle(&I.rocblas));
+#else
     CUBLAS_CHECK(cublasCreate(&I.cublas));
     if (I.use_fp16) {
         CUBLAS_CHECK(cublasSetMathMode(I.cublas, CUBLAS_TENSOR_OP_MATH));

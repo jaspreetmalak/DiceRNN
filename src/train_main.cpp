@@ -99,7 +99,7 @@ int run_grad_check(const TrainConfig& base_cfg) {
     printf("[grad-check] cell=%s loss=%.6f params=%llu\n",
            cell_name(cfg.cell_kind), loss0, (unsigned long long)model.total_params());
 
-    const float eps = 2e-3f;
+    const float eps = 5e-4f;
     double max_rel = 0.0, max_abs = 0.0;
     std::string worst_name;
     int checked = 0;
