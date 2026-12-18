@@ -1,0 +1,47 @@
+{
+  "timestamp_utc": "2026-12-18T19:58:00Z",
+  "engine": "DiceRNN 100% Pure C11/C++20 + CUDA/cuBLAS (0 Python, 0 PyTorch)",
+  "gpu_hardware": "NVIDIA Tesla T4 (SM 7.5, 15360 MiB VRAM, Colab CLI, 0.09 CU total)",
+  "cpu_hardware": "AMD Ryzen 7 7800X3D (8C/16T, AVX-512F+BW+FMA+F16C, 0% local GPU)",
+  "gpu_vs_cpu_parity": {
+    "gendelta_vfirst_fp32": { "cpu_loss": 4.927399, "gpu_loss": 4.927399, "loss_diff": 4.768e-7, "max_grad_l2_rel": 3.139e-6 },
+    "kda_fp32":             { "cpu_loss": 4.875129, "gpu_loss": 4.875129, "loss_diff": 0.0,      "max_grad_l2_rel": 2.618e-6 },
+    "titans_momentum_fp32": { "cpu_loss": 4.889747, "gpu_loss": 4.889747, "loss_diff": 0.0,      "max_grad_l2_rel": 5.311e-6 },
+    "gendelta_vfirst_fp16tc_srambf16": { "cpu_loss": 4.927399, "gpu_loss": 4.927420, "loss_diff": 2.098e-5, "max_grad_l2_rel": 2.813e-3 }
+  },
+  "tesla_t4_training_benchmarks": {
+    "shape": "8L d=512 H=8 (Dh=64) d_ff=1344 V=8192 (35.82M params), T=512, 16384 tok/step, Full BPTT",
+    "pytorch_eager_pure_python_loop": { "status": "OOM", "vram_gb": ">14.56" },
+    "pytorch_phase1_eager_custom_cuda_baseline": { "tok_s": 5412, "ms_per_step": 3027, "peak_vram_gb": 12.29 },
+    "pytorch_8l_dense_custom_cuda_baseline":     { "tok_s": 8770, "ms_per_step": 1868, "peak_vram_gb": 3.72, "note": "B=8 accum=4 w/ grad ckpt" },
+    "pytorch_phase3b_compiled_srambf16_muon":    { "tok_s": 9415, "ms_per_step": 1740, "peak_vram_gb": 10.37 },
+    "cpp_cuda_muon_b16_accum2":  { "tok_s": 18738.2, "ms_per_step": 874.4, "peak_vram_gb": 6.31, "speedup_vs_eager": 3.46, "speedup_vs_8l_dense": 2.14, "speedup_vs_compiled": 1.99 },
+    "cpp_cuda_muon_b32_accum1":  { "tok_s": 17848.6, "ms_per_step": 917.9, "peak_vram_gb": 12.08 },
+    "cpp_cuda_adamw_b16_accum2": { "tok_s": 19205.9, "ms_per_step": 853.1, "peak_vram_gb": 6.41, "speedup_vs_eager": 3.55, "speedup_vs_8l_dense": 2.19, "speedup_vs_compiled": 2.04 },
+    "cpp_cuda_40step_convergence_and_int8_export": {
+      "steps": 40,
+      "tokens": 655360,
+      "loss_start": 9.0894,
+      "loss_end": 1.9234,
+      "avg_tok_s": 17094.2,
+      "exported_int8_dicernn_mb": 39.0,
+      "linux_cli_load_s": 0.002,
+      "linux_cli_decode_tok_s": 195.94
+    },
+    "cpp_cuda_24l_304m_scale_t4": {
+      "shape": "24L d=896 H=14 (Dh=64) d_ff=2432 V=8192 (304.26M params), B=4 T=512 accum=4 = 8192 tok/step",
+      "tok_s": 2154.9,
+      "ms_per_step": 3801.6,
+      "peak_vram_gb": 11.28,
+      "loss_start": 8.9155,
+      "loss_end": 8.4524
+    }
+  },
+  "local_cpu_avx512_training_benchmark": {
+    "shape": "4L d=256 H=4 (Dh=64) d_ff=640 V=4096 (4.88M params), B=4 T=128 = 512 tok/step, FP32 BPTT + Muon NS5 + WSD",
+    "tok_s": 1420.9,
+    "ms_per_step": 360.3,
+    "loss_start": 8.3457,
+    "loss_end": 8.2041
+  }
+}

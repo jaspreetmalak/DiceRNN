@@ -1,16 +1,21 @@
-# Virtual environments & Python caches
-.venv/
-.venv-rocm/
-venv/
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-*.egg-info/
+# C/C++ build artifacts & IDE files
 build/
-dist/
+cmake-build-*/
+*.exe
+*.dll
+*.so
+*.dylib
+*.lib
+*.a
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+.vs/
 
 # Model weights, binary shards, archives & downloaded corpora
+*.dicernn
 *.pt
 *.pth
 *.ckpt
@@ -27,8 +32,12 @@ data/
 results_gpu/
 results_pure_frontier/checkpoints/
 
+# Legacy virtual environments (if present locally)
+.venv/
+.venv-rocm/
+venv/
+
 # Compiled GPU kernel caches & LaTeX build artifacts
-hip_kernels/.cache/
 *.hsaco
 *.cubin
 *.ptx
@@ -40,7 +49,6 @@ paper/*.bbl
 paper/*.blg
 paper/*.toc
 paper/*.synctex.gz
-experiments/results_v3/wikitext2_train_clean.txt
 
 # Environment secrets, logs & OS junk
 .env
