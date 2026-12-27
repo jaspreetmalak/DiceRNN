@@ -24,6 +24,8 @@ add_library(dicernn_core STATIC
     src/model.cpp
     src/server.cpp
     src/train_cpu.cpp
+    src/self_wsp.cpp
+    src/pulse_rnn.cpp
 )
 
 target_include_directories(dicernn_core PUBLIC
@@ -115,11 +117,17 @@ target_link_libraries(dicernn-server PRIVATE dicernn_core)
 add_executable(dicernn-train src/train_main.cpp)
 target_link_libraries(dicernn-train PRIVATE dicernn_core)
 
+add_executable(dicernn-wsp src/wsp_main.cpp)
+target_link_libraries(dicernn-wsp PRIVATE dicernn_core)
+
+add_executable(dicernn-pulse src/pulse_main.cpp)
+target_link_libraries(dicernn-pulse PRIVATE dicernn_core)
+
 add_executable(dicernn-tests tests/test_dicernn.cpp)
 target_link_libraries(dicernn-tests PRIVATE dicernn_core)
 
 if(MSVC)
-    foreach(tgt dicernn-cli dicernn-server dicernn-train dicernn-tests)
+    foreach(tgt dicernn-cli dicernn-server dicernn-train dicernn-wsp dicernn-pulse dicernn-tests)
         target_compile_options(${tgt} PRIVATE /W3 /O2)
         target_compile_definitions(${tgt} PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX)
     endforeach()

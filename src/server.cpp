@@ -65,6 +65,9 @@ const char* HTML_PAGE = R"HTML(<!doctype html>
   .msg.bot { align-self: flex-start; background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
   .msg-stats { margin-top: 6px; font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; display: flex; flex-wrap: wrap; gap: 8px; }
   .expert-tag { color: var(--amber); background: rgba(245,158,11,0.14); padding: 1px 6px; border-radius: 4px; }
+  details.think-box { margin-bottom: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.28); font-size: 12.5px; color: var(--muted); }
+  details.think-box summary { cursor: pointer; font-weight: 600; color: var(--accent); user-select: none; }
+  select.effort-sel { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
   form { display: flex; gap: 8px; }
   textarea { flex: 1; resize: none; min-height: 46px; max-height: 140px; padding: 10px 14px; border-radius: var(--radius); background: var(--panel); color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 16px; outline: none; }
   textarea:focus { border-color: var(--accent); }
@@ -91,8 +94,16 @@ const char* HTML_PAGE = R"HTML(<!doctype html>
     <button class="mode-btn" data-mode="calc">Exact Math</button>
     <button class="mode-btn" data-mode="raw">Raw Prompt</button>
     <div class="controls">
+      <label>Reasoning
+        <select id="effort" class="effort-sel">
+          <option value="none">Off</option>
+          <option value="low">Low (R=1)</option>
+          <option value="medium" selected>Med (R=2)</option>
+          <option value="high">High (R=3)</option>
+        </select>
+      </label>
       <label>Temp <input id="temp" type="range" min="0" max="1.2" step="0.05" value="0.55" /><span id="tempVal">0.55</span></label>
-      <label>Tokens <input id="maxTok" type="range" min="16" max="256" step="16" value="128" /><span id="tokVal">128</span></label>
+      <label>Tokens <input id="maxTok" type="range" min="32" max="2048" step="32" value="512" /><span id="tokVal">512</span></label>
       <button class="mode-btn" id="clearBtn" type="button">Clear</button>
     </div>
   </div>
@@ -118,14 +129,41 @@ let sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("s
 const chat = document.getElementById("chat"), input = document.getElementById("input");
 const tempEl = document.getElementById("temp"), tempVal = document.getElementById("tempVal");
 const tokEl = document.getElementById("maxTok"), tokVal = document.getElementById("tokVal");
+const effortEl = document.getElementById("effort");
 const sendBtn = document.getElementById("sendBtn");
+
+function renderBotText(container, rawText) {
+  const s = rawText || "";
+  const i0 = s.indexOf("<think>");
+  if (i0 === -1) { container.textContent = s; return; }
+  const i1 = s.indexOf("</think>", i0 + 7);
+  container.innerHTML = "";
+  const thought = (i1 === -1) ? s.slice(i0 + 7) : s.slice(i0 + 7, i1);
+  const ans = (i1 === -1) ? "" : s.slice(i1 + 8).replace(/^\n+/, "");
+  if (thought.trim().length > 0 || i1 === -1) {
+    const det = document.createElement("details");
+    det.className = "think-box";
+    if (i1 === -1) det.open = true;
+    const sum = document.createElement("summary");
+    sum.textContent = (i1 === -1) ? "Thinking..." : "Reasoning trace";
+    const pre = document.createElement("div");
+    pre.style.marginTop = "6px";
+    pre.textContent = thought.trim();
+    det.appendChild(sum); det.appendChild(pre);
+    container.appendChild(det);
+  }
+  const ansSpan = document.createElement("div");
+  ansSpan.textContent = ans;
+  container.appendChild(ansSpan);
+}
 
 fetch("/health").then(r => r.json()).then(d => {
   document.getElementById("titleName").textContent = `Dice · Pure-RNN ${d.params_m}M`;
-  document.getElementById("titlePill").textContent = `C/C++ ${d.simd} · ${d.ckpt_mb} MB · 0% GPU`;
+  document.getElementById("titlePill").textContent = `C/C++ ${d.simd} · ${d.ckpt_mb} MB · 0% GPU` + (d.wsp_enabled ? " · Model-WSP" : "");
   document.getElementById("modelMeta").textContent = `${d.state_mb} MB O(1) state · 0 Attention · 0 KV Cache`;
   document.getElementById("welcomeMsg").textContent =
-    `Ready! Native C/C++ Pure Dense RNN (${d.params_m}M params, 0 Attention, 0 KV Cache, ${d.state_mb} MB O(1) state on CPU INT8) with Layer-${d.calc_layer} CalcExpert. Type anything below or tap an example.`;
+    `Ready! Native C/C++ Pure Dense RNN (${d.params_m}M params, 0 Attention, 0 KV Cache, ${d.state_mb} MB O(1) state on CPU INT8) with Layer-${d.calc_layer} CalcExpert` +
+    (d.wsp_enabled ? " + Live Model-Level Self-WSP." : ".") + " Type anything below or tap an example.";
 });
 
 function setMode(m) {
@@ -161,7 +199,7 @@ document.getElementById("form").addEventListener("submit", async e => {
     const reqMessages = mode === "chat" ? [...chatHistory, {role: "user", content: raw}] : [];
     const resp = await fetch("/api/stream", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ prompt: raw, messages: reqMessages, session_id: sessionId, mode, temperature: parseFloat(tempEl.value), max_tokens: parseInt(tokEl.value, 10) }),
+      body: JSON.stringify({ prompt: raw, messages: reqMessages, session_id: sessionId, mode, reasoning_effort: effortEl.value, temperature: parseFloat(tempEl.value), max_tokens: parseInt(tokEl.value, 10) }),
     });
     const reader = resp.body.getReader(); const decoder = new TextDecoder(); let buf = "";
     while (true) {
@@ -171,11 +209,12 @@ document.getElementById("form").addEventListener("submit", async e => {
       for (const part of parts) {
         if (!part.startsWith("data: ")) continue;
         const msg = JSON.parse(part.slice(6));
-        if (msg.type === "token") { bodySpan.textContent = msg.text; statsDiv.textContent = `${msg.n_tokens} tok · ${msg.tok_per_s} tok/s`; chat.scrollTop = chat.scrollHeight; }
+        if (msg.type === "token") { renderBotText(bodySpan, msg.text); statsDiv.textContent = `${msg.n_tokens} tok · ${msg.tok_per_s} tok/s`; chat.scrollTop = chat.scrollHeight; }
         else if (msg.type === "done") {
-          bodySpan.textContent = msg.text;
+          renderBotText(bodySpan, msg.text);
           if (mode === "chat") { chatHistory.push({role: "user", content: raw}); chatHistory.push({role: "assistant", content: msg.text}); }
           let html = `<span>${msg.n_tokens} tok · ${msg.tok_per_s} tok/s · ${msg.elapsed_s}s</span>`;
+          if (msg.wsp_edits && msg.wsp_edits > 0) html += `<span class="expert-tag" style="color:var(--green);background:rgba(16,185,129,0.14)">Model-WSP: ${msg.wsp_edits} edits</span>`;
           if (msg.experts && msg.experts.length) html += `<span class="expert-tag">Expert Fired: ${msg.experts.join(", ")}</span>`;
           statsDiv.innerHTML = html;
         }
@@ -352,9 +391,51 @@ void send_http(sock_t s, int code, const char* status, const char* ctype, const 
 
 } // namespace
 
-HttpServer::HttpServer(PureRnnModel& model) : model_(model) {
+HttpServer::HttpServer(PureRnnModel& model, bool enable_wsp, const std::string& wsp_patch_path)
+    : model_(model) {
     auto uids = model_.tokenizer().encode("user");
     if (!uids.empty()) user_tid_ = uids[0];
+
+    bool auto_wsp = (model_.header().flags & DICERNN_FLAG_MODEL_WSP) != 0;
+    wsp_enabled_ = enable_wsp || auto_wsp || !wsp_patch_path.empty();
+    if (wsp_enabled_) {
+        wsp_template_ = model_.init_state();
+        if (!wsp_template_.wsp.cfg.enabled) {
+            ModelWspConfig wc{};
+            wc.enabled = true;
+            model_.enable_wsp(wsp_template_, wc);
+        }
+        if (!wsp_patch_path.empty()) {
+            if (!model_.load_wsp_patch(wsp_template_, wsp_patch_path)) {
+                fprintf(stderr, "[DiceRNN WSP] Warning: failed to load sidecar %s\n", wsp_patch_path.c_str());
+            } else {
+                printf("[DiceRNN WSP] Loaded sidecar patch %s (%llu edits)\n",
+                       wsp_patch_path.c_str(), (unsigned long long)wsp_template_.wsp.edits_applied);
+            }
+        } else if (wsp_template_.wsp.ret_out_rank == 0) {
+            model_.calibrate_wsp_retention(wsp_template_, {
+                "Who are you?",
+                "whats 784219*306",
+                "whats 15% of 400",
+                "what do you know about life"
+            });
+            printf("[DiceRNN WSP] Calibrated retention nullspace (ret_out rank=%d)\n",
+                   wsp_template_.wsp.ret_out_rank);
+        }
+        model_.set_wsp_adapting(wsp_template_, false);
+    }
+}
+
+ModelState HttpServer::make_fresh_state(int num_loops) const {
+    if (wsp_enabled_ && (num_loops <= 0 || num_loops == (int)model_.header().loop_iters)) return wsp_template_;
+    auto st = model_.init_state(num_loops);
+    if (wsp_enabled_) {
+        ModelWspConfig wc{};
+        wc.enabled = true;
+        model_.enable_wsp(st, wc);
+        model_.set_wsp_adapting(st, false);
+    }
+    return st;
 }
 
 bool HttpServer::serve(const std::string& host, int port) {
@@ -382,10 +463,11 @@ bool HttpServer::serve(const std::string& host, int port) {
         return false;
     }
 
-    printf("[DiceRNN C++ Server Ready] http://%s:%d | %s (%.1f MB) | %.1fM params | %.2f MB O(1) state | %s | %d threads | 0%% GPU (loaded in %.3fs)\n",
+    printf("[DiceRNN C++ Server Ready] http://%s:%d | %s (%.1f MB) | %.1fM params | %.2f MB O(1) state | %s | %d threads | 0%% GPU%s (loaded in %.3fs)\n",
            host.c_str(), port, model_.model_name().c_str(), model_.file_mb(),
            (double)model_.header().total_params / 1e6, model_.state_memory_kb() / 1024.0,
-           dicernn_simd_info(), model_.num_threads(), model_.load_seconds());
+           dicernn_simd_info(), model_.num_threads(),
+           wsp_enabled_ ? " | Model-WSP LIVE" : "", model_.load_seconds());
     fflush(stdout);
 
     while (true) {
@@ -443,6 +525,7 @@ void HttpServer::handle_client(uintptr_t sock_handle) {
            << "\"state_mb\":" << std::setprecision(2) << (model_.state_memory_kb() / 1024.0) << ","
            << "\"calc_layer\":" << model_.header().calc_expert_layer << ","
            << "\"vm_layer\":" << model_.header().vm_expert_layer << ","
+           << "\"wsp_enabled\":" << (wsp_enabled_ ? "true" : "false") << ","
            << "\"device\":\"cpu\",\"backend\":\"c++\",\"simd\":\"" << json_escape(dicernn_simd_info()) << "\","
            << "\"threads\":" << model_.num_threads() << ","
            << "\"load_s\":" << std::setprecision(3) << model_.load_seconds() << "}";
@@ -465,17 +548,31 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
     std::string prompt     = root.get_str("prompt", "");
     std::string mode       = root.get_str("mode", "chat");
     std::string session_id = root.get_str("session_id", "");
+    std::string effort     = root.get_str("reasoning_effort", "none");
     float temperature      = (float)root.get_num("temperature", 0.55);
-    int   max_tokens       = std::max(1, std::min(512, (int)root.get_num("max_tokens", 128)));
+    int   max_tokens       = std::max(1, std::min(2048, (int)root.get_num("max_tokens", 128)));
+
+    int num_loops = 0;
+    if (model_.header().loop_iters > 1) {
+        if (effort == "low")         num_loops = 1;
+        else if (effort == "medium") num_loops = 2;
+        else if (effort == "high")   num_loops = 3;
+    }
 
     std::vector<PureRnnModel::ChatMsg> msgs;
+    bool has_sys = false;
     auto mit = root.obj.find("messages");
     if (mit != root.obj.end() && mit->second.type == JsonVal::Arr) {
         for (const auto& item : mit->second.arr) {
             if (item.type == JsonVal::Obj) {
-                msgs.push_back({item.get_str("role"), item.get_str("content")});
+                std::string r = item.get_str("role");
+                if (r == "system") has_sys = true;
+                msgs.push_back({r, item.get_str("content")});
             }
         }
+    }
+    if (mode == "chat" && !has_sys && (effort == "low" || effort == "medium" || effort == "high")) {
+        msgs.insert(msgs.begin(), {"system", "Reasoning: " + effort});
     }
 
     const char* sse_hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
@@ -504,7 +601,7 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
         auto sit = sessions_.find(session_id);
         if (sit != sessions_.end()) {
             const auto& c_ids = sit->second.ids;
-            if (!c_ids.empty() && p_ids.size() > c_ids.size() &&
+            if (!c_ids.empty() && sit->second.num_loops == num_loops && p_ids.size() > c_ids.size() &&
                 std::equal(c_ids.begin(), c_ids.end(), p_ids.begin())) {
                 st = sit->second.state;
                 start_t = c_ids.size();
@@ -512,10 +609,11 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
             }
         }
     }
-    if (!reused) st = model_.init_state();
+    if (!reused) st = make_fresh_state(num_loops);
 
     std::vector<float> logits((size_t)V);
     std::vector<ExpertEvent> trace_log;
+    if (st.wsp.cfg.enabled) model_.set_wsp_adapting(st, true);
     for (size_t t = start_t; t < p_ids.size(); ++t) {
         int32_t tv = p_ids[t];
         if (is_chatml && tv == model_.header().im_start_id && t + 1 < p_ids.size() && p_ids[t + 1] == user_tid_) {
@@ -523,8 +621,9 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
             trace_log.clear();
         }
         bool need_logits = (t + 1 == p_ids.size());
-        model_.step(tv, st, need_logits ? logits.data() : nullptr, isolate, &trace_log);
+        model_.step(tv, st, need_logits ? logits.data() : nullptr, isolate, &trace_log, num_loops);
     }
+    if (st.wsp.cfg.enabled) model_.set_wsp_adapting(st, false);
 
     std::mt19937 rng((uint32_t)std::chrono::high_resolution_clock::now().time_since_epoch().count());
     std::vector<int32_t> gen_ids;
@@ -546,20 +645,23 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
         std::string chunk = ev.str();
         if (!send_all(cli, chunk.data(), chunk.size())) break;
 
-        model_.step(nxt, st, logits.data(), isolate, &trace_log);
+        model_.step(nxt, st, logits.data(), isolate, &trace_log, num_loops);
     }
+
+    uint64_t wsp_edits = st.wsp.cfg.enabled ? st.wsp.edits_applied : 0;
 
     /* Advance cached O(1) state through `<|im_end|>\n` for instant next turn! */
     if (mode == "chat" && !session_id.empty() && is_chatml) {
+        if (st.wsp.cfg.enabled) model_.set_wsp_adapting(st, false);
         std::vector<int32_t> close_ids = { model_.header().im_end_id };
         auto nl = model_.tokenizer().encode("\n");
         close_ids.insert(close_ids.end(), nl.begin(), nl.end());
-        for (int32_t cid : close_ids) model_.step(cid, st, nullptr, false, nullptr);
+        for (int32_t cid : close_ids) model_.step(cid, st, nullptr, false, nullptr, num_loops);
         std::vector<int32_t> full_ids = p_ids;
         full_ids.insert(full_ids.end(), gen_ids.begin(), gen_ids.end());
         full_ids.insert(full_ids.end(), close_ids.begin(), close_ids.end());
         uint64_t now_ts = (uint64_t)std::chrono::steady_clock::now().time_since_epoch().count();
-        sessions_[session_id] = SessionEntry{std::move(full_ids), std::move(st), now_ts};
+        sessions_[session_id] = SessionEntry{std::move(full_ids), std::move(st), num_loops, now_ts};
         if (sessions_.size() > 4) {
             auto oldest = std::min_element(sessions_.begin(), sessions_.end(),
                                            [](const auto& a, const auto& b) { return a.second.ts < b.second.ts; });
@@ -584,6 +686,7 @@ void HttpServer::handle_stream(uintptr_t sock_handle, const std::string& body) {
             << "\",\"n_tokens\":" << gen_ids.size()
             << ",\"tok_per_s\":" << std::setprecision(1) << ((double)gen_ids.size() / elapsed)
             << ",\"elapsed_s\":" << std::setprecision(2) << elapsed
+            << ",\"wsp_edits\":" << wsp_edits
             << ",\"experts\":[";
     for (size_t i = 0; i < experts.size(); ++i) {
         if (i) done_js << ",";
@@ -599,20 +702,32 @@ void HttpServer::handle_oai_chat(uintptr_t sock_handle, const std::string& body)
     JsonParser jp{body};
     JsonVal root = jp.parse_val();
     float temperature = (float)root.get_num("temperature", 0.55);
-    int   max_tokens  = std::max(1, std::min(512, (int)root.get_num("max_tokens", 128)));
+    int   max_tokens  = std::max(1, std::min(2048, (int)root.get_num("max_tokens", 256)));
+    std::string effort = root.get_str("reasoning_effort", "none");
+    int num_loops = 0;
+    if (model_.header().loop_iters > 1) {
+        if (effort == "low")         num_loops = 1;
+        else if (effort == "medium") num_loops = 2;
+        else if (effort == "high")   num_loops = 3;
+    }
 
     std::vector<PureRnnModel::ChatMsg> msgs;
     std::string user_msg;
+    bool has_sys = false;
     auto mit = root.obj.find("messages");
     if (mit != root.obj.end() && mit->second.type == JsonVal::Arr) {
         for (const auto& item : mit->second.arr) {
             if (item.type == JsonVal::Obj) {
                 std::string r = item.get_str("role");
                 std::string c = item.get_str("content");
+                if (r == "system") has_sys = true;
                 msgs.push_back({r, c});
                 if (r == "user") user_msg = c;
             }
         }
+    }
+    if (!has_sys && (effort == "low" || effort == "medium" || effort == "high")) {
+        msgs.insert(msgs.begin(), {"system", "Reasoning: " + effort});
     }
 
     std::string formatted = model_.format_prompt(user_msg, "chat", msgs);
@@ -627,14 +742,16 @@ void HttpServer::handle_oai_chat(uintptr_t sock_handle, const std::string& body)
     sp.presence_penalty   = (temperature > 0.0f) ? 0.10f : 0.0f;
 
     std::lock_guard<std::mutex> lk(gen_mu_);
-    ModelState st = model_.init_state();
+    ModelState st = make_fresh_state(num_loops);
     std::vector<float> logits((size_t)model_.header().vocab_size);
+    if (st.wsp.cfg.enabled) model_.set_wsp_adapting(st, true);
     for (size_t t = 0; t < p_ids.size(); ++t) {
         if (is_chatml && p_ids[t] == model_.header().im_start_id && t + 1 < p_ids.size() && p_ids[t + 1] == user_tid_) {
             model_.clear_expert_states(st);
         }
-        model_.step(p_ids[t], st, (t + 1 == p_ids.size()) ? logits.data() : nullptr, isolate, nullptr);
+        model_.step(p_ids[t], st, (t + 1 == p_ids.size()) ? logits.data() : nullptr, isolate, nullptr, num_loops);
     }
+    if (st.wsp.cfg.enabled) model_.set_wsp_adapting(st, false);
 
     std::mt19937 rng((uint32_t)std::chrono::high_resolution_clock::now().time_since_epoch().count());
     std::vector<int32_t> gen_ids;
@@ -642,7 +759,7 @@ void HttpServer::handle_oai_chat(uintptr_t sock_handle, const std::string& body)
         int32_t nxt = model_.sample(logits.data(), gen_ids, sp, rng, model_.is_expert_reading(st));
         if (model_.is_stop_token(nxt)) break;
         gen_ids.push_back(nxt);
-        model_.step(nxt, st, logits.data(), isolate, nullptr);
+        model_.step(nxt, st, logits.data(), isolate, nullptr, num_loops);
     }
     std::string reply = model_.tokenizer().decode(gen_ids, true);
 

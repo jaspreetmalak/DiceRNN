@@ -54,5 +54,8 @@ paper/*.synctex.gz
 .env
 .env.*
 *.log
+*.pyc
+__pycache__/
+*.dwsp
 .DS_Store
 Thumbs.db

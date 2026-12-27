@@ -26,6 +26,76 @@ A zero-dependency **C11 / C++20 + CUDA/HIP** implementation of the **Dice Pure-R
 | **Dice v1 (`183.5M`)** | 30L `GenDeltaVFirst` + Layer-28 `CalcExpert` + `VMExpert` (INT8) | `5.01 MB` | `207.5 MB` | **`0.012s`** | **`66.50 tok/s`** (`15.0 ms/tok`) | **`8×–10×` decode** |
 | **Titans-TTT-MLP (`30.7M`)** | 8L `TitansTTTMLP` (2nd-order momentum + chunked nonlinear 2-layer SiLU MLP) + Layer-5 `CalcExpert` + `VMExpert` | `6.14 MB` | `34.5 MB` | **`0.001s`** | **`324.81 tok/s`** (`3.1 ms/tok`) | **`5.3×` decode** |
 
+## Self-WSP+ — Plateau-Fixed Forward-Only Weight-Space Programming (`0` Backprop)
+
+Native C++20 implementation of **Self-WSP** ([arXiv:2611.28833](https://arxiv.org/abs/2611.28833)) + **5-part plateau & drift fix** ([include/dicernn/self_wsp.hpp](include/dicernn/self_wsp.hpp), [src/self_wsp.cpp](src/self_wsp.cpp), [src/wsp_main.cpp](src/wsp_main.cpp)):
+
+1. **Causal Forward Sensitivity + UCB1 Meta-Bandit**: eliminates Layer-0 fixation (`47.1% → 3.7%`) and automatically pivots across `tok_emb`, `o_proj`, and `ffn.w_down` as layers saturate.
+2. **FWSP Residual/Readout Credit + Activation-Aligned Subspace Edits** ([arXiv:2611.34612](https://arxiv.org/abs/2611.34612)): breaks the scalar/rank-1 edit ceiling using pure forward activations and antithetic 2-point probes (zero backprop).
+3. **Continuous Loss+Margin Surrogate + Rotating Practice + Strict Val Gate + 5-Point Line Search**: kills practice-set overfitting and flat 0/1 accuracy stalls.
+4. **Forward-Only Retention-Orthogonal Subspace Projection (`U_ret`, `1.4e-8` nullspace leakage)**: prevents round-over-round catastrophic forgetting.
+5. **Closed-Loop Adaptive Editor Ledger**: per-tensor EMA credit, directional edit momentum, and cosine trust-region restarts.
+
+| 36-Round Showdown (`4L d=96 GenDeltaVFirst`, **0 Backprop**) | Val Loss | Unseen Test Loss | Test Acc | Late Gain (R13–36) | Retention Drift | Layer-0 Share |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Vanilla Self-WSP (`arXiv:2611.28833`) | `4.170 → 4.151` | `4.224 → 4.160` | `0.0%` | `+0.0007` *(stalled)* | `+0.4210` | `47.1%` |
+| Random-WSP (`arXiv:2611.28833` baseline) | `4.170 → 4.114` | `4.224 → 4.126` | `0.0%` | `+0.0510` | `+0.0271` | `16.7%` |
+| **`Self-WSP+` (Plateau-Fixed)** | **`4.170 → 2.817`** | **`4.224 → 3.034`** | **`9.4%`** | **`+0.0474` test / `+0.1604` val** | **`+0.0089`** (`47×` safer) | **`3.7%`** |
+
+```powershell
+# Run 3-way Self-WSP showdown & export self-improved Per-Channel INT8 .dicernn
+.\build\Release\dicernn-wsp.exe --compare --rounds 36 --report results_pure_frontier/self_wsp_plateau_fix.json --save out_wsp_int8.dicernn --export-int8
+```
+
+## Model-Level Live Self-WSP (Inference-Agnostic, $O(1)$ Memory, `0` Backprop)
+
+Self-WSP is built directly inside `PureRnnModel::step()` and the `.dicernn` format (`DICERNN_FLAG_MODEL_WSP`), so **any** inference runner (`dicernn-cli`, `dicernn-server`, OpenAI `/v1/chat/completions`, or custom C/C++ caller) gets live online weight-space adaptation over read-only zero-copy `mmap` INT8/FP16 weights:
+
+- **Zero-Copy Additive Low-Rank Patches + 64-Slot Sparse `lm_head`**: $y = W_{\text{base}}\,x + \sum_{k=1}^{r}(V_k \cdot x)\,U_k$ on the top 4 blocks (`o_proj`, `ffn`) + pre-readout `h_norm` + sparse token-row deltas (`< 900 KB` portable `.dwsp` sidecar on `595.2M` Dice v2!).
+- **Exact Online Forward-Only Credit + Surprise Gate**: computes exact next-token NLL surprise and $O(K\cdot D)$ forward residual credit (`0` backprop, `0` labels), firing only when surprise exceeds threshold.
+- **Exact Retention Nullspace Protection ($U_{\text{ret}}$)**: every rank-1 key $V_k$ and sparse `lm_head` delta is projected strictly orthogonal to calibrated/baked retention bases (`max |patch · U_ret| = 1.55e-08`), preserving all general & `CalcExpert` math capabilities.
+
+| Live Benchmark on Pretrained **Dice v2 `595.2M` INT8** (`0` Backprop · `0%` GPU) | Model-WSP OFF | Model-WSP ON (Live) | Delta / Verification |
+| :--- | :---: | :---: | :---: |
+| **Novel Domain Perplexity** (115-tok stream) | `304.27` (`NLL 5.718`) | **`22.40`** (`NLL 3.109`) | **`13.58×` lower PPL** (`277` live edits) |
+| **Anchor Retention NLL** | `2.9566` | **`2.9376`** | **`-0.0190` nats** (`1.55e-08` nullspace orth) |
+| **Canonical Live Chat + 24-Digit Math Probes** | `8/8` | **`8/8`** | **Zero catastrophic forgetting** |
+| **Steady CPU Decode Throughput** | `39.15 tok/s` | **`39.16 tok/s`** | **`-0.02%` overhead** (literally free!) |
+| **`.dwsp` Sidecar Reload / `clear_wsp_patches()`** | — | **`0.00e+00` diff** | **Bit-exact save, load & instant rollback** |
+
+```powershell
+# Run live Model-Level Self-WSP benchmark on Dice v2 (595.2M INT8, 0% GPU)
+.\build\Release\dicernn-cli.exe --wsp-bench --wsp-json results_pure_frontier/model_level_wsp_bench.json
+
+# Interactive CLI or Web Chat Server with Live Model-Level Self-WSP & persistent .dwsp sidecar
+.\build\Release\dicernn-cli.exe --chat --wsp --wsp-save session.dwsp
+.\build\Release\dicernn-server.exe --port 7860 --wsp
+```
+
+## OmniPulse-RNN — Discovered Tokenizer-Free Multi-Modal Pure-RNN (`0` Tokenizer · `0` Attention · `0` Modality Labels)
+
+Native C++20 + CUDA/cuBLAS tokenizer-free architecture ([include/dicernn/pulse_rnn.hpp](include/dicernn/pulse_rnn.hpp), [src/pulse_rnn.cpp](src/pulse_rnn.cpp), [include/dicernn/omni_bytes.hpp](include/dicernn/omni_bytes.hpp), [kernels/pulse_gpu.cu](kernels/pulse_gpu.cu)) reading **any raw byte stream (`0x00..0xFF`)**—3D meshes, binary audio, raw images, C++ code, and UTF-8 text—in ONE unified $O(1)$-state model:
+
+1. **Universal `BitWave + Multi-Scale HashNgram` Byte Stem**: pairs exact byte & rolling 2/3/4-byte FNV-1a hashes with 12 deterministic continuous+bitplane geometry features (`[b/255, Δb/255, sin/cos, bit0..bit7]`)—exposing audio waveform slopes, pixel gradients, IEEE-754 float bits, and UTF-8 masks natively (`0` tokenizer).
+2. **Causal Running-EMA Z-Normalized Anticipatory Entropy Router ($\tilde{H}_t$)**: fires the heavy trunk **right before** unpredictable bytes (fixing the 1-byte-late past-surprise causal paradox) and normalizes entropy causally per stream so high-entropy binary signals (`.wav`, `.bmp`) never starve structured modalities (`.obj`, `.stl`, C++, text).
+3. **Lossless $O(1)$ Intra-Chunk Associative Folding**: folds 100% of intra-chunk bytes into the event-driven heavy `GenDeltaVFirst` trunk (zero dropped bytes, ~`4×–9×` slower heavy state decay!).
+4. **Direct 1-Hop Semantic Readout Bridge + Residual Predictive-Coding Head**: $\ell_t = \ell^{\text{fast}}_t + W_{\text{dec}}\,\text{RMSNorm}(h^{\text{dec}}_t) + W_{\text{trunk}}\,\text{RMSNorm}(\bar{z}_t)$.
+
+### Verified NVIDIA L4 GPU 6-Modality Omni-Byte Benchmarks (`0` Python · `0` Modality Labels · Equal 30s Wall-Clock)
+
+| Architecture (`~9–11M`, `B=18×T=384`) | **Omni-Avg BPB** | **3D `.obj`** | **Bin 3D `.stl`** | **Raw `.wav`** | **Raw `.bmp`** | **C++ Code** | **UTF-8 Text** | **L4 Speed** | **Pulse Rate** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `FlatByte-RNN` (MambaByte-style) | `4.3798` | `1.898` | `2.213` | `7.871` | `7.893` | `3.360` | `3.043` | `42.4 KB/s` | `100.0%` |
+| `FixedPatch-RNN` (MegaByte `P=4`) | `4.3636` | `1.670` | `2.215` | `7.881` | `8.101` | `3.335` | `2.980` | `69.4 KB/s` | `25.0%` |
+| `HNet-Cosine-RNN` (H-Net-style) | `4.3459` | `1.738` | `2.181` | `7.855` | `7.968` | `3.348` | `2.987` | `80.6 KB/s` | `7.1%` |
+| `BLT-Entropy-RNN` (BLT-style) | `4.5411` | `1.968` | `2.262` | `7.995` | `7.985` | `3.709` | `3.329` | `33.1 KB/s` | `68.7%` |
+| `PulseRNN-v1` (Past-Surprise) | `4.3313` | `1.737` | `2.256` | `7.405` | `8.251` | `3.444` | `2.895` | `40.7 KB/s` | `30.7%` |
+| **`OmniPulse-v3` (Discovered)** | **`4.0590`** | **`1.557`** | **`2.178`** | **`7.149`** | **`7.750`** | **`3.117`** | **`2.604`** | **`70.5 KB/s`** | **`11.3%`** |
+
+- **Data-Matched 500-Step Showdown (`3.46M` raw bytes each on L4)**: **`OmniPulse-v2` = `3.7980` BPB** & **`OmniPulse-v3` = `3.8433` BPB (`70.0 KB/s`)** vs `FlatByte 3.9256` (`43.1 KB/s`), `H-Net 4.2351`, `BLT 4.2549`, `FixedPatch 4.2790`.
+- **5/5 Component Ablations Verified on L4**: removing **HashNgram** (`+0.248 BPB`), **BitWave** (`+0.164 BPB`, `+1.239 BPB` on `.bmp`), **Anticipatory Entropy** (`+0.073 BPB`), **Intra-Chunk Folding** (`+0.064 BPB`), or **Direct Semantic Bridge** (`+0.048 BPB`) degrades Omni-BPB across every test.
+- **CPU WikiText-2 Discovery (`dicernn-pulse.exe`, `0%` GPU)**: `PulseRNN` reaches **`2.2605` Test BPB** (`56.2%` byte acc, `2.13×` faster streaming decode than `FlatByte-RNN`'s `2.3747`) and autonomously discovers English word boundaries (`|The |pure |recurrent |... |net|work |comp|resses |...`), CamelCase/snake_case C++ splits, and digit/operator math boundaries with zero tokenizer.
+
 ## Architecture Overview
 
 1. **Five 100% Pure-RNN Recurrent Cells** ([include/dicernn/model.hpp](include/dicernn/model.hpp), [src/model.cpp](src/model.cpp)):
@@ -54,8 +124,9 @@ DiceRNN/
 │   ├── tokenizer.hpp                # Native UTF-8 ByteLevel BPE tokenizer (Qwen2.5 / SmolLM2 / GPT-2)
 │   ├── alu_expert.hpp               # Compiled 42,030-weight Base10LinearALU + CalcExpert
 │   ├── vm_expert.hpp                # Compiled Weight-Space Mini-VM Expert (loops, branches, bytecode)
-│   ├── model.hpp                    # All 5 Pure-RNN cells, SparseMoE, Looped depth, O(1) state & sampler
+│   ├── model.hpp                    # All 5 Pure-RNN cells, SparseMoE, Looped depth, Model-Level Live WSP & sampler
 │   ├── train.hpp                    # Native CPU & GPU training engine, Hybrid Muon NS5, .dicernn exporter
+│   ├── self_wsp.hpp                 # Plateau-Fixed Self-WSP+ offline forward-only weight programmer
 │   └── server.hpp                   # Native HTTP/1.1 + SSE Web UI & OpenAI API server
 ├── src/
 │   ├── ops.c                        # Hand-tuned C11 AVX-512 / AVX2 + FMA + F16C kernels
@@ -63,11 +134,13 @@ DiceRNN/
 │   ├── tokenizer.cpp                # Bit-exact BPE encoder/decoder
 │   ├── alu_expert.cpp               # 24-digit Linear+ReLU ALU + CalcRouter + CalcExpert
 │   ├── vm_expert.cpp                # VMRouter + VMExpert in-weight bytecode execution
-│   ├── model.cpp                    # Zero-copy mmap loader + Pure-RNN runtime
+│   ├── model.cpp                    # Zero-copy mmap loader + Pure-RNN runtime + Model-Level Live WSP
 │   ├── train_cpu.cpp                # Exact analytical BPTT, Hybrid Muon NS5, WSD, .dicernn saver
+│   ├── self_wsp.cpp                 # Causal UCB1, FWSP nullspace projector, Self-WSP+ engine
 │   ├── server.cpp                   # Multi-threaded HTTP/SSE server + embedded Dice UI
-│   ├── cli_main.cpp                 # `dicernn-cli` (prompt, interactive chat, benchmark)
-│   ├── server_main.cpp              # `dicernn-server` (Web UI + OpenAI API on CPU)
+│   ├── cli_main.cpp                 # `dicernn-cli` (prompt, interactive chat, benchmark, --wsp/--wsp-bench)
+│   ├── server_main.cpp              # `dicernn-server` (Web UI + OpenAI API on CPU, --wsp)
+│   ├── wsp_main.cpp                 # `dicernn-wsp` (Self-WSP+ showdown & INT8/FP16 export)
 │   └── train_main.cpp               # `dicernn-train` (CPU & CUDA/HIP training + grad/parity checks)
 ├── kernels/                         # Native CUDA/HIP GPU training engine + 6 standalone kernel suites
 ├── tests/

@@ -909,11 +909,13 @@ void TrainablePureRNN::zero_grad() {
     }
 }
 
-float TrainablePureRNN::forward_loss_cpu(
+TrainablePureRNN::ForwardEvalResult TrainablePureRNN::forward_eval_cpu(
     const int32_t* x_ids,
     const int32_t* y_ids,
-    int B, int T
-) {
+    int B, int T,
+    const uint8_t* score_mask,
+    ForwardActSnapshot* acts_out
+) const {
     const int N  = B * T;
     const int V  = cfg_.vocab_size;
     const int D  = cfg_.d_model;
@@ -921,6 +923,14 @@ float TrainablePureRNN::forward_loss_cpu(
     const int Dh = D / H;
     const int F  = cfg_.d_ff;
     const int L  = cfg_.n_layers;
+
+    if (acts_out) {
+        acts_out->N = N;
+        acts_out->h1.resize((size_t)L);
+        acts_out->y_gated.resize((size_t)L);
+        acts_out->h2.resize((size_t)L);
+        acts_out->ffn_mid.resize((size_t)L);
+    }
 
     std::vector<int> doc_ids;
     std::vector<uint8_t> reset_mask;
@@ -951,6 +961,7 @@ float TrainablePureRNN::forward_loss_cpu(
     for (int l = 0; l < L; ++l) {
         const TrainBlock& blk = blocks_[(size_t)l];
         rmsnorm_fwd_bt(x.data(), blk.norm1_w->data.data(), h1.data(), rstd.data(), N, D, cfg_.rms_norm_eps);
+        if (acts_out) acts_out->h1[(size_t)l] = h1;
 
         linear_fwd_bt(blk.q_proj, h1.data(), qp.data(), N);
         linear_fwd_bt(blk.k_proj, h1.data(), kp.data(), N);
@@ -1069,38 +1080,92 @@ float TrainablePureRNN::forward_loss_cpu(
         std::vector<float> rstd_h((size_t)N * H);
         rmsnorm_fwd_bt(y_rec.data(), blk.head_norm_w->data.data(), yn.data(), rstd_h.data(), N * H, Dh, 1e-6f);
         for (size_t i = 0; i < (size_t)N * D; ++i) yn[i] *= gp[i];
+        if (acts_out) acts_out->y_gated[(size_t)l] = yn;
         linear_fwd_bt(blk.o_proj, yn.data(), h_rec.data(), N);
         for (size_t i = 0; i < (size_t)N * D; ++i) x[i] += h_rec[i];
 
         rmsnorm_fwd_bt(x.data(), blk.norm2_w->data.data(), h2.data(), rstd.data(), N, D, cfg_.rms_norm_eps);
+        if (acts_out) acts_out->h2[(size_t)l] = h2;
         linear_fwd_bt(blk.ffn_gate_up, h2.data(), gu.data(), N);
         for (int n = 0; n < N; ++n) {
             const float* gur = gu.data() + (size_t)n * 2 * F;
             float* mr = mid.data() + (size_t)n * F;
             for (int f = 0; f < F; ++f) mr[f] = siluf_safe(gur[f]) * gur[F + f];
         }
+        if (acts_out) acts_out->ffn_mid[(size_t)l] = mid;
         linear_fwd_bt(blk.ffn_down, mid.data(), ffn_out.data(), N);
         for (size_t i = 0; i < (size_t)N * D; ++i) x[i] += ffn_out[i];
     }
 
     std::vector<float> h_final((size_t)N * D);
     rmsnorm_fwd_bt(x.data(), norm_f_w_->data.data(), h_final.data(), rstd.data(), N, D, cfg_.rms_norm_eps);
+    if (acts_out) acts_out->h_final = h_final;
 
     std::vector<float> logits((size_t)N * V);
     linear_fwd_bt(lm_head_, h_final.data(), logits.data(), N);
 
     double total_loss = 0.0;
+    double total_margin = 0.0;
+    int correct = 0;
+    int n_scored = 0;
+    if (acts_out) {
+        acts_out->scored_indices.clear();
+        acts_out->err_logits.clear();
+        acts_out->err_resid.clear();
+    }
     for (int n = 0; n < N; ++n) {
+        if (score_mask && score_mask[n] == 0) continue;
         const float* zr = logits.data() + (size_t)n * V;
         int32_t tgt = std::max(0, std::min(V - 1, y_ids[n]));
         float mx = zr[0];
-        for (int v = 1; v < V; ++v) if (zr[v] > mx) mx = zr[v];
+        int argmax = 0;
+        float second_other = -1e30f;
+        for (int v = 0; v < V; ++v) {
+            if (zr[v] > mx) { mx = zr[v]; argmax = v; }
+            if (v != tgt && zr[v] > second_other) second_other = zr[v];
+        }
         double sum_e = 0.0;
         for (int v = 0; v < V; ++v) sum_e += exp((double)(zr[v] - mx));
         double lse = (double)mx + log(sum_e);
         total_loss += (lse - (double)zr[tgt]);
+        total_margin += (double)(zr[tgt] - second_other);
+        if (argmax == tgt) correct++;
+        if (acts_out) {
+            acts_out->scored_indices.push_back(n);
+            size_t base_e = acts_out->err_logits.size();
+            acts_out->err_logits.resize(base_e + (size_t)V);
+            float inv_s = (float)(1.0 / sum_e);
+            for (int v = 0; v < V; ++v) {
+                float prob = expf(zr[v] - mx) * inv_s;
+                acts_out->err_logits[base_e + (size_t)v] = ((v == tgt) ? 1.0f : 0.0f) - prob;
+            }
+        }
+        n_scored++;
     }
-    return (float)(total_loss / (double)N);
+    if (acts_out && n_scored > 0) {
+        float inv_ns = 1.0f / (float)n_scored;
+        for (float& e : acts_out->err_logits) e *= inv_ns;
+        acts_out->err_resid.assign((size_t)n_scored * D, 0.0f);
+        /* Forward-only residual credit projection: err_resid[n_s, D] = err_logits[n_s, V] @ W_head[V, D] */
+        gemm_mt(acts_out->err_logits.data(), lm_head_.weight->data.data(), acts_out->err_resid.data(),
+                n_scored, D, V, 0, 0, 0);
+    }
+    ForwardEvalResult res{};
+    res.n_scored = n_scored;
+    if (n_scored > 0) {
+        res.loss        = (float)(total_loss / (double)n_scored);
+        res.accuracy    = (float)((double)correct / (double)n_scored);
+        res.mean_margin = (float)(total_margin / (double)n_scored);
+    }
+    return res;
+}
+
+float TrainablePureRNN::forward_loss_cpu(
+    const int32_t* x_ids,
+    const int32_t* y_ids,
+    int B, int T
+) {
+    return forward_eval_cpu(x_ids, y_ids, B, T, nullptr, nullptr).loss;
 }
 
 float TrainablePureRNN::forward_backward_cpu(

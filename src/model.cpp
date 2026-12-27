@@ -35,6 +35,193 @@ inline float siluf(float x) {
     return x / (1.0f + expf(-x));
 }
 
+/* ============================================================================
+ * Model-Level Live Self-WSP Math Helpers (O(rank * D), 0 backprop, FWSP-safe)
+ * ============================================================================ */
+inline float wsp_dot(const float* a, const float* b, int n) {
+    double s = 0.0;
+    for (int i = 0; i < n; ++i) s += (double)a[i] * (double)b[i];
+    return (float)s;
+}
+
+inline float wsp_norm(const float* a, int n) {
+    double s = 0.0;
+    for (int i = 0; i < n; ++i) s += (double)a[i] * (double)a[i];
+    return (float)sqrt(s);
+}
+
+/* 2-pass Modified Gram-Schmidt projection orthogonal to orthonormal basis[k, D] */
+void wsp_project_orth(float* v, int D, const float* basis, int k) {
+    if (!basis || k <= 0) return;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int j = 0; j < k; ++j) {
+            const float* u = basis + (size_t)j * (size_t)D;
+            float c = wsp_dot(u, v, D);
+            if (fabsf(c) > 1e-12f) {
+                for (int i = 0; i < D; ++i) v[i] -= c * u[i];
+            }
+        }
+    }
+}
+
+/* Additive low-rank patch: y += sum_{m=0}^{rank-1} (V[m] . x) * U[m] */
+void wsp_add_lowrank(const float* x, float* y, const std::vector<float>& U, const std::vector<float>& V, int rank, int D) {
+    if (rank <= 0 || (int)U.size() < rank * D || (int)V.size() < rank * D) return;
+    for (int m = 0; m < rank; ++m) {
+        const float* vm = V.data() + (size_t)m * (size_t)D;
+        const float* um = U.data() + (size_t)m * (size_t)D;
+        float coeff = wsp_dot(vm, x, D);
+        if (fabsf(coeff) > 1e-12f) {
+            for (int i = 0; i < D; ++i) y[i] += coeff * um[i];
+        }
+    }
+}
+
+/* Plateau-free retention-orthogonal rank-r online update:
+ *   - Keeps ||V[m]||_2 == 1 and V[m] _|_ ret_basis identically!
+ *   - Coherently merges when |cos(V[m], x_perp)| > 0.45, else recycles weakest slot
+ *   - Trust-region clamps ||U[m]||_2 <= max_patch_norm (zero divergence!) */
+bool wsp_update_lowrank_slot(
+    std::vector<float>& U,
+    std::vector<float>& V,
+    int rank,
+    int D,
+    const float* x_in,
+    const float* r_hat,
+    const float* ret_basis,
+    int ret_rank,
+    float step_mag,
+    float decay,
+    float max_patch_norm,
+    float& max_norm_out
+) {
+    if (rank <= 0 || (int)U.size() < rank * D || (int)V.size() < rank * D) return false;
+    float x_n = wsp_norm(x_in, D);
+    if (x_n < 1e-6f) return false;
+
+    std::vector<float> x_perp(x_in, x_in + D);
+    wsp_project_orth(x_perp.data(), D, ret_basis, ret_rank);
+    float xp_n = wsp_norm(x_perp.data(), D);
+    /* Nullspace safety guard: skip if input lies almost entirely in retention subspace */
+    if (xp_n < 0.15f * x_n || xp_n < 1e-6f) return false;
+    float inv_xp = 1.0f / xp_n;
+    for (int i = 0; i < D; ++i) x_perp[i] *= inv_xp;
+
+    /* Gentle decay on all slots prevents rank saturation / plateauing */
+    int best_m = -1;
+    float best_abs_cos = 0.0f;
+    float best_cos = 0.0f;
+    int min_m = 0;
+    float min_unorm = 1e30f;
+
+    for (int m = 0; m < rank; ++m) {
+        float* um = U.data() + (size_t)m * (size_t)D;
+        const float* vm = V.data() + (size_t)m * (size_t)D;
+        for (int i = 0; i < D; ++i) um[i] *= decay;
+        float un = wsp_norm(um, D);
+        if (un < min_unorm) {
+            min_unorm = un;
+            min_m = m;
+        }
+        if (un > 1e-8f) {
+            float c = wsp_dot(vm, x_perp.data(), D);
+            if (fabsf(c) > best_abs_cos) {
+                best_abs_cos = fabsf(c);
+                best_cos = c;
+                best_m = m;
+            }
+        }
+    }
+
+    int target_m = (best_m >= 0 && best_abs_cos > 0.45f) ? best_m : min_m;
+    float* um = U.data() + (size_t)target_m * (size_t)D;
+    float* vm = V.data() + (size_t)target_m * (size_t)D;
+
+    if (best_m >= 0 && best_abs_cos > 0.45f) {
+        float sgn = (best_cos >= 0.0f) ? 1.0f : -1.0f;
+        for (int i = 0; i < D; ++i) vm[i] = 0.85f * vm[i] + 0.15f * sgn * x_perp[i];
+        wsp_project_orth(vm, D, ret_basis, ret_rank);
+        float vn = wsp_norm(vm, D);
+        if (vn < 1e-6f) {
+            memcpy(vm, x_perp.data(), (size_t)D * sizeof(float));
+        } else {
+            float inv_v = 1.0f / vn;
+            for (int i = 0; i < D; ++i) vm[i] *= inv_v;
+        }
+        for (int i = 0; i < D; ++i) um[i] += sgn * step_mag * r_hat[i];
+    } else {
+        memcpy(vm, x_perp.data(), (size_t)D * sizeof(float));
+        for (int i = 0; i < D; ++i) um[i] = step_mag * r_hat[i];
+    }
+
+    float un = wsp_norm(um, D);
+    if (un > max_patch_norm && un > 1e-8f) {
+        float sc = max_patch_norm / un;
+        for (int i = 0; i < D; ++i) um[i] *= sc;
+        un = max_patch_norm;
+    }
+    if (un > max_norm_out) max_norm_out = un;
+    return true;
+}
+
+/* Deflated power iteration extracting top-K orthonormal right singular vectors of X[N, D] */
+void wsp_extract_basis(
+    const std::vector<float>& samples,
+    int N,
+    int D,
+    int max_k,
+    std::vector<float>& out_basis,
+    int& out_rank
+) {
+    out_basis.clear();
+    out_rank = 0;
+    if (N <= 0 || D <= 0 || max_k <= 0) return;
+    int K = std::min(max_k, std::min(N, D));
+    out_basis.reserve((size_t)(K * D));
+
+    std::vector<float> v((size_t)D), v_new((size_t)D), proj((size_t)N);
+    for (int k = 0; k < K; ++k) {
+        for (int i = 0; i < D; ++i) {
+            v[i] = sinf((float)(k + 1) * 13.37f + (float)(i + 1) * 0.73f);
+        }
+        if (k < N) {
+            const float* row = samples.data() + (size_t)k * (size_t)D;
+            for (int i = 0; i < D; ++i) v[i] += row[i];
+        }
+        wsp_project_orth(v.data(), D, out_basis.data(), out_rank);
+        float vn = wsp_norm(v.data(), D);
+        if (vn < 1e-9f) break;
+        for (int i = 0; i < D; ++i) v[i] /= vn;
+
+        bool valid = false;
+        for (int it = 0; it < 16; ++it) {
+            for (int n = 0; n < N; ++n) {
+                proj[n] = wsp_dot(samples.data() + (size_t)n * (size_t)D, v.data(), D);
+            }
+            std::fill(v_new.begin(), v_new.end(), 0.0f);
+            for (int n = 0; n < N; ++n) {
+                float p = proj[n];
+                if (fabsf(p) < 1e-12f) continue;
+                const float* row = samples.data() + (size_t)n * (size_t)D;
+                for (int i = 0; i < D; ++i) v_new[i] += p * row[i];
+            }
+            wsp_project_orth(v_new.data(), D, out_basis.data(), out_rank);
+            float nn = wsp_norm(v_new.data(), D);
+            if (nn < 1e-9f) { valid = false; break; }
+            float inv_n = 1.0f / nn;
+            for (int i = 0; i < D; ++i) v[i] = v_new[i] * inv_n;
+            valid = true;
+        }
+        if (!valid) break;
+        wsp_project_orth(v.data(), D, out_basis.data(), out_rank);
+        float fn = wsp_norm(v.data(), D);
+        if (fn < 0.5f) break;
+        for (int i = 0; i < D; ++i) v[i] /= fn;
+        out_basis.insert(out_basis.end(), v.begin(), v.end());
+        out_rank += 1;
+    }
+}
+
 } // namespace
 
 PureRnnModel::PureRnnModel() = default;
@@ -43,6 +230,8 @@ PureRnnModel::~PureRnnModel() { unload(); }
 void PureRnnModel::unload() {
     blocks_.clear();
     tensor_dir_.clear();
+    wsp_ret_out_ = nullptr;
+    wsp_ret_out_rank_ = 0;
 #ifdef _WIN32
     if (mmap_base_) { UnmapViewOfFile(mmap_base_); mmap_base_ = nullptr; }
     if (win_map_)   { CloseHandle((HANDLE)win_map_); win_map_ = nullptr; }
@@ -205,6 +394,14 @@ bool PureRnnModel::load(const std::string& path, int n_threads) {
         lm_head_ = get_linear("lm_head");
     }
 
+    /* Optional baked retention nullspace basis for Model-Level Live WSP */
+    if (const auto* e = find_entry("wsp.ret_out")) {
+        if (e->dtype == DICERNN_DTYPE_F32 && e->ndim == 2 && e->shape[1] == hdr_.d_model) {
+            wsp_ret_out_ = (const float*)(mmap_base_ + e->data_offset);
+            wsp_ret_out_rank_ = (int)e->shape[0];
+        }
+    }
+
     /* Looped depth metadata */
     is_looped_ = (hdr_.loop_iters > 1);
     p_end_   = is_looped_ ? (int)hdr_.loop_prelude_layers : 0;
@@ -214,7 +411,8 @@ bool PureRnnModel::load(const std::string& path, int n_threads) {
         if (se) { loop_step_emb_ = (const float*)(mmap_base_ + se->data_offset); loop_step_rows_ = (int)se->shape[0]; }
         loop_state_norm_w_ = get_f32("loop_state_norm.weight", false);
         loop_pre_norm_w_   = get_f32("loop_pre_norm.weight", false);
-        if (hdr_.loop_inject_mode == DICERNN_LOOP_GATED)   loop_inject_gate_ = get_linear("loop_inject_gate", false);
+        if (hdr_.loop_inject_mode == DICERNN_LOOP_GATED || hdr_.loop_inject_mode == DICERNN_LOOP_RESIDUAL)
+            loop_inject_gate_ = get_linear("loop_inject_gate", false);
         if (hdr_.loop_inject_mode == DICERNN_LOOP_ADAPTER) loop_adapter_     = get_linear("loop_adapter", false);
     }
 
@@ -345,6 +543,20 @@ bool PureRnnModel::load(const std::string& path, int n_threads) {
                 blk.vm_expert = std::make_unique<VMExpert>((int)hdr_.d_model, (int)hdr_.calc_digits, (int)hdr_.vm_max_cycles, vw);
             }
         }
+
+        /* Optional baked per-block retention nullspace bases [k, D] for Model-Level Live WSP */
+        if (const auto* e = find_entry(bp + ".wsp.ret_o")) {
+            if (e->dtype == DICERNN_DTYPE_F32 && e->ndim == 2 && e->shape[1] == hdr_.d_model) {
+                blk.wsp_ret_o = (const float*)(mmap_base_ + e->data_offset);
+                blk.wsp_ret_o_rank = (int)e->shape[0];
+            }
+        }
+        if (const auto* e = find_entry(bp + ".wsp.ret_h2")) {
+            if (e->dtype == DICERNN_DTYPE_F32 && e->ndim == 2 && e->shape[1] == hdr_.d_model) {
+                blk.wsp_ret_h2 = (const float*)(mmap_base_ + e->data_offset);
+                blk.wsp_ret_h2_rank = (int)e->shape[0];
+            }
+        }
     }
 
     pool_ = std::make_unique<ThreadPool>(n_threads);
@@ -436,7 +648,504 @@ ModelState PureRnnModel::init_state(int num_loops) const {
         }
         for (int i = c_start_; i < (int)hdr_.n_layers; ++i) init_slot(slot++, i);
     }
+
+    if (hdr_.flags & DICERNN_FLAG_MODEL_WSP) {
+        ModelWspConfig wcfg{};
+        wcfg.enabled = true;
+        enable_wsp(st, wcfg);
+    }
     return st;
+}
+
+/* ============================================================================
+ * Model-Level Live Self-WSP Implementation (Inference-Agnostic, 0 Backprop)
+ * ============================================================================ */
+
+void PureRnnModel::get_lm_head_row(int32_t tid, float* out_row) const {
+    const int D = (int)hdr_.d_model;
+    if (tid < 0 || tid >= (int32_t)hdr_.vocab_size) {
+        memset(out_row, 0, (size_t)D * sizeof(float));
+        return;
+    }
+    if (lm_head_.dtype == DICERNN_DTYPE_F16 && lm_head_.w_f16) {
+        dicernn_fp16_row_to_fp32(lm_head_.w_f16 + (size_t)tid * (size_t)D, out_row, D);
+    } else if (lm_head_.dtype == DICERNN_DTYPE_F32 && lm_head_.w_f32) {
+        memcpy(out_row, lm_head_.w_f32 + (size_t)tid * (size_t)D, (size_t)D * sizeof(float));
+    } else if (lm_head_.dtype == DICERNN_DTYPE_I8 && lm_head_.w_i8) {
+        const int8_t* row = lm_head_.w_i8 + (size_t)tid * (size_t)D;
+        float sc = lm_head_.qscale ? lm_head_.qscale[tid] : 1.0f;
+        for (int i = 0; i < D; ++i) out_row[i] = (float)row[i] * sc;
+    } else {
+        memset(out_row, 0, (size_t)D * sizeof(float));
+    }
+}
+
+void PureRnnModel::enable_wsp(ModelState& st, const ModelWspConfig& cfg) const {
+    const int D = (int)hdr_.d_model;
+    const int L = (int)st.layers.size();
+    ModelWspConfig c = cfg;
+    c.enabled         = true;
+    c.rank            = std::max(1, std::min(32, c.rank));
+    c.lm_slots        = std::max(0, std::min(512, c.lm_slots));
+    c.n_active_layers = std::max(1, std::min(L, c.n_active_layers));
+
+    st.wsp.cfg          = c;
+    st.wsp.adapting     = true;
+    st.wsp.has_prev     = false;
+    st.wsp.active_start = std::max(0, L - c.n_active_layers);
+
+    st.wsp.U_out.assign((size_t)(c.rank * D), 0.0f);
+    st.wsp.V_out.assign((size_t)(c.rank * D), 0.0f);
+    st.wsp.prev_h_norm.assign((size_t)D, 0.0f);
+    st.wsp.prev_logits.clear();
+
+    st.wsp.lm_slots.clear();
+    st.wsp.lm_slots.resize((size_t)c.lm_slots);
+    for (auto& sl : st.wsp.lm_slots) {
+        sl.token_id = -1;
+        sl.hits     = 0;
+        sl.delta.assign((size_t)D, 0.0f);
+    }
+
+    st.wsp.tokens_observed = 0;
+    st.wsp.edits_applied   = 0;
+    st.wsp.ema_surprise    = 0.0;
+    st.wsp.last_surprise   = 0.0f;
+    st.wsp.max_active_norm = 0.0f;
+
+    for (int s = 0; s < L; ++s) {
+        auto& lp = st.layers[s].wsp;
+        if (s >= st.wsp.active_start) {
+            lp.rank = c.rank;
+            lp.dim  = D;
+            lp.U_o.assign((size_t)(c.rank * D), 0.0f);
+            lp.V_o.assign((size_t)(c.rank * D), 0.0f);
+            lp.U_f.assign((size_t)(c.rank * D), 0.0f);
+            lp.V_f.assign((size_t)(c.rank * D), 0.0f);
+            lp.prev_y_gated.assign((size_t)D, 0.0f);
+            lp.prev_h2.assign((size_t)D, 0.0f);
+        } else {
+            lp.rank = 0;
+            lp.dim  = 0;
+            lp.U_o.clear(); lp.V_o.clear();
+            lp.U_f.clear(); lp.V_f.clear();
+            lp.prev_y_gated.clear(); lp.prev_h2.clear();
+        }
+    }
+}
+
+void PureRnnModel::set_wsp_adapting(ModelState& st, bool adapting) const {
+    st.wsp.adapting = adapting;
+    if (!adapting) st.wsp.has_prev = false;
+}
+
+void PureRnnModel::clear_wsp_patches(ModelState& st) const {
+    std::fill(st.wsp.U_out.begin(), st.wsp.U_out.end(), 0.0f);
+    std::fill(st.wsp.V_out.begin(), st.wsp.V_out.end(), 0.0f);
+    for (auto& sl : st.wsp.lm_slots) {
+        sl.token_id = -1;
+        sl.hits     = 0;
+        std::fill(sl.delta.begin(), sl.delta.end(), 0.0f);
+    }
+    for (auto& ls : st.layers) {
+        std::fill(ls.wsp.U_o.begin(), ls.wsp.U_o.end(), 0.0f);
+        std::fill(ls.wsp.V_o.begin(), ls.wsp.V_o.end(), 0.0f);
+        std::fill(ls.wsp.U_f.begin(), ls.wsp.U_f.end(), 0.0f);
+        std::fill(ls.wsp.V_f.begin(), ls.wsp.V_f.end(), 0.0f);
+    }
+    st.wsp.has_prev        = false;
+    st.wsp.tokens_observed = 0;
+    st.wsp.edits_applied   = 0;
+    st.wsp.ema_surprise    = 0.0;
+    st.wsp.last_surprise   = 0.0f;
+    st.wsp.max_active_norm = 0.0f;
+}
+
+void PureRnnModel::calibrate_wsp_retention(ModelState& st, const std::vector<std::string>& anchor_prompts) const {
+    if (!st.wsp.cfg.enabled || anchor_prompts.empty()) return;
+    const int D = (int)hdr_.d_model;
+    const int L = (int)st.layers.size();
+    const int a0 = st.wsp.active_start;
+    const int n_act = std::max(0, L - a0);
+    const int ret_k = std::max(1, std::min(32, st.wsp.cfg.ret_rank));
+
+    std::vector<std::vector<float>> samp_o((size_t)n_act);
+    std::vector<std::vector<float>> samp_h2((size_t)n_act);
+    std::vector<float> samp_out;
+    int n_samples = 0;
+
+    /* Run anchor prompts through an unpatched scratch state in calibration-only mode (no lm_head GEMV!) */
+    ModelWspConfig cal_cfg = st.wsp.cfg;
+    cal_cfg.surprise_threshold = 1e9f; /* disables online weight edits & lm_head scan */
+    cal_cfg.lm_slots = 0;
+
+    const bool is_chatml = (hdr_.chat_format == DICERNN_CHAT_CHATML);
+    for (const auto& raw_p : anchor_prompts) {
+        if (raw_p.empty()) continue;
+        std::string fmt = format_prompt(raw_p, "chat", {});
+        auto ids = tok_.encode(fmt);
+        if (ids.empty()) continue;
+
+        ModelState tmp = init_state();
+        enable_wsp(tmp, cal_cfg);
+        tmp.wsp.adapting = true;
+
+        for (size_t t = 0; t < ids.size(); ++t) {
+            step(ids[t], tmp, nullptr, !is_chatml, nullptr);
+            /* Skip template control tokens when building semantic retention subspace */
+            int32_t tv = ids[t];
+            if (tv == hdr_.eos_id || tv == hdr_.im_start_id || tv == hdr_.im_end_id) continue;
+            if ((int)tmp.wsp.prev_h_norm.size() == D) {
+                samp_out.insert(samp_out.end(), tmp.wsp.prev_h_norm.begin(), tmp.wsp.prev_h_norm.end());
+                for (int j = 0; j < n_act; ++j) {
+                    const auto& lp = tmp.layers[a0 + j].wsp;
+                    samp_o[j].insert(samp_o[j].end(), lp.prev_y_gated.begin(), lp.prev_y_gated.end());
+                    samp_h2[j].insert(samp_h2[j].end(), lp.prev_h2.begin(), lp.prev_h2.end());
+                }
+                n_samples += 1;
+            }
+        }
+    }
+    if (n_samples == 0) return;
+
+    wsp_extract_basis(samp_out, n_samples, D, ret_k, st.wsp.ret_out, st.wsp.ret_out_rank);
+    for (int j = 0; j < n_act; ++j) {
+        auto& lp = st.layers[a0 + j].wsp;
+        wsp_extract_basis(samp_o[j],  n_samples, D, ret_k, lp.ret_o,  lp.ret_o_rank);
+        wsp_extract_basis(samp_h2[j], n_samples, D, ret_k, lp.ret_h2, lp.ret_h2_rank);
+    }
+
+    /* Re-orthogonalize any existing live patches against the newly calibrated retention bases */
+    auto reorth_v = [&](std::vector<float>& V, int rank, const float* basis, int rk) {
+        if (!basis || rk <= 0) return;
+        for (int m = 0; m < rank; ++m) {
+            float* vm = V.data() + (size_t)m * (size_t)D;
+            float n0 = wsp_norm(vm, D);
+            if (n0 < 1e-8f) continue;
+            wsp_project_orth(vm, D, basis, rk);
+            float n1 = wsp_norm(vm, D);
+            if (n1 > 1e-6f) {
+                for (int i = 0; i < D; ++i) vm[i] /= n1;
+            }
+        }
+    };
+    reorth_v(st.wsp.V_out, st.wsp.cfg.rank, st.wsp.ret_out.data(), st.wsp.ret_out_rank);
+    for (auto& sl : st.wsp.lm_slots) {
+        if (sl.token_id >= 0) wsp_project_orth(sl.delta.data(), D, st.wsp.ret_out.data(), st.wsp.ret_out_rank);
+    }
+    for (int j = 0; j < n_act; ++j) {
+        auto& lp = st.layers[a0 + j].wsp;
+        reorth_v(lp.V_o, lp.rank, lp.ret_o.data(),  lp.ret_o_rank);
+        reorth_v(lp.V_f, lp.rank, lp.ret_h2.data(), lp.ret_h2_rank);
+    }
+}
+
+bool PureRnnModel::save_wsp_patch(const ModelState& st, const std::string& path) const {
+    if (!st.wsp.cfg.enabled) return false;
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return false;
+
+    const uint32_t D = hdr_.d_model;
+    const uint32_t L = (uint32_t)st.layers.size();
+    const uint32_t a0 = (uint32_t)st.wsp.active_start;
+    const uint32_t rank = (uint32_t)st.wsp.cfg.rank;
+    const uint32_t max_lm = (uint32_t)st.wsp.lm_slots.size();
+    uint32_t occ_lm = 0;
+    for (const auto& sl : st.wsp.lm_slots) if (sl.token_id >= 0) ++occ_lm;
+
+    uint32_t hdr_u32[10] = {
+        DICERNN_WSP_SIDECAR_MAGIC, 1u, D, L, a0, rank, max_lm, occ_lm,
+        (uint32_t)st.wsp.ret_out_rank, (uint32_t)st.wsp.cfg.ret_rank
+    };
+    float cfg_f32[6] = {
+        st.wsp.cfg.surprise_threshold, st.wsp.cfg.lr_backbone, st.wsp.cfg.lr_lm_head,
+        st.wsp.cfg.decay, st.wsp.cfg.max_patch_norm, st.wsp.cfg.max_lm_norm
+    };
+    uint64_t tel_u64[2] = { st.wsp.tokens_observed, st.wsp.edits_applied };
+    double   tel_f64[3] = { st.wsp.ema_surprise, (double)st.wsp.last_surprise, (double)st.wsp.max_active_norm };
+
+    bool ok = true;
+    auto wr = [&](const void* p, size_t sz, size_t cnt) {
+        if (ok && cnt > 0 && fwrite(p, sz, cnt, f) != cnt) ok = false;
+    };
+    wr(hdr_u32, sizeof(uint32_t), 10);
+    wr(cfg_f32, sizeof(float), 6);
+    wr(tel_u64, sizeof(uint64_t), 2);
+    wr(tel_f64, sizeof(double), 3);
+
+    wr(st.wsp.U_out.data(), sizeof(float), (size_t)rank * D);
+    wr(st.wsp.V_out.data(), sizeof(float), (size_t)rank * D);
+    wr(st.wsp.ret_out.data(), sizeof(float), (size_t)st.wsp.ret_out_rank * D);
+
+    for (uint32_t s = a0; s < L; ++s) {
+        const auto& lp = st.layers[s].wsp;
+        uint32_t rr[2] = { (uint32_t)lp.ret_o_rank, (uint32_t)lp.ret_h2_rank };
+        wr(rr, sizeof(uint32_t), 2);
+        wr(lp.U_o.data(), sizeof(float), (size_t)rank * D);
+        wr(lp.V_o.data(), sizeof(float), (size_t)rank * D);
+        wr(lp.U_f.data(), sizeof(float), (size_t)rank * D);
+        wr(lp.V_f.data(), sizeof(float), (size_t)rank * D);
+        wr(lp.ret_o.data(), sizeof(float), (size_t)lp.ret_o_rank * D);
+        wr(lp.ret_h2.data(), sizeof(float), (size_t)lp.ret_h2_rank * D);
+    }
+    for (const auto& sl : st.wsp.lm_slots) {
+        if (sl.token_id < 0) continue;
+        wr(&sl.token_id, sizeof(int32_t), 1);
+        wr(&sl.hits,     sizeof(uint32_t), 1);
+        wr(sl.delta.data(), sizeof(float), D);
+    }
+    fclose(f);
+    return ok;
+}
+
+bool PureRnnModel::load_wsp_patch(ModelState& st, const std::string& path) const {
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+
+    uint32_t hdr_u32[10] = {};
+    float    cfg_f32[6]  = {};
+    uint64_t tel_u64[2]  = {};
+    double   tel_f64[3]  = {};
+
+    bool ok = true;
+    auto rd = [&](void* p, size_t sz, size_t cnt) {
+        if (ok && cnt > 0 && fread(p, sz, cnt, f) != cnt) ok = false;
+    };
+    rd(hdr_u32, sizeof(uint32_t), 10);
+    rd(cfg_f32, sizeof(float), 6);
+    rd(tel_u64, sizeof(uint64_t), 2);
+    rd(tel_f64, sizeof(double), 3);
+
+    const uint32_t D = hdr_.d_model;
+    const uint32_t L = (uint32_t)st.layers.size();
+    if (!ok || hdr_u32[0] != DICERNN_WSP_SIDECAR_MAGIC || hdr_u32[1] != 1u ||
+        hdr_u32[2] != D || hdr_u32[3] != L || hdr_u32[4] >= L || hdr_u32[5] == 0 || hdr_u32[5] > 32) {
+        fclose(f);
+        return false;
+    }
+
+    const uint32_t a0     = hdr_u32[4];
+    const uint32_t rank   = hdr_u32[5];
+    const uint32_t max_lm = hdr_u32[6];
+    const uint32_t occ_lm = hdr_u32[7];
+    const uint32_t ro_rk  = hdr_u32[8];
+    const uint32_t ret_rk = hdr_u32[9];
+
+    ModelWspConfig cfg{};
+    cfg.enabled            = true;
+    cfg.rank               = (int)rank;
+    cfg.lm_slots           = (int)std::max(max_lm, occ_lm);
+    cfg.ret_rank           = (int)ret_rk;
+    cfg.n_active_layers    = (int)(L - a0);
+    cfg.surprise_threshold = cfg_f32[0];
+    cfg.lr_backbone        = cfg_f32[1];
+    cfg.lr_lm_head         = cfg_f32[2];
+    cfg.decay              = cfg_f32[3];
+    cfg.max_patch_norm     = cfg_f32[4];
+    cfg.max_lm_norm        = cfg_f32[5];
+
+    enable_wsp(st, cfg);
+    st.wsp.tokens_observed = tel_u64[0];
+    st.wsp.edits_applied   = tel_u64[1];
+    st.wsp.ema_surprise    = tel_f64[0];
+    st.wsp.last_surprise   = (float)tel_f64[1];
+    st.wsp.max_active_norm = (float)tel_f64[2];
+
+    rd(st.wsp.U_out.data(), sizeof(float), (size_t)rank * D);
+    rd(st.wsp.V_out.data(), sizeof(float), (size_t)rank * D);
+    st.wsp.ret_out_rank = (int)ro_rk;
+    st.wsp.ret_out.resize((size_t)ro_rk * D);
+    rd(st.wsp.ret_out.data(), sizeof(float), (size_t)ro_rk * D);
+
+    for (uint32_t s = a0; s < L; ++s) {
+        auto& lp = st.layers[s].wsp;
+        uint32_t rr[2] = {};
+        rd(rr, sizeof(uint32_t), 2);
+        rd(lp.U_o.data(), sizeof(float), (size_t)rank * D);
+        rd(lp.V_o.data(), sizeof(float), (size_t)rank * D);
+        rd(lp.U_f.data(), sizeof(float), (size_t)rank * D);
+        rd(lp.V_f.data(), sizeof(float), (size_t)rank * D);
+        lp.ret_o_rank  = (int)rr[0];
+        lp.ret_h2_rank = (int)rr[1];
+        lp.ret_o.resize((size_t)rr[0] * D);
+        lp.ret_h2.resize((size_t)rr[1] * D);
+        rd(lp.ret_o.data(), sizeof(float), (size_t)rr[0] * D);
+        rd(lp.ret_h2.data(), sizeof(float), (size_t)rr[1] * D);
+    }
+
+    for (uint32_t i = 0; i < occ_lm && i < (uint32_t)st.wsp.lm_slots.size(); ++i) {
+        auto& sl = st.wsp.lm_slots[i];
+        rd(&sl.token_id, sizeof(int32_t), 1);
+        rd(&sl.hits,     sizeof(uint32_t), 1);
+        rd(sl.delta.data(), sizeof(float), D);
+    }
+    fclose(f);
+    return ok;
+}
+
+void PureRnnModel::apply_wsp_online_update(int32_t observed_tid, ModelState& st) const {
+    if (!st.wsp.cfg.enabled || !st.wsp.adapting || !st.wsp.has_prev) return;
+    if (st.wsp.cfg.surprise_threshold >= 1e8f) return; /* calibration-only mode */
+    const int V = (int)hdr_.vocab_size;
+    const int D = (int)hdr_.d_model;
+    if (observed_tid < 0 || observed_tid >= V || (int)st.wsp.prev_logits.size() != V) return;
+
+    /* 1. Exact next-token NLL surprise from previous step's forward logits */
+    float z_tgt = st.wsp.prev_logits[(size_t)observed_tid];
+    float nll   = std::max(0.0f, st.wsp.prev_lse - z_tgt);
+    float p_tgt = expf(-std::min(40.0f, nll));
+
+    st.wsp.tokens_observed += 1;
+    st.wsp.last_surprise = nll;
+    st.wsp.ema_surprise = (st.wsp.tokens_observed == 1)
+        ? (double)nll
+        : (0.95 * st.wsp.ema_surprise + 0.05 * (double)nll);
+
+    /* Surprise Gate: skip tokens the model already predicts confidently */
+    if (nll <= st.wsp.cfg.surprise_threshold) return;
+
+    /* 2. Exact O(K*D) Forward-Only Residual Credit Vector (0 Backprop!) */
+    std::vector<float> row_buf((size_t)D);
+    std::vector<float> r_out((size_t)D, 0.0f);
+
+    get_lm_head_row(observed_tid, row_buf.data());
+    float pos_w = 1.0f - p_tgt;
+    for (int i = 0; i < D; ++i) r_out[i] += pos_w * row_buf[i];
+
+    int32_t top1_wrong = -1;
+    float   top1_prob  = 0.0f;
+    for (int k = 0; k < ModelWspState::TOP_K; ++k) {
+        int32_t vid = st.wsp.prev_top_ids[k];
+        float   pv  = st.wsp.prev_top_probs[k];
+        if (vid < 0 || vid >= V || vid == observed_tid || pv <= 1e-5f) continue;
+        if (top1_wrong < 0) { top1_wrong = vid; top1_prob = pv; }
+        get_lm_head_row(vid, row_buf.data());
+        for (int i = 0; i < D; ++i) r_out[i] -= pv * row_buf[i];
+    }
+
+    float r_out_n = wsp_norm(r_out.data(), D);
+    if (r_out_n < 1e-6f) return;
+    std::vector<float> r_out_hat((size_t)D);
+    for (int i = 0; i < D; ++i) r_out_hat[i] = r_out[i] / r_out_n;
+
+    /* Channel-aligned residual credit for backbone blocks (before norm_f) */
+    std::vector<float> r_resid_hat((size_t)D);
+    for (int i = 0; i < D; ++i) r_resid_hat[i] = r_out[i] * (norm_f_w_ ? norm_f_w_[i] : 1.0f);
+    float r_res_n = wsp_norm(r_resid_hat.data(), D);
+    if (r_res_n > 1e-6f) {
+        for (int i = 0; i < D; ++i) r_resid_hat[i] /= r_res_n;
+    } else {
+        r_resid_hat = r_out_hat;
+    }
+
+    /* Bounded surprise scale factor */
+    float excess = nll - st.wsp.cfg.surprise_threshold;
+    float sf = std::min(2.5f, 0.5f + 0.5f * excess);
+    bool any_edit = false;
+
+    /* 3. Update Pre-Readout Low-Rank Patch (U_out, V_out _|_ ret_out) */
+    const float* ro_ptr = (st.wsp.ret_out_rank > 0) ? st.wsp.ret_out.data() : wsp_ret_out_;
+    int          ro_rk  = (st.wsp.ret_out_rank > 0) ? st.wsp.ret_out_rank   : wsp_ret_out_rank_;
+    if (wsp_update_lowrank_slot(
+            st.wsp.U_out, st.wsp.V_out, st.wsp.cfg.rank, D,
+            st.wsp.prev_h_norm.data(), r_out_hat.data(),
+            ro_ptr, ro_rk,
+            st.wsp.cfg.lr_backbone * sf, st.wsp.cfg.decay, st.wsp.cfg.max_patch_norm,
+            st.wsp.max_active_norm)) {
+        any_edit = true;
+    }
+
+    /* 4. Update Top-N Backbone Blocks (o_proj & FFN h2, orthogonal to retention nullspace) */
+    const int L = (int)st.layers.size();
+    const int n_act = std::max(1, L - st.wsp.active_start);
+    float step_blk = (st.wsp.cfg.lr_backbone * sf * 0.65f) / sqrtf((float)n_act);
+
+    for (int s = st.wsp.active_start; s < L; ++s) {
+        auto& lp = st.layers[s].wsp;
+        if (lp.rank <= 0) continue;
+        int bi = (s < (int)blocks_.size()) ? s : (int)blocks_.size() - 1;
+        const float* rbo_ptr = (lp.ret_o_rank  > 0) ? lp.ret_o.data()  : blocks_[bi].wsp_ret_o;
+        int          rbo_rk  = (lp.ret_o_rank  > 0) ? lp.ret_o_rank    : blocks_[bi].wsp_ret_o_rank;
+        const float* rbh_ptr = (lp.ret_h2_rank > 0) ? lp.ret_h2.data() : blocks_[bi].wsp_ret_h2;
+        int          rbh_rk  = (lp.ret_h2_rank > 0) ? lp.ret_h2_rank   : blocks_[bi].wsp_ret_h2_rank;
+
+        if (wsp_update_lowrank_slot(
+                lp.U_o, lp.V_o, lp.rank, D,
+                lp.prev_y_gated.data(), r_resid_hat.data(),
+                rbo_ptr, rbo_rk, step_blk, st.wsp.cfg.decay, st.wsp.cfg.max_patch_norm,
+                st.wsp.max_active_norm)) {
+            any_edit = true;
+        }
+        if (wsp_update_lowrank_slot(
+                lp.U_f, lp.V_f, lp.rank, D,
+                lp.prev_h2.data(), r_resid_hat.data(),
+                rbh_ptr, rbh_rk, step_blk, st.wsp.cfg.decay, st.wsp.cfg.max_patch_norm,
+                st.wsp.max_active_norm)) {
+            any_edit = true;
+        }
+    }
+
+    /* 5. Update Sparse O(1) Retention-Orthogonal lm_head Token-Row Patch Bank */
+    if (!st.wsp.lm_slots.empty() && (int)st.wsp.prev_h_norm.size() == D) {
+        float hn_l2 = wsp_norm(st.wsp.prev_h_norm.data(), D);
+        std::vector<float> h_perp = st.wsp.prev_h_norm;
+        wsp_project_orth(h_perp.data(), D, ro_ptr, ro_rk);
+        float hp_l2 = wsp_norm(h_perp.data(), D);
+
+        if (hn_l2 > 1e-6f && hp_l2 >= 0.15f * hn_l2 && hp_l2 > 1e-6f) {
+            /* Gentle decay on all occupied lm_slots */
+            for (auto& sl : st.wsp.lm_slots) {
+                if (sl.token_id >= 0) {
+                    for (int i = 0; i < D; ++i) sl.delta[i] *= st.wsp.cfg.decay;
+                }
+            }
+            /* Scale-invariant step: (step_nats * h_perp / ||h_perp||^2) . prev_h_norm == step_nats! */
+            float inv_hp2 = 1.0f / (hp_l2 * hp_l2 + 1e-4f);
+            float max_delta_l2 = st.wsp.cfg.max_lm_norm / std::max(1.0f, hp_l2);
+
+            auto find_or_alloc_slot = [&](int32_t tok) -> WspLmSlot* {
+                int empty_idx = -1;
+                int evict_idx = 0;
+                float min_score = 1e30f;
+                for (int i = 0; i < (int)st.wsp.lm_slots.size(); ++i) {
+                    auto& sl = st.wsp.lm_slots[i];
+                    if (sl.token_id == tok) { sl.hits += 1; return &sl; }
+                    if (sl.token_id < 0 && empty_idx < 0) empty_idx = i;
+                    if (sl.token_id >= 0) {
+                        float sc = wsp_norm(sl.delta.data(), D) * (1.0f + 0.1f * (float)std::min(sl.hits, 100u));
+                        if (sc < min_score) { min_score = sc; evict_idx = i; }
+                    }
+                }
+                int pick = (empty_idx >= 0) ? empty_idx : evict_idx;
+                auto& sl = st.wsp.lm_slots[pick];
+                sl.token_id = tok;
+                sl.hits = 1;
+                std::fill(sl.delta.begin(), sl.delta.end(), 0.0f);
+                return &sl;
+            };
+
+            auto apply_lm_delta = [&](WspLmSlot* sl, float nats_step) {
+                float mult = nats_step * inv_hp2;
+                for (int i = 0; i < D; ++i) sl->delta[i] += mult * h_perp[i];
+                wsp_project_orth(sl->delta.data(), D, ro_ptr, ro_rk);
+                float dn = wsp_norm(sl->delta.data(), D);
+                if (dn > max_delta_l2 && dn > 1e-8f) {
+                    float sc = max_delta_l2 / dn;
+                    for (int i = 0; i < D; ++i) sl->delta[i] *= sc;
+                }
+            };
+
+            WspLmSlot* pos_sl = find_or_alloc_slot(observed_tid);
+            apply_lm_delta(pos_sl, st.wsp.cfg.lr_lm_head * pos_w * sf);
+            if (top1_wrong >= 0 && top1_prob >= 0.05f) {
+                WspLmSlot* neg_sl = find_or_alloc_slot(top1_wrong);
+                apply_lm_delta(neg_sl, -0.5f * st.wsp.cfg.lr_lm_head * top1_prob * sf);
+            }
+            any_edit = true;
+        }
+    }
+
+    if (any_edit) st.wsp.edits_applied += 1;
 }
 
 void PureRnnModel::clear_expert_states(ModelState& st) const {
@@ -609,7 +1318,9 @@ void PureRnnModel::block_step(
     float* x,
     std::vector<float>& v_first,
     bool reset,
-    std::vector<ExpertEvent>* trace_log
+    std::vector<ExpertEvent>* trace_log,
+    bool wsp_active,
+    bool wsp_record
 ) const {
     const int D  = (int)hdr_.d_model;
     const int H  = (int)hdr_.n_heads;
@@ -858,16 +1569,22 @@ void PureRnnModel::block_step(
         }
     }
 
-    /* Per-head RMSNorm + gate g * y + o_proj + residual add */
+    /* Per-head RMSNorm + gate g * y + o_proj + Model-Level WSP patch + residual add */
     std::vector<float> yn((size_t)D), h_rec((size_t)D);
     for (int h = 0; h < H; ++h) {
         dicernn_rmsnorm(y.data() + h * Dh, blk.head_norm_w, yn.data() + h * Dh, Dh, 1e-6f);
     }
     for (int i = 0; i < D; ++i) yn[i] *= gp[i];
     linear_fwd(blk.o_proj, yn.data(), h_rec.data());
+    if (wsp_active && lst.wsp.rank > 0) {
+        wsp_add_lowrank(yn.data(), h_rec.data(), lst.wsp.U_o, lst.wsp.V_o, lst.wsp.rank, D);
+    }
+    if (wsp_record && lst.wsp.rank > 0 && (int)lst.wsp.prev_y_gated.size() == D) {
+        memcpy(lst.wsp.prev_y_gated.data(), yn.data(), (size_t)D * sizeof(float));
+    }
     for (int i = 0; i < D; ++i) x[i] += h_rec[i];
 
-    /* Pre-Norm FFN (SwiGLU or DeepSeek-V3 SparseMoE) + optional Layer-k CalcExpert & VMExpert */
+    /* Pre-Norm FFN (SwiGLU or DeepSeek-V3 SparseMoE) + Model-Level WSP + optional Layer-k Calc/VM Expert */
     std::vector<float> h2((size_t)D), delta((size_t)D, 0.0f);
     dicernn_rmsnorm(x, blk.norm2_w, h2.data(), D, hdr_.rms_norm_eps);
 
@@ -898,6 +1615,13 @@ void PureRnnModel::block_step(
         }
     } else {
         swiglu_fwd(blk.ffn_dense, h2.data(), delta.data());
+    }
+
+    if (wsp_active && lst.wsp.rank > 0) {
+        wsp_add_lowrank(h2.data(), delta.data(), lst.wsp.U_f, lst.wsp.V_f, lst.wsp.rank, D);
+    }
+    if (wsp_record && lst.wsp.rank > 0 && (int)lst.wsp.prev_h2.size() == D) {
+        memcpy(lst.wsp.prev_h2.data(), h2.data(), (size_t)D * sizeof(float));
     }
 
     if (blk.calc_expert || blk.vm_expert) {
@@ -931,7 +1655,15 @@ void PureRnnModel::apply_loop_inject(float* x, const float* x_pre_norm, int loop
     }
     std::vector<float> xn((size_t)D);
     dicernn_rmsnorm(x, loop_state_norm_w_, xn.data(), D, hdr_.rms_norm_eps);
-    if (hdr_.loop_inject_mode == DICERNN_LOOP_GATED && loop_inject_gate_.valid()) {
+    if (hdr_.loop_inject_mode == DICERNN_LOOP_RESIDUAL && loop_inject_gate_.valid()) {
+        std::vector<float> inp((size_t)D), g((size_t)D);
+        for (int i = 0; i < D; ++i) inp[i] = xn[i] + step_e[i];
+        linear_fwd(loop_inject_gate_, inp.data(), g.data());
+        for (int i = 0; i < D; ++i) {
+            float a = sigmoidf(g[i]);
+            x[i] = x[i] + a * x_pre_norm[i] + step_e[i];
+        }
+    } else if (hdr_.loop_inject_mode == DICERNN_LOOP_GATED && loop_inject_gate_.valid()) {
         std::vector<float> g((size_t)D);
         linear_fwd(loop_inject_gate_, xn.data(), g.data());
         for (int i = 0; i < D; ++i) {
@@ -960,6 +1692,16 @@ void PureRnnModel::step(
     const int D = (int)hdr_.d_model;
     const bool reset = isolate_docs && st.prev_eos;
     int32_t tid = std::max(0, std::min((int32_t)hdr_.vocab_size - 1, token_id));
+    const bool is_ctrl_tok = (tid == hdr_.eos_id || tid == hdr_.im_start_id || tid == hdr_.im_end_id);
+
+    /* Model-Level Live Self-WSP: observe exact next-token surprise & program low-rank patches (0 backprop!) */
+    if (st.wsp.cfg.enabled && st.wsp.adapting) {
+        if (reset || is_ctrl_tok) {
+            st.wsp.has_prev = false;
+        } else if (st.wsp.has_prev) {
+            apply_wsp_online_update(tid, st);
+        }
+    }
 
     std::vector<float> x((size_t)D);
     if (tok_emb_dtype_ == DICERNN_DTYPE_F16) {
@@ -968,16 +1710,23 @@ void PureRnnModel::step(
         memcpy(x.data(), tok_emb_f32_ + (size_t)tid * (size_t)D, (size_t)D * sizeof(float));
     }
 
+    const bool wsp_on    = st.wsp.cfg.enabled;
+    const bool wsp_adapt = wsp_on && st.wsp.adapting;
+    const int  a0        = st.wsp.active_start;
+
     std::vector<float> v_first;
     if (!is_looped_) {
         for (int i = 0; i < (int)hdr_.n_layers; ++i) {
-            block_step(blocks_[i], st.layers[i], x.data(), v_first, reset, trace_log);
+            bool wa = wsp_on && (i >= a0);
+            block_step(blocks_[i], st.layers[i], x.data(), v_first, reset, trace_log, wa, wa && wsp_adapt);
         }
     } else {
         int R = (num_loops > 0) ? num_loops : (int)hdr_.loop_iters;
         int slot = 0;
         for (int i = 0; i < p_end_; ++i) {
-            block_step(blocks_[i], st.layers[slot++], x.data(), v_first, reset, trace_log);
+            bool wa = wsp_on && (slot >= a0);
+            block_step(blocks_[i], st.layers[slot], x.data(), v_first, reset, trace_log, wa, wa && wsp_adapt);
+            ++slot;
         }
         std::vector<float> x_pre_norm((size_t)D);
         if (hdr_.loop_inject_mode != DICERNN_LOOP_NONE) {
@@ -986,20 +1735,93 @@ void PureRnnModel::step(
         for (int r = 0; r < R; ++r) {
             apply_loop_inject(x.data(), x_pre_norm.data(), r);
             for (int i = p_end_; i < c_start_; ++i) {
-                block_step(blocks_[i], st.layers[slot++], x.data(), v_first, reset, trace_log);
+                bool wa = wsp_on && (slot >= a0);
+                block_step(blocks_[i], st.layers[slot], x.data(), v_first, reset, trace_log, wa, wa && wsp_adapt);
+                ++slot;
             }
         }
         for (int i = c_start_; i < (int)hdr_.n_layers; ++i) {
-            block_step(blocks_[i], st.layers[slot++], x.data(), v_first, reset, trace_log);
+            bool wa = wsp_on && (slot >= a0);
+            block_step(blocks_[i], st.layers[slot], x.data(), v_first, reset, trace_log, wa, wa && wsp_adapt);
+            ++slot;
         }
     }
 
     st.prev_eos = (tid == hdr_.eos_id);
 
-    if (logits_out) {
+    const bool wsp_cal_only = wsp_adapt && (st.wsp.cfg.surprise_threshold >= 1e8f);
+    const bool need_h_norm  = (logits_out != nullptr) || wsp_adapt;
+    const bool need_lm_head = (logits_out != nullptr) || (wsp_adapt && !wsp_cal_only);
+
+    if (need_h_norm) {
         std::vector<float> h_norm((size_t)D);
         dicernn_rmsnorm(x.data(), norm_f_w_, h_norm.data(), D, hdr_.rms_norm_eps);
-        linear_fwd(lm_head_, h_norm.data(), logits_out);
+        if (wsp_adapt) {
+            st.wsp.prev_h_norm = h_norm;
+        }
+
+        if (need_lm_head) {
+            std::vector<float> h_eff = h_norm;
+            if (wsp_on && st.wsp.cfg.rank > 0) {
+                wsp_add_lowrank(h_norm.data(), h_eff.data(), st.wsp.U_out, st.wsp.V_out, st.wsp.cfg.rank, D);
+            }
+
+            const int V = (int)hdr_.vocab_size;
+            float* target_logits = logits_out;
+            if (!target_logits) {
+                if ((int)st.wsp.prev_logits.size() != V) st.wsp.prev_logits.resize((size_t)V);
+                target_logits = st.wsp.prev_logits.data();
+            }
+            linear_fwd(lm_head_, h_eff.data(), target_logits);
+
+            /* Apply sparse O(1) retention-orthogonal lm_head token-row patches against base h_norm */
+            if (wsp_on) {
+                for (const auto& sl : st.wsp.lm_slots) {
+                    if (sl.token_id >= 0 && sl.token_id < V) {
+                        target_logits[sl.token_id] += wsp_dot(sl.delta.data(), h_norm.data(), D);
+                    }
+                }
+            }
+
+            if (wsp_adapt && !wsp_cal_only && !is_ctrl_tok) {
+                if (logits_out) {
+                    if ((int)st.wsp.prev_logits.size() != V) st.wsp.prev_logits.resize((size_t)V);
+                    memcpy(st.wsp.prev_logits.data(), logits_out, (size_t)V * sizeof(float));
+                }
+                float mx = target_logits[0];
+                for (int v = 1; v < V; ++v) if (target_logits[v] > mx) mx = target_logits[v];
+                double sum_e = 0.0;
+                float   top_z[ModelWspState::TOP_K];
+                int32_t top_i[ModelWspState::TOP_K];
+                for (int k = 0; k < ModelWspState::TOP_K; ++k) { top_z[k] = -1e30f; top_i[k] = -1; }
+                float min_top = -1e30f;
+                for (int v = 0; v < V; ++v) {
+                    float zv = target_logits[v];
+                    sum_e += (double)expf(zv - mx);
+                    if (zv > min_top) {
+                        int pos = ModelWspState::TOP_K - 1;
+                        while (pos > 0 && zv > top_z[pos - 1]) {
+                            top_z[pos] = top_z[pos - 1];
+                            top_i[pos] = top_i[pos - 1];
+                            --pos;
+                        }
+                        top_z[pos] = zv;
+                        top_i[pos] = v;
+                        min_top = top_z[ModelWspState::TOP_K - 1];
+                    }
+                }
+                float lse = mx + (float)log(std::max(1e-30, sum_e));
+                st.wsp.prev_max_logit = mx;
+                st.wsp.prev_lse       = lse;
+                for (int k = 0; k < ModelWspState::TOP_K; ++k) {
+                    st.wsp.prev_top_ids[k]   = top_i[k];
+                    st.wsp.prev_top_probs[k] = (top_i[k] >= 0) ? expf(top_z[k] - lse) : 0.0f;
+                }
+                st.wsp.has_prev = true;
+            } else if (wsp_adapt && is_ctrl_tok) {
+                st.wsp.has_prev = false;
+            }
+        }
     }
 }
 

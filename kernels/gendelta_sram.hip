@@ -1,12 +1,24 @@
-/* Native Zero-DRAM-Scratch SRAM BF16 GenDelta Decoupled Delta-Rule GPU Kernels (DH=64, TY=2, CKPT_STRIDE=4) */
+/* Native Zero-DRAM-Scratch SRAM BF16 GenDelta Decoupled Delta-Rule GPU Kernels (DH=64 or DH=128) */
 #include "dicernn_gpu_common.cuh"
 
+#ifndef DH
 #define DH 64
+#endif
+#ifndef CKPT_STRIDE
 #define CKPT_STRIDE 4
+#endif
+#ifndef NUM_WAVES
 #define NUM_WAVES 2
+#endif
+#ifndef TY
 #define TY 2
+#endif
+#ifndef RPT
 #define RPT 32
+#endif
+#ifndef USE_BF16_STATE
 #define USE_BF16_STATE 1
+#endif
 
 #if USE_BF16_STATE
 typedef unsigned short state_t;
@@ -160,8 +172,10 @@ extern "C" __global__ void gendelta_bwd_sram_kernel(
     float* __restrict__ dbeta_w,
     int H, int T, int num_chunks
 ) {
+#if CKPT_STRIDE > 2
     extern __shared__ unsigned char smem_raw[];
     state_t* smem_s = reinterpret_cast<state_t*>(smem_raw);
+#endif
 
     const int bh = blockIdx.x;
     const int b = bh / H;
@@ -207,11 +221,13 @@ extern "C" __global__ void gendelta_bwd_sram_kernel(
                 for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
             }
             if (s == L - 1) break;
+#if CKPT_STRIDE > 2
             if (s >= 1) {
                 const int sm_off = (s - 1) * DH * DH;
                 #pragma unroll
                 for (int rr = 0; rr < RPT; ++rr) smem_s[sm_off + (r0 + rr) * DH + j] = f32_to_state(S[rr]);
             }
+#endif
 
             const long long off = base_bh + (long long)t * DH + j;
             if (ty == 0) {
@@ -271,11 +287,14 @@ extern "C" __global__ void gendelta_bwd_sram_kernel(
             __syncthreads();
 
             if (s < L - 1) {
+#if CKPT_STRIDE > 2
                 if (s >= 1) {
                     const int sm_off = (s - 1) * DH * DH;
                     #pragma unroll
                     for (int rr = 0; rr < RPT; ++rr) S[rr] = state_to_f32(smem_s[sm_off + (r0 + rr) * DH + j]);
-                } else {
+                } else
+#endif
+                {
                     if (rst_t != 0) {
                         #pragma unroll
                         for (int rr = 0; rr < RPT; ++rr) S[rr] = 0.0f;
@@ -364,9 +383,10 @@ extern "C" __global__ void gendelta_bwd_sram_kernel(
 
             if (ty == 0) {
                 float sq = red_dq[0][j], sk = red_dk[0][j], sa = red_da[0][j], sg = red_dg[0][j];
-                #if NUM_WAVES == 2
-                sq += red_dq[1][j]; sk += red_dk[1][j]; sa += red_da[1][j]; sg += red_dg[1][j];
-                #endif
+                #pragma unroll
+                for (int w = 1; w < NUM_WAVES; ++w) {
+                    sq += red_dq[w][j]; sk += red_dk[w][j]; sa += red_da[w][j]; sg += red_dg[w][j];
+                }
                 dq[off] = sq;
                 dk[off] = sk;
                 da[off] = sa;
@@ -374,9 +394,10 @@ extern "C" __global__ void gendelta_bwd_sram_kernel(
 
                 if (j == 0) {
                     float sbe = red_dbe[0], sbw = red_dbw[0];
-                    #if NUM_WAVES == 2
-                    sbe += red_dbe[1]; sbw += red_dbw[1];
-                    #endif
+                    #pragma unroll
+                    for (int w = 1; w < NUM_WAVES; ++w) {
+                        sbe += red_dbe[w]; sbw += red_dbw[w];
+                    }
                     dbeta_e[base_sc + t] = sbe;
                     dbeta_w[base_sc + t] = sbw;
                 }

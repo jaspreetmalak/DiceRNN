@@ -33,4 +33,4 @@ Write-Host "[DiceRNN] Building ($Config)..."
 & $cmake --build build --config $Config --parallel
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "[DiceRNN] Build complete -> build\$Config\{dicernn-cli,dicernn-server,dicernn-train,dicernn-tests}.exe"
+Write-Host "[DiceRNN] Build complete -> build\$Config\{dicernn-cli,dicernn-server,dicernn-train,dicernn-wsp,dicernn-pulse,dicernn-tests}.exe"

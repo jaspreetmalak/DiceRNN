@@ -29,9 +29,10 @@ enum DiceRnnGateMode {
 
 /* Looped depth injection modes (Design A) */
 enum DiceRnnLoopInject {
-    DICERNN_LOOP_NONE    = 0,
-    DICERNN_LOOP_GATED   = 1,
-    DICERNN_LOOP_ADAPTER = 2
+    DICERNN_LOOP_NONE     = 0,
+    DICERNN_LOOP_GATED    = 1,
+    DICERNN_LOOP_ADAPTER  = 2,
+    DICERNN_LOOP_RESIDUAL = 3
 };
 
 /* Chat formatting templates */
@@ -61,6 +62,9 @@ enum DiceRnnDType {
 #define DICERNN_FLAG_STABLE_GATES  (1u << 2)
 #define DICERNN_FLAG_PER_CHANNEL   (1u << 3)
 #define DICERNN_FLAG_QARC_CALIB    (1u << 4)
+#define DICERNN_FLAG_MODEL_WSP     (1u << 5) /* Baked retention bases + auto Model-Level Live WSP */
+
+#define DICERNN_WSP_SIDECAR_MAGIC  0x50535744u /* "DWSP" */
 
 #pragma pack(push, 1)
 

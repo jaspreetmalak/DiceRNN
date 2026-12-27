@@ -1,6 +1,9 @@
 #include "dicernn/alu_expert.hpp"
 #include "dicernn/model.hpp"
+#include "dicernn/omni_bytes.hpp"
 #include "dicernn/ops.h"
+#include "dicernn/pulse_rnn.hpp"
+#include "dicernn/self_wsp.hpp"
 #include "dicernn/train.hpp"
 #include "dicernn/vm_expert.hpp"
 
@@ -80,24 +83,25 @@ static bool test_simd_ops() {
     }
     CHECK(max_f16_err < 1e-4f, "f16 GEMV parity");
 
-    /* GenDelta head step parity */
-    const int DH = 64;
-    std::vector<float> S1(DH * DH, 0.0f), S2(DH * DH, 0.0f);
-    std::vector<float> q(DH), k(DH), a(DH), v(DH), g(DH), y1(DH), y2(DH, 0.0f);
-    for (int i = 0; i < DH * DH; ++i) S1[i] = S2[i] = 0.1f * dist(rng);
-    for (int i = 0; i < DH; ++i) { q[i] = dist(rng); k[i] = dist(rng); a[i] = dist(rng); v[i] = dist(rng); g[i] = 0.9f; }
-    dicernn_gendelta_head_step(S1.data(), q.data(), k.data(), a.data(), v.data(), g.data(), 0.7f, 1.3f, y1.data(), DH);
-    std::vector<float> pr(DH, 0.0f);
-    for (int r = 0; r < DH; ++r) for (int c = 0; c < DH; ++c) { S2[r * DH + c] *= g[r]; pr[c] += a[r] * S2[r * DH + c]; }
-    for (int r = 0; r < DH; ++r) for (int c = 0; c < DH; ++c) {
-        S2[r * DH + c] += -0.7f * a[r] * pr[c] + 1.3f * k[r] * v[c];
-        y2[c] += q[r] * S2[r * DH + c];
-    }
+    /* GenDelta head step parity (BOTH DH=64 v1 AND DH=128 v2!) */
     float gd_err = 0.0f;
-    for (int c = 0; c < DH; ++c) gd_err = std::max(gd_err, fabsf(y1[c] - y2[c]));
-    CHECK(gd_err < 1e-4f, "gendelta_head_step SIMD parity");
+    for (int DH : {64, 128}) {
+        std::vector<float> S1((size_t)DH * DH, 0.0f), S2((size_t)DH * DH, 0.0f);
+        std::vector<float> q(DH), k(DH), a(DH), v(DH), g(DH), y1(DH), y2(DH, 0.0f);
+        for (int i = 0; i < DH * DH; ++i) S1[i] = S2[i] = 0.1f * dist(rng);
+        for (int i = 0; i < DH; ++i) { q[i] = dist(rng); k[i] = dist(rng); a[i] = dist(rng); v[i] = dist(rng); g[i] = 0.9f; }
+        dicernn_gendelta_head_step(S1.data(), q.data(), k.data(), a.data(), v.data(), g.data(), 0.7f, 1.3f, y1.data(), DH);
+        std::vector<float> pr(DH, 0.0f);
+        for (int r = 0; r < DH; ++r) for (int c = 0; c < DH; ++c) { S2[r * DH + c] *= g[r]; pr[c] += a[r] * S2[r * DH + c]; }
+        for (int r = 0; r < DH; ++r) for (int c = 0; c < DH; ++c) {
+            S2[r * DH + c] += -0.7f * a[r] * pr[c] + 1.3f * k[r] * v[c];
+            y2[c] += q[r] * S2[r * DH + c];
+        }
+        for (int c = 0; c < DH; ++c) gd_err = std::max(gd_err, fabsf(y1[c] - y2[c]));
+    }
+    CHECK(gd_err < 1e-4f, "gendelta_head_step SIMD parity (DH=64 & DH=128)");
 
-    printf("  [PASS] SIMD I8/F16/F32 GEMV (err=%.2e / %.2e) + GenDelta head step (err=%.2e)!\n", max_err, max_f16_err, gd_err);
+    printf("  [PASS] SIMD I8/F16/F32 GEMV (err=%.2e / %.2e) + GenDelta DH=64/128 head step (err=%.2e)!\n", max_err, max_f16_err, gd_err);
     return true;
 }
 
@@ -485,6 +489,362 @@ static bool test_native_training_engine() {
     return true;
 }
 
+static bool test_self_wsp_plateau_fix() {
+    printf("=== 7. Self-WSP+ Plateau-Fixed Forward-Only Weight-Space Programming (arXiv:2611.28833 + FWSP) ===\n");
+
+    /* 7a. JSON patch roundtrip */
+    dicernn::WspPatch p_in{};
+    p_in.tensor_name = "blocks.0.cell.gamma_up.bias";
+    p_in.op = dicernn::WSP_OP_ADD;
+    p_in.scalar = -0.125f;
+    p_in.rationale = "test_roundtrip";
+    std::string js = p_in.to_json();
+    dicernn::WspPatch p_out{};
+    CHECK(dicernn::WspPatch::parse_json(js, p_out), "WspPatch JSON parse");
+    CHECK(p_out.tensor_name == p_in.tensor_name && p_out.op == p_in.op && fabsf(p_out.scalar - p_in.scalar) < 1e-5f,
+          "WspPatch JSON roundtrip exact");
+
+    /* 7b. Forward-only Retention-Orthogonal Subspace Projector exactness (< 1e-5 leakage!) */
+    dicernn::TrainConfig cfg;
+    cfg.cell_kind  = DICERNN_CELL_GENDELTA_VFIRST;
+    cfg.vocab_size = 96;
+    cfg.d_model    = 48;
+    cfg.n_layers   = 2;
+    cfg.n_heads    = 2;
+    cfg.d_ff       = 96;
+    cfg.gamma_rank = 12;
+    cfg.eos_id     = 0;
+    cfg.seed       = 77;
+
+    dicernn::TrainablePureRNN base(cfg);
+    auto splits = dicernn::build_wsp_benchmark_splits(cfg.vocab_size, 3, 51, cfg.eos_id, 4, 2026);
+
+    /* Brief retention pre-warm (8 steps) so retention domain is genuinely learned before 0-backprop WSP */
+    const auto& rb = splits.retention_batch;
+    for (int s = 0; s < 8; ++s) {
+        base.zero_grad();
+        base.forward_backward_cpu(rb.x_ids.data(), rb.y_ids.data(), rb.B, rb.T, 1.0f);
+        base.clip_grad_norm(1.0f);
+        base.optimizer_step_cpu(8e-3f);
+    }
+
+    dicernn::TrainablePureRNN::ForwardActSnapshot snap;
+    base.forward_eval_cpu(rb.x_ids.data(), rb.y_ids.data(), rb.B, rb.T, nullptr, &snap);
+    dicernn::RetentionProjector proj;
+    proj.build(snap, 6, 12);
+    CHECK(proj.num_bases() >= 9, "built retention orthogonal bases");
+
+    std::mt19937 rng(9);
+    std::normal_distribution<float> nd(0.0f, 1.0f);
+    std::vector<float> dW((size_t)(cfg.d_model * cfg.d_model));
+    for (float& v : dW) v = nd(rng);
+    float leak_before = proj.measure_leakage("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model);
+    CHECK(proj.project_orthogonal("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model), "project_orthogonal");
+    float leak_after = proj.measure_leakage("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model);
+    printf("  [PASS] Retention-Orthogonal Projector: leakage %.3e -> %.3e (exact FWSP nullspace!)\n",
+           leak_before, leak_after);
+    CHECK(leak_before > 0.1f && leak_after < 1e-5f, "exact retention subspace orthogonality");
+
+    /* 7c. Head-to-head 0-backprop Vanilla Self-WSP vs Self-WSP+ (Fixed) */
+    dicernn::TrainablePureRNN m_van(cfg), m_fix(cfg);
+    for (size_t i = 0; i < base.params().size(); ++i) {
+        m_van.params()[i]->data = base.params()[i]->data;
+        m_fix.params()[i]->data = base.params()[i]->data;
+    }
+
+    dicernn::WspConfig wcfg;
+    wcfg.rounds = 18;
+    wcfg.probes_per_round = 3;
+    wcfg.subspace_rank = 4;
+    wcfg.retention_rank = 6;
+    wcfg.init_sigma = 0.04f;
+    wcfg.verbose = false;
+    wcfg.seed = 42;
+
+    dicernn::WspConfig c_van = wcfg; c_van.mode = dicernn::WSP_VANILLA;
+    dicernn::WspConfig c_fix = wcfg; c_fix.mode = dicernn::WSP_FIXED_PLUS;
+
+    dicernn::SelfWspEngine e_van(m_van, c_van);
+    dicernn::SelfWspEngine e_fix(m_fix, c_fix);
+    auto s_van = e_van.run(splits);
+    auto s_fix = e_fix.run(splits);
+
+    printf("  [PASS] Vanilla Self-WSP : val %.4f->%.4f | test %.4f->%.4f | ret_drift=%+.4f | accepts=%d/%d\n",
+           s_van.init_val_loss, s_van.final_val_loss, s_van.init_test_loss, s_van.final_test_loss,
+           s_van.final_ret_loss - s_van.init_ret_loss, s_van.total_accepts, s_van.rounds_completed);
+    printf("  [PASS] Self-WSP+ (Fixed): val %.4f->%.4f | test %.4f->%.4f | ret_drift=%+.4f | accepts=%d/%d\n",
+           s_fix.init_val_loss, s_fix.final_val_loss, s_fix.init_test_loss, s_fix.final_test_loss,
+           s_fix.final_ret_loss - s_fix.init_ret_loss, s_fix.total_accepts, s_fix.rounds_completed);
+
+    CHECK(s_fix.final_val_loss < s_van.final_val_loss, "Self-WSP+ beats Vanilla on held-out val");
+    CHECK(s_fix.final_test_loss < s_van.final_test_loss, "Self-WSP+ beats Vanilla on unseen test");
+    CHECK(s_fix.final_ret_loss <= s_fix.init_ret_loss + wcfg.retention_max_drift + 1e-4f,
+          "Self-WSP+ respects retention ceiling");
+    return true;
+}
+
+static bool test_model_level_live_wsp() {
+    printf("\n=== 8. Model-Level Live Self-WSP (Inference-Agnostic, O(1), 0 Backprop) ===\n");
+
+    /* 8a. Verify DICERNN_FLAG_MODEL_WSP auto-activation on a standalone .dicernn (zero caller changes!) */
+    {
+        dicernn::TrainConfig cfg;
+        cfg.cell_kind  = DICERNN_CELL_GENDELTA_VFIRST;
+        cfg.vocab_size = 64;
+        cfg.d_model    = 32;
+        cfg.n_layers   = 2;
+        cfg.n_heads    = 2;
+        cfg.d_ff       = 64;
+        cfg.gamma_rank = 8;
+        cfg.eos_id     = 0;
+        cfg.seed       = 123;
+        dicernn::TrainablePureRNN tr(cfg);
+        const std::string tmp_path = "test_model_wsp_auto.dicernn";
+        CHECK(tr.save_dicernn(tmp_path), "export tiny .dicernn");
+
+        /* Set DICERNN_FLAG_MODEL_WSP directly in .dicernn binary header */
+        FILE* f = fopen(tmp_path.c_str(), "r+b");
+        CHECK(f != nullptr, "reopen tiny .dicernn");
+        DiceRnnHeader hdr{};
+        CHECK(fread(&hdr, sizeof(hdr), 1, f) == 1, "read header");
+        hdr.flags |= DICERNN_FLAG_MODEL_WSP;
+        fseek(f, 0, SEEK_SET);
+        CHECK(fwrite(&hdr, sizeof(hdr), 1, f) == 1, "write DICERNN_FLAG_MODEL_WSP header");
+        fclose(f);
+
+        /* Plain inference caller: load -> init_state -> step (NEVER calls enable_wsp!) */
+        dicernn::PureRnnModel m;
+        CHECK(m.load(tmp_path, 2), "load model-wsp .dicernn");
+        auto st = m.init_state();
+        CHECK(st.wsp.cfg.enabled && st.wsp.adapting, "DICERNN_FLAG_MODEL_WSP auto-enabled in init_state()");
+
+        std::vector<int32_t> seq = {5, 11, 17, 23, 29, 31, 5, 11, 17, 23, 29, 31};
+        std::vector<float> logits((size_t)cfg.vocab_size);
+        auto eval_seq = [&](dicernn::ModelState& s, bool adapt) {
+            auto run_st = m.init_state();
+            run_st.wsp = s.wsp;
+            for (size_t i = 0; i < run_st.layers.size(); ++i) run_st.layers[i].wsp = s.layers[i].wsp;
+            m.set_wsp_adapting(run_st, adapt);
+            double sum = 0.0;
+            for (size_t t = 0; t + 1 < seq.size(); ++t) {
+                m.step(seq[t], run_st, logits.data(), false);
+                float mx = logits[0];
+                for (int v = 1; v < cfg.vocab_size; ++v) if (logits[v] > mx) mx = logits[v];
+                double se = 0.0;
+                for (int v = 0; v < cfg.vocab_size; ++v) se += exp((double)(logits[v] - mx));
+                sum += ((double)mx + log(se)) - (double)logits[(size_t)seq[t + 1]];
+            }
+            s.wsp = run_st.wsp;
+            for (size_t i = 0; i < s.layers.size(); ++i) s.layers[i].wsp = run_st.layers[i].wsp;
+            return sum / (double)(seq.size() - 1);
+        };
+        double nll0 = eval_seq(st, false);
+        (void)eval_seq(st, true);
+        (void)eval_seq(st, true);
+        double nll1 = eval_seq(st, false);
+        printf("  [PASS] Auto-WSP .dicernn (0 caller code!): NLL %.4f -> %.4f (%llu live edits)\n",
+               nll0, nll1, (unsigned long long)st.wsp.edits_applied);
+        CHECK(st.wsp.edits_applied > 0 && nll1 < nll0 - 0.5, "auto-WSP drops streaming NLL with 0 backprop");
+        m.unload();
+        remove(tmp_path.c_str());
+    }
+
+    /* 8b. Live Pretrained Dice v2 (595.2M INT8) Model-Level WSP: retention nullspace + streaming NLL + probes + sidecar */
+    const std::string dice_path = "results_pure_frontier/checkpoints/dice_v2_qwen25_05b_pure_rnn_int8.dicernn";
+    FILE* chk = fopen(dice_path.c_str(), "rb");
+    if (!chk) {
+        printf("  [SKIP] %s not present locally\n", dice_path.c_str());
+        return true;
+    }
+    fclose(chk);
+
+    dicernn::PureRnnModel model;
+    CHECK(model.load(dice_path, 0), "load Dice v2 INT8 for Model-Level WSP");
+    const auto& h = model.header();
+    const int V = (int)h.vocab_size;
+    const int D = (int)h.d_model;
+
+    const std::vector<std::string> anchors = {
+        "Who are you?",
+        "whats 784219*306",
+        "whats 15% of 400"
+    };
+    const std::string novel_doc =
+        "Project Kaelithrax operates on the Zephyrion-9 orbital relay using Qorvex modulation at 742.8 MHz. "
+        "Every Kaelithrax telemetry packet begins with header tag QXV-44 and routes through node Vaelor-3. "
+        "Whenever Kaelithrax receives header tag QXV-44, the Zephyrion-9 relay replies with status Z9-NOMINAL.";
+    auto doc_ids = model.tokenizer().encode(novel_doc);
+    CHECK(doc_ids.size() >= 30, "novel doc tokenized");
+
+    auto eval_doc = [&](dicernn::ModelState& patch_st, bool adapt) {
+        auto st = model.init_state();
+        if (patch_st.wsp.cfg.enabled) {
+            st.wsp = patch_st.wsp;
+            for (size_t i = 0; i < st.layers.size(); ++i) st.layers[i].wsp = patch_st.layers[i].wsp;
+            model.set_wsp_adapting(st, adapt);
+        }
+        std::vector<float> logits((size_t)V);
+        double sum = 0.0;
+        for (size_t t = 0; t + 1 < doc_ids.size(); ++t) {
+            model.step(doc_ids[t], st, logits.data(), false);
+            float mx = logits[0];
+            for (int v = 1; v < V; ++v) if (logits[v] > mx) mx = logits[v];
+            double se = 0.0;
+            for (int v = 0; v < V; ++v) se += (double)expf(logits[v] - mx);
+            sum += ((double)mx + log(std::max(1e-30, se))) - (double)logits[(size_t)doc_ids[t + 1]];
+        }
+        if (patch_st.wsp.cfg.enabled) {
+            patch_st.wsp = st.wsp;
+            for (size_t i = 0; i < patch_st.layers.size(); ++i) patch_st.layers[i].wsp = st.layers[i].wsp;
+        }
+        return sum / (double)(doc_ids.size() - 1);
+    };
+
+    auto st_base = model.init_state();
+    double nll_off = eval_doc(st_base, false);
+
+    auto st_wsp = model.init_state();
+    dicernn::ModelWspConfig wc{};
+    wc.enabled = true;
+    model.enable_wsp(st_wsp, wc);
+    model.calibrate_wsp_retention(st_wsp, anchors);
+    CHECK(st_wsp.wsp.ret_out_rank > 0, "calibrated online retention nullspace");
+
+    (void)eval_doc(st_wsp, true);
+    (void)eval_doc(st_wsp, true);
+    double nll_on = eval_doc(st_wsp, false);
+    printf("  [PASS] Dice v2 595M INT8 Live WSP: NLL %.4f -> %.4f (PPL %.1f -> %.1f, %llu edits, 0 backprop)\n",
+           nll_off, nll_on, exp(nll_off), exp(nll_on), (unsigned long long)st_wsp.wsp.edits_applied);
+    CHECK(st_wsp.wsp.edits_applied > 10 && nll_on < nll_off - 0.5, "Dice v2 streaming NLL dropped sharply");
+
+    /* Exact orthogonality check against retention basis (< 1e-5!) */
+    float max_orth_err = 0.0f;
+    for (int j = 0; j < st_wsp.wsp.ret_out_rank; ++j) {
+        const float* u = st_wsp.wsp.ret_out.data() + (size_t)j * (size_t)D;
+        for (int m = 0; m < st_wsp.wsp.cfg.rank; ++m) {
+            const float* vm = st_wsp.wsp.V_out.data() + (size_t)m * (size_t)D;
+            double d = 0.0;
+            for (int i = 0; i < D; ++i) d += (double)u[i] * (double)vm[i];
+            max_orth_err = std::max(max_orth_err, (float)fabs(d));
+        }
+        for (const auto& sl : st_wsp.wsp.lm_slots) {
+            if (sl.token_id < 0) continue;
+            double d = 0.0;
+            for (int i = 0; i < D; ++i) d += (double)u[i] * (double)sl.delta[i];
+            max_orth_err = std::max(max_orth_err, (float)fabs(d));
+        }
+    }
+    printf("  [PASS] Retention Nullspace Orthogonality: max |patch . U_ret| = %.2e\n", max_orth_err);
+    CHECK(max_orth_err < 1e-5f, "exact retention nullspace orthogonality");
+
+    /* Zero forgetting check on live Dice v2 exact math & identity probes AFTER WSP adaptation */
+    auto run_chat_probe = [&](const std::string& q) -> std::string {
+        auto st = model.init_state();
+        st.wsp = st_wsp.wsp;
+        for (size_t i = 0; i < st.layers.size(); ++i) st.layers[i].wsp = st_wsp.layers[i].wsp;
+        model.set_wsp_adapting(st, false);
+        auto ids = model.tokenizer().encode(model.format_prompt(q, "chat", {}));
+        std::vector<float> logits((size_t)V);
+        for (size_t t = 0; t < ids.size(); ++t) {
+            model.step(ids[t], st, (t + 1 == ids.size()) ? logits.data() : nullptr, false);
+        }
+        std::mt19937 rng(42);
+        dicernn::SampleParams sp{}; sp.temperature = 0.0f; sp.repetition_penalty = 1.0f; sp.presence_penalty = 0.0f;
+        std::vector<int32_t> g;
+        for (int k = 0; k < 40; ++k) {
+            int32_t nxt = model.sample(logits.data(), g, sp, rng, true);
+            if (model.is_stop_token(nxt)) break;
+            g.push_back(nxt);
+            model.step(nxt, st, logits.data(), false);
+        }
+        return model.tokenizer().decode(g, true);
+    };
+    std::string ans_math = run_chat_probe("whats 784219*306");
+    std::string ans_id   = run_chat_probe("Who are you?");
+    printf("  [PASS] Post-WSP Retention Probes: math=\"%s\" | id=\"%s\"\n", ans_math.c_str(), ans_id.c_str());
+    CHECK(ans_math.find("239971014") != std::string::npos, "CalcExpert exact math preserved post-WSP");
+    CHECK(ans_id.find("Dice") != std::string::npos, "Dice identity preserved post-WSP");
+
+    /* Sidecar .dwsp save/load bit-exactness + clear_wsp_patches exact base restoration */
+    const std::string dwsp_path = "test_dice_v2_live.dwsp";
+    CHECK(model.save_wsp_patch(st_wsp, dwsp_path), "save_wsp_patch");
+    std::vector<float> l_orig((size_t)V), l_load((size_t)V), l_base((size_t)V), l_clr((size_t)V);
+    {
+        auto s1 = model.init_state();
+        s1.wsp = st_wsp.wsp; for (size_t i = 0; i < s1.layers.size(); ++i) s1.layers[i].wsp = st_wsp.layers[i].wsp;
+        model.set_wsp_adapting(s1, false);
+        model.step(doc_ids[0], s1, nullptr, false); model.step(doc_ids[1], s1, l_orig.data(), false);
+
+        auto s2 = model.init_state();
+        CHECK(model.load_wsp_patch(s2, dwsp_path), "load_wsp_patch");
+        model.set_wsp_adapting(s2, false);
+        model.step(doc_ids[0], s2, nullptr, false); model.step(doc_ids[1], s2, l_load.data(), false);
+
+        auto s3 = model.init_state();
+        model.step(doc_ids[0], s3, nullptr, false); model.step(doc_ids[1], s3, l_base.data(), false);
+
+        auto s4 = model.init_state();
+        CHECK(model.load_wsp_patch(s4, dwsp_path), "load_wsp_patch for clear");
+        model.clear_wsp_patches(s4);
+        model.set_wsp_adapting(s4, false);
+        model.step(doc_ids[0], s4, nullptr, false); model.step(doc_ids[1], s4, l_clr.data(), false);
+    }
+    remove(dwsp_path.c_str());
+    float d_load = 0.0f, d_clr = 0.0f;
+    for (int v = 0; v < V; ++v) {
+        d_load = std::max(d_load, fabsf(l_orig[v] - l_load[v]));
+        d_clr  = std::max(d_clr,  fabsf(l_base[v] - l_clr[v]));
+    }
+    printf("  [PASS] Sidecar .dwsp reload diff=%.2e | clear_wsp_patches base diff=%.2e\n", d_load, d_clr);
+    CHECK(d_load < 1e-6f && d_clr < 1e-6f, "bit-exact sidecar & rollback parity");
+    return true;
+}
+
+static bool test_tokenizer_free_omnipulse() {
+    printf("\n=== 9. Tokenizer-Free OmniPulse-RNN (0 Tokenizer, 0 Attention, Multi-Modal Raw Bytes) ===\n");
+
+    /* 9a. Verify spec-compliant raw binary generators (3D .obj, Binary 3D .stl, RIFF .wav, 24-bit .bmp) */
+    auto obj_b = dicernn::omni::generate_3d_obj_bytes(4096, 11);
+    auto stl_b = dicernn::omni::generate_3d_stl_bytes(4096, 12);
+    auto wav_b = dicernn::omni::generate_audio_wav_bytes(4096, 13);
+    auto bmp_b = dicernn::omni::generate_image_bmp_bytes(4096, 14);
+    CHECK(obj_b.size() == 4096 && obj_b[0] == '#', "valid Wavefront 3D .obj stream");
+    CHECK(stl_b.size() == 4096 && memcmp(stl_b.data(), "BINARY STL", 10) == 0, "valid Binary 3D .stl stream");
+    CHECK(wav_b.size() == 4096 && memcmp(wav_b.data(), "RIFF", 4) == 0 && memcmp(wav_b.data() + 8, "WAVE", 4) == 0, "valid RIFF/WAVE .wav audio stream");
+    CHECK(bmp_b.size() == 4096 && bmp_b[0] == 'B' && bmp_b[1] == 'M', "valid 24-bit RGB .bmp image stream");
+    printf("  [PASS] Spec-compliant raw byte generators: 3D .obj, Binary 3D .stl, RIFF .wav, 24-bit .bmp\n");
+
+    /* 9b. Verify PulseRNN analytical BPTT finite-diff gradients + bit-exact streaming O(1) parity */
+    dicernn::PulseConfig pc;
+    pc.arch = dicernn::ARCH_PULSE_RNN;
+    pc.d_byte = 24; pc.n_heads_byte = 2; pc.d_ff_byte = 48; pc.enc_layers = 1; pc.dec_layers = 1;
+    pc.d_main = 32; pc.n_heads_main = 2; pc.d_ff_main = 64; pc.main_layers = 1;
+    pc.hash2_buckets = 64; pc.hash3_buckets = 64; pc.hash4_buckets = 64;
+    dicernn::PulseRnnModel m(pc, 2);
+
+    auto gc = m.grad_check(2, 12, 5e-4f);
+    CHECK(gc.passed, "PulseRNN exact analytical BPTT grad check");
+
+    auto ev = m.forward_eval(obj_b.data(), obj_b.data() + 1, 1, 48);
+    auto st = m.init_infer_state();
+    double sum_nll = 0.0;
+    float logits[256];
+    for (int t = 0; t < 48; ++t) {
+        m.step_infer(obj_b[t], st, logits);
+        float mx = logits[0];
+        for (int v = 1; v < 256; ++v) if (logits[v] > mx) mx = logits[v];
+        double se = 0.0;
+        for (int v = 0; v < 256; ++v) se += (double)expf(logits[v] - mx);
+        sum_nll += ((double)mx + log(std::max(1e-30, se))) - (double)logits[obj_b[t + 1]];
+    }
+    float stream_bpb = (float)(sum_nll / 48.0) / 0.69314718f;
+    float p_diff = fabsf(stream_bpb - ev.byte_bpb);
+    printf("  [PASS] PulseRNN BPTT grad check (%d checks, max_abs=%.2e) + O(1) stream parity=%.2e (3D .obj bytes)\n",
+           gc.n_checked, gc.max_abs_err, p_diff);
+    CHECK(p_diff < 1e-4f, "bit-exact streaming O(1) byte parity");
+    return true;
+}
+
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     bool ok = true;
@@ -494,6 +854,9 @@ int main(int argc, char** argv) {
     ok = ok && test_live_dice_v2();
     ok = ok && test_live_other_models();
     ok = ok && test_native_training_engine();
+    ok = ok && test_self_wsp_plateau_fix();
+    ok = ok && test_model_level_live_wsp();
+    ok = ok && test_tokenizer_free_omnipulse();
     if (ok) {
         printf("\nALL NATIVE C/C++ DICERNN TESTS PASSED 100%%!\n");
         return 0;

@@ -182,6 +182,35 @@ public:
         float loss_scale = 1.0f
     );
 
+    /* Forward-only evaluation metrics & optional activation snapshot (for Self-WSP / FWSP) */
+    struct ForwardEvalResult {
+        float  loss          = 0.0f; /* Mean cross-entropy loss over scored tokens */
+        float  accuracy      = 0.0f; /* Exact top-1 next-token accuracy over scored tokens */
+        float  mean_margin   = 0.0f; /* Mean (logit[target] - max_{v!=target} logit[v]) */
+        int    n_scored      = 0;
+    };
+    struct ForwardActSnapshot {
+        int N = 0;
+        std::vector<std::vector<float>> h1;      /* [L][N * D] inputs to q/k/a/v/g/vres/gamma_down/beta */
+        std::vector<std::vector<float>> y_gated; /* [L][N * D] inputs to o_proj */
+        std::vector<std::vector<float>> h2;      /* [L][N * D] inputs to ffn.w_gate_up */
+        std::vector<std::vector<float>> ffn_mid; /* [L][N * F] inputs to ffn.w_down */
+        std::vector<float>              h_final; /* [N * D]    inputs to lm_head */
+        /* Optional forward-only output error statistics on scored tokens (0 backprop!) */
+        std::vector<int>                scored_indices; /* indices n in [0, N) where mask==1 */
+        std::vector<float>              err_logits;     /* [n_scored * V]: (one_hot(y) - softmax(z)) / n_scored */
+        std::vector<float>              err_resid;      /* [n_scored * D]: err_logits @ W_lm_head */
+    };
+
+    /* Exact CPU Forward-Only Evaluation (zero backprop; optional token mask & activation capture) */
+    ForwardEvalResult forward_eval_cpu(
+        const int32_t* x_ids,
+        const int32_t* y_ids,
+        int B, int T,
+        const uint8_t* score_mask = nullptr,
+        ForwardActSnapshot* acts_out = nullptr
+    ) const;
+
     /* Exact CPU Forward-Only (returns mean cross-entropy loss; used for eval & grad-check) */
     float forward_loss_cpu(
         const int32_t* x_ids,
