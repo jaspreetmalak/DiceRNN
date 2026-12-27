@@ -197,6 +197,8 @@ def export_dice_zero_to_dicernn(
             add_f32(f"{cp}.{cname}.bias", conv.bias)
 
         add_f32(f"{cp}.a_scale", c.a_scale)
+        if getattr(c, "r_k", None) is not None:
+            add_f32(f"{cp}.r_k", c.r_k.reshape(-1))
         if c.vres_gate is not None:
             add_linear(f"{cp}.vres_gate", c.vres_gate.weight, c.vres_gate.bias)
 

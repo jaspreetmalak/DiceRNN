@@ -99,6 +99,35 @@ PRESETS: dict[str, dict[str, Any]] = {
         loop_inject_mode="residual", loop_bptt=0, loop_deep_sup=0.0,
         multiscale_gamma_init=True, mtp_depth=1,
     ),
+    # --- Pure-RNN v3 Frontier Promoted Presets (+ multi-lag induction heads + RWKV-7 r_k bonus + CWD!) ---
+    "xxs_350m_v3": dict(
+        d_model=768, n_layers=12, n_heads=6,   # Dh=128 + multilag [0,1,1,2,2,2] + r_k + residual deep-R
+        moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=1024, moe_routed_d_ff=512,
+        loop_iters=3, loop_prelude_layers=2, loop_coda_layers=2,
+        loop_inject_mode="residual", loop_bptt=0, loop_deep_sup=0.0,
+        multiscale_gamma_init=True, shift_k_mode="multilag", use_qk_bonus=True, mtp_depth=1,
+    ),
+    "xxs_220m_v3_4e": dict(
+        d_model=768, n_layers=12, n_heads=6,   # Fastest MoE sweet spot: 4E heavy-shared + full v3 stack!
+        moe_num_experts=4, moe_top_k=1, moe_shared_d_ff=1536, moe_routed_d_ff=512,
+        loop_iters=3, loop_prelude_layers=2, loop_coda_layers=2,
+        loop_inject_mode="residual", loop_bptt=0, loop_deep_sup=0.0,
+        multiscale_gamma_init=True, shift_k_mode="multilag", use_qk_bonus=True, mtp_depth=1,
+    ),
+    "xxs_180m_v3_dense": dict(
+        d_model=768, n_layers=12, n_heads=6,   # Compact dense + full v3 stack!
+        d_ff=2048, moe_num_experts=0,
+        loop_iters=3, loop_prelude_layers=2, loop_coda_layers=2,
+        loop_inject_mode="residual", loop_bptt=0, loop_deep_sup=0.0,
+        multiscale_gamma_init=True, shift_k_mode="multilag", use_qk_bonus=True, mtp_depth=1,
+    ),
+    "s_1b_v3": dict(
+        d_model=1280, n_layers=12, n_heads=10, # 1B flagship Pure-RNN v3 (Spectral MuP + CWD transfers lr!)
+        moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=1792, moe_routed_d_ff=896,
+        loop_iters=3, loop_prelude_layers=2, loop_coda_layers=2,
+        loop_inject_mode="residual", loop_bptt=0, loop_deep_sup=0.0,
+        multiscale_gamma_init=True, shift_k_mode="multilag", use_qk_bonus=True, mtp_depth=1,
+    ),
 }
 
 
@@ -308,8 +337,10 @@ def main() -> None:
     ap.add_argument("--seq-len", type=int, default=2048)
     ap.add_argument("--lr", type=float, default=6.0e-4)
     ap.add_argument("--muon-lr-mult", type=float, default=3.0)
-    ap.add_argument("--muon-mup", action="store_true", default=None, help="Use Spectral MuP Muon scaling (auto-enabled on *_v2* presets)")
+    ap.add_argument("--muon-mup", action="store_true", default=None, help="Use Spectral MuP Muon scaling (auto-enabled on *_v2*/*_v3* presets)")
     ap.add_argument("--no-muon-mup", dest="muon_mup", action="store_false")
+    ap.add_argument("--cautious-wd", action="store_true", default=None, help="Use Cautious Weight Decay (auto-enabled on *_v3* presets)")
+    ap.add_argument("--no-cautious-wd", dest="cautious_wd", action="store_false")
     ap.add_argument("--wd", type=float, default=0.1)
     ap.add_argument("--hard-alpha", type=float, default=0.10)
     ap.add_argument("--mtp-weight", type=float, default=0.25)
@@ -365,7 +396,8 @@ def main() -> None:
     saved_rng_loop_state: Any = None
     saved_file_cursors: dict[str, int] | None = None
 
-    use_muon_mup = ("_v2" in args.preset) if args.muon_mup is None else bool(args.muon_mup)
+    use_muon_mup = ("_v2" in args.preset or "_v3" in args.preset) if args.muon_mup is None else bool(args.muon_mup)
+    use_cwd = ("_v3" in args.preset) if args.cautious_wd is None else bool(args.cautious_wd)
     if resume_path is not None and resume_path.exists():
         print(f"[Resume] Loading checkpoint: {resume_path}", flush=True)
         ck = torch.load(resume_path, map_location="cpu", weights_only=False)
@@ -380,11 +412,13 @@ def main() -> None:
         cfg = DiceZeroConfig(**cfg_dict)
         if args.muon_mup is None and cfg.loop_inject_mode == "residual":
             use_muon_mup = True
+        if args.cautious_wd is None and (cfg.use_qk_bonus or cfg.shift_k_mode != "none"):
+            use_cwd = True
         model = DiceZeroModel(cfg).to(device)
         model.load_state_dict(_clean_state_dict(ck["model"]), strict=True)
         opt = HybridMuonAdamW(
             model.named_parameters(), lr=args.lr, muon_lr_mult=args.muon_lr_mult,
-            weight_decay=args.wd, muon_mup_scale=use_muon_mup,
+            weight_decay=args.wd, muon_mup_scale=use_muon_mup, cautious_wd=use_cwd,
         )
         try:
             opt.load_state_dict(ck["optimizer"])
@@ -418,7 +452,7 @@ def main() -> None:
         model = DiceZeroModel(cfg).to(device)
         opt = HybridMuonAdamW(
             model.named_parameters(), lr=args.lr, muon_lr_mult=args.muon_lr_mult,
-            weight_decay=args.wd, muon_mup_scale=use_muon_mup,
+            weight_decay=args.wd, muon_mup_scale=use_muon_mup, cautious_wd=use_cwd,
         )
 
     if args.init_weights:

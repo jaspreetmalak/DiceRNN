@@ -43,3 +43,13 @@ Every architecture or pretrain change must be judged on an **immutable fixed-wal
   4. **Balanced Step-0 `dense_v2` Mix (`25% FW, 22% Math, 20% Cosmo, 15% PreAI, 13% Code, 5% Wiki`, `16K`-char doc clamp):** Combined `78.3M` 4E v2 cut 400-step 5-domain Val PPL `271.01 → 184.74` (`-0.383 NLL`, PreAI `1144 → 224`, Math `116 → 88`) in `21%` less wall-clock than `125.5M` v1.
   5. **RLVR General-Chat Replay (`--chat-replay-ratio 0.15`):** Protects open-ended chat & non-math coding during Stage 4 GRPO.
 - **Empirically Rejected (do not promote without new evidence):** `MTP-4` (`+4.8 PPL` worse & `-13%` slower than `MTP-2`), `residual_adaln` / `deep_r_adapter` / `deep_r_gated` (all strictly beaten by simpler `residual`).
+
+## Promoted v3 Empirical Findings (`rnd_ablation.py`, RX 9060 XT, `0.00 CU`)
+- **Promoted to `pretrain.py` (`xxs_350m_v3`, `xxs_220m_v3_4e`, `xxs_180m_v3_dense`, `s_1b_v3`) & C++20 (`src/model.cpp`, `model.hpp`, `export_dicernn.py`):**
+  1. **Multi-Lag Induction Head Init (`shift_k_mode="multilag"` — lags `0, 1, 1, 2` mapped fast→slow across heads' `conv_k`/`conv_a`):** Zero extra params, zero extra FLOPs, zero C++ changes. Lifted MQAR `kv=32` from **`12.1% → 100.0%` (`0.000` loss)**, dropped LM Val PPL `-18.5` on top of v2 (`PreAI -184`, `Math -12.6`), and multiplied `R2 → R3` loop gain **`4.6×`**.
+  2. **RWKV-7 Direct Key-Value Bonus (`use_qk_bonus=True`, optional F32 `blocks.{i}.cell.r_k` `[H*Dh]`):** Only `512–768` floats/layer (`0` breaking `.dicernn` changes); further cut Math PPL (`77.5 → 74.0`) and lifted `R1→R3` loop scaling `+11%` (`+0.0757 NLL`).
+  3. **Cautious Weight Decay (`--cautious-wd`) + Spectral MuP Muon `lr=2.6e-3`:** Compounding sample-efficiency win (`-25.4 PPL` at 120 steps, `0` NaNs, smoother grad norm `0.44`).
+  4. **Combined v3 400-Step (`6.55M` tok) Scorecard:**
+     - Same `125.5M` params & same `foundation` shard: `v1` `5.6022` (`271.0` PPL) → `v2` `5.4423` (`231.0`) → **`v3` `5.1956` (`180.5` PPL, `-0.407 NLL` pure arch+opt win, zero-shot PreAI `1144 → 545`, `R1→R3` `4.4×` v1!)**.
+     - Full v3 stack (`78.3M` `4E` + `dense_v2`, `19%` faster & `38%` smaller than v1): **`5.0181` NLL (`151.1` PPL, `-0.584 NLL` / `-44.2%` PPL vs v1; Math `115.8 → 65.9`, PreAI `1144 → 144`)**.
+- **Empirically Rejected in v3:** Eager `mHC-2`/`mHC-4` (`-24%` to `-31% tok/s` for flat NLL), `loop_block_film` (flat), Gated Squared-ReLU `relu2` (`+60.6 PPL` worse), `conv_kernel=8` (slower & beaten by `k=4` `multilag`), and eager `TTT-MLP` (`-11.4 PPL` real gain + strong `R2→R3 = +3.44`, but `3,557` vs `5,946 tok/s` — keep on shelf until fused HIPRTC/NVRTC kernel is written).

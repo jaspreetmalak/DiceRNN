@@ -64,6 +64,7 @@ struct BlockWeights {
     LinearView q_proj, k_proj, a_proj, v_proj, g_proj, o_proj;
     Conv1dView conv_q, conv_k, conv_a, conv_v;
     const float* a_scale = nullptr;          /* GenDeltaVFirst [d_model] */
+    const float* r_k     = nullptr;          /* Optional v3 RWKV-7 diagonal bonus [H * Dh] */
     LinearView   vres_gate;                  /* layers >= 1 */
     LinearView   gamma_down, gamma_up;       /* KDA / GenDelta / TitansMomentum */
     LinearView   beta_proj;                  /* KDA / TitansMomentum */

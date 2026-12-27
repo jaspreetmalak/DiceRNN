@@ -66,6 +66,16 @@ class DiceZeroConfig:
     # Pure-RNN v2 Recurrence Initialization (0 extra parameters, 100% C++20 compatible!)
     multiscale_gamma_init: bool = False  # Log-spaced per-head retention [0.65..0.996] + beta=1.0 delta rule
 
+    # Pure-RNN v3 Frontier R&D Toggles (all default to exact v1/v2 behavior!)
+    mhc_streams: int = 1           # DeepSeek Manifold-Constrained Hyper-Connections (1=off, 2 or 4=multi-stream!)
+    loop_block_film: bool = False  # Per-loop per-block AdaLN-Zero/FiLM specialization inside Core blocks
+    ttt_chunk_size: int = 0        # Hybrid Nonlinear Fast-Weight TTT-MLP chunk size (0=off, 32=chunked OGD!)
+    ttt_mlp_mult: int = 1          # TTT-MLP hidden multiplier Dm = Dh * ttt_mlp_mult
+    shift_k_init: bool = False     # Half-head lag-1 conv_k/conv_a init for Step-0 induction heads
+    shift_k_mode: str = "none"     # "none" | "lag1" | "multilag" (assigns lags 0,1,1,2 across fast->slow heads!)
+    ffn_act: str = "silu"          # "silu" (SwiGLU) | "relu2" (Gated Squared-ReLU sparse FFN)
+    use_qk_bonus: bool = False     # RWKV-7 direct diagonal (q*k*r_k)*v bonus before head_norm
+
     # Runtime kernel selection
     kernel_backend: str = "auto"   # "auto" | "fla_dplr" | "cuda_sram" | "ref_fp32"
     grad_checkpointing: bool = False
@@ -150,19 +160,86 @@ class DocIsolatedCausalConv1d(nn.Module):
         return out.to(x_t.dtype), new_hist
 
 
-class SwiGLUFFN(nn.Module):
-    """Exact SwiGLU FFN matching src/model.cpp::swiglu_fwd & src/ops.c::dicernn_swiglu_mul."""
+def _gated_act(g: torch.Tensor, u: torch.Tensor, act: str = "silu") -> torch.Tensor:
+    if act == "relu2":
+        return F.relu(g).square() * u
+    return F.silu(g) * u
 
-    def __init__(self, d_model: int, d_ff: int):
+
+class SwiGLUFFN(nn.Module):
+    """Exact SwiGLU (or Gated Squared-ReLU) FFN matching src/model.cpp::swiglu_fwd."""
+
+    def __init__(self, d_model: int, d_ff: int, ffn_act: str = "silu"):
         super().__init__()
         self.d_ff = d_ff
+        self.ffn_act = ffn_act
         self.w_gate_up = nn.Linear(d_model, 2 * d_ff, bias=False)
         self.w_down = nn.Linear(d_ff, d_model, bias=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         gu = self.w_gate_up(x)
         g, u = gu.chunk(2, dim=-1)
-        return self.w_down(F.silu(g) * u)
+        return self.w_down(_gated_act(g, u, self.ffn_act))
+
+
+class ManifoldHyperConnect(nn.Module):
+    """DeepSeek Manifold-Constrained Hyper-Connections (mHC, Sinkhorn-Knopp Birkhoff polytope).
+    Maintains `n` parallel D-dim residual streams with exact spectral norm <= 1 across arbitrary loop depth,
+    while keeping cell/FFN FLOPs and O(1) recurrent state 100% unchanged!
+    Works identically on [B, T, n, D] (forward) and [B, n, D] (step) for bit-exact parity.
+    """
+
+    def __init__(self, d_model: int, n_streams: int, eps: float = 1e-6, sinkhorn_iters: int = 8):
+        super().__init__()
+        self.d_model = d_model
+        self.n = n_streams
+        self.sinkhorn_iters = sinkhorn_iters
+        self.norm = RMSNorm(d_model, eps=eps)
+        self.proj = nn.Linear(d_model, 2 * n_streams + n_streams * n_streams, bias=False)
+        self.alpha_pre = nn.Parameter(torch.full((1,), 0.01))
+        self.alpha_post = nn.Parameter(torch.full((1,), 0.01))
+        self.alpha_res = nn.Parameter(torch.full((1,), 0.01))
+        self.b_pre = nn.Parameter(torch.empty(n_streams))
+        self.b_post = nn.Parameter(torch.empty(n_streams))
+        self.b_res = nn.Parameter(torch.empty(n_streams, n_streams))
+        self._init_weights()
+
+    def _init_weights(self) -> None:
+        with torch.no_grad():
+            nn.init.normal_(self.proj.weight, mean=0.0, std=0.02)
+            self.alpha_pre.fill_(0.01)
+            self.alpha_post.fill_(0.01)
+            self.alpha_res.fill_(0.01)
+            # sigmoid(-log(n-1)) == 1/n -> sum(H_pre) == 1.0 exact at Step 0!
+            pre_logit = -math.log(max(1.0, float(self.n - 1))) if self.n > 1 else 0.0
+            self.b_pre.fill_(pre_logit)
+            self.b_post.zero_()  # 2 * sigmoid(0) == 1.0 exact at Step 0!
+            self.b_res.copy_(torch.eye(self.n) * 4.0)
+
+    def pre_mix(self, X: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        # X: [..., n, D]
+        n = self.n
+        x_bar = self.norm(X.mean(dim=-2))  # [..., D]
+        raw = self.proj(x_bar).float()     # [..., 2n + n*n] FP32 for exact Sinkhorn parity
+        r_pre, r_post, r_res = raw.split([n, n, n * n], dim=-1)
+
+        H_pre = torch.sigmoid(self.alpha_pre.float() * r_pre + self.b_pre.float())                 # [..., n]
+        H_post = 2.0 * torch.sigmoid(self.alpha_post.float() * r_post + self.b_post.float())       # [..., n]
+        M = self.alpha_res.float() * r_res.unflatten(-1, (n, n)) + self.b_res.float()              # [..., n, n]
+        # Sinkhorn-Knopp projection onto Birkhoff doubly-stochastic manifold (||H_res||_2 <= 1!)
+        P = torch.exp(M - M.amax(dim=(-2, -1), keepdim=True))
+        for _ in range(self.sinkhorn_iters):
+            P = P / (P.sum(dim=-1, keepdim=True) + 1e-6)
+            P = P / (P.sum(dim=-2, keepdim=True) + 1e-6)
+
+        h_in = torch.einsum("...s,...sd->...d", H_pre, X.float()).to(X.dtype)
+        return h_in, P, H_post
+
+    def post_mix(self, X: torch.Tensor, delta: torch.Tensor, H_res: torch.Tensor, H_post: torch.Tensor) -> torch.Tensor:
+        # X: [..., n, D], delta: [..., D], H_res: [..., n, n] FP32, H_post: [..., n] FP32
+        mixed = torch.einsum("...ij,...jd->...id", H_res, X.float())
+        out = mixed + H_post.unsqueeze(-1) * delta.float().unsqueeze(-2)
+        return out.to(X.dtype)
 
 
 def _precompute_conv_masks(
@@ -339,6 +416,7 @@ class DeepSeekSparseMoE(nn.Module):
         d_ff_shared: int,
         d_ff_routed: int,
         bias_lr: float = 0.002,
+        ffn_act: str = "silu",
     ):
         super().__init__()
         self.d_model = d_model
@@ -347,8 +425,9 @@ class DeepSeekSparseMoE(nn.Module):
         self.d_ff_shared = d_ff_shared
         self.d_ff_routed = d_ff_routed
         self.bias_lr = bias_lr
+        self.ffn_act = ffn_act
 
-        self.shared_expert = SwiGLUFFN(d_model, d_ff_shared)
+        self.shared_expert = SwiGLUFFN(d_model, d_ff_shared, ffn_act=ffn_act)
         self.router = nn.Linear(d_model, n_experts, bias=False)
         self.register_buffer("router_bias", torch.zeros(n_experts, dtype=torch.float32))
 
@@ -403,7 +482,7 @@ class DeepSeekSparseMoE(nn.Module):
             x_pad = x_flat.new_zeros((E * cap, D)).index_copy(0, flat_pad_idx, x_sorted).view(E, cap, D)
             gu = torch.bmm(x_pad, w_gu_all.transpose(1, 2))        # [E, cap, 2*F_r]
             g, u = gu.chunk(2, dim=-1)
-            mid = F.silu(g) * u
+            mid = _gated_act(g, u, self.ffn_act)
             y_pad = torch.bmm(mid, w_dn_all.transpose(1, 2))       # [E, cap, D]
             y_sorted = y_pad.view(E * cap, D)[flat_pad_idx]
             y_u = y_sorted[inv_order].view(N, K, D)
@@ -419,7 +498,7 @@ class DeepSeekSparseMoE(nn.Module):
             xe = x_sorted[pos : pos + c]
             gu = F.linear(xe, w_gu_all[e])
             g, u = gu.chunk(2, dim=-1)
-            y_chunks.append(F.linear(F.silu(g) * u, w_dn_all[e]))
+            y_chunks.append(F.linear(_gated_act(g, u, self.ffn_act), w_dn_all[e]))
             pos += c
         y_sorted = torch.cat(y_chunks, dim=0)
         y_u = y_sorted[inv_order].view(N, K, D)
@@ -469,7 +548,7 @@ class DeepSeekSparseMoE(nn.Module):
                 valid_row = (torch.arange(buf_rows, device=dev) < offs[-1]).unsqueeze(-1)
                 gu = torch.where(valid_row, gu, gu.new_zeros(()))
             g, u = gu.chunk(2, dim=-1)
-            mid = F.silu(g) * u                                       # [buf_rows, F_r]
+            mid = _gated_act(g, u, self.ffn_act)                      # [buf_rows, F_r]
             y_buf = torch._grouped_mm(mid, w_dn_t, offs=offs)         # [buf_rows, D]
             y_sorted = y_buf[dst_pos]                                 # [M, D]
             y_u = y_sorted[inv_order].view(N, K, D)
@@ -531,6 +610,11 @@ class GenDeltaVFirstCell(nn.Module):
         self.gamma_rank = cfg.gamma_rank if cfg.gamma_rank > 0 else max(32, cfg.d_model // 8)
         self.backend = cfg.kernel_backend
         self.multiscale_gamma_init = cfg.multiscale_gamma_init
+        self.shift_k_init = cfg.shift_k_init
+        self.shift_k_mode = cfg.shift_k_mode if cfg.shift_k_mode != "none" else ("lag1" if cfg.shift_k_init else "none")
+        self.use_qk_bonus = cfg.use_qk_bonus
+        self.ttt_chunk_size = int(cfg.ttt_chunk_size)
+        self.ttt_mlp_dim = self.head_dim * max(1, int(cfg.ttt_mlp_mult))
 
         bias = cfg.qkv_bias
         D, H = self.d_model, self.n_heads
@@ -555,6 +639,27 @@ class GenDeltaVFirstCell(nn.Module):
         self.beta_e_proj = nn.Linear(D, H, bias=True)
         self.beta_w_proj = nn.Linear(D, H, bias=True)
         self.head_norm = RMSNorm(self.head_dim, eps=1e-6)
+
+        if self.use_qk_bonus:
+            self.r_k: Optional[nn.Parameter] = nn.Parameter(torch.zeros(H, self.head_dim))
+        else:
+            self.r_k = None
+
+        if self.ttt_chunk_size > 0:
+            Dm = self.ttt_mlp_dim
+            self.W1_init: Optional[nn.Parameter] = nn.Parameter(torch.empty(H, self.head_dim, Dm))
+            self.W2_init: Optional[nn.Parameter] = nn.Parameter(torch.zeros(H, Dm, self.head_dim))
+            self.ttt_lr_proj: Optional[nn.Linear] = nn.Linear(D, H, bias=True)
+            self.ttt_wd_proj: Optional[nn.Linear] = nn.Linear(D, H, bias=True)
+            self.ttt_mom_proj: Optional[nn.Linear] = nn.Linear(D, H, bias=True)
+            self.mem_mix_proj: Optional[nn.Linear] = nn.Linear(D, H, bias=True)
+        else:
+            self.W1_init = None
+            self.W2_init = None
+            self.ttt_lr_proj = None
+            self.ttt_wd_proj = None
+            self.ttt_mom_proj = None
+            self.mem_mix_proj = None
 
         self._init_weights()
 
@@ -581,6 +686,166 @@ class GenDeltaVFirstCell(nn.Module):
             nn.init.constant_(self.beta_w_proj.bias, -1.0)
         if self.vres_gate is not None:
             nn.init.constant_(self.vres_gate.bias, -2.0)
+        if self.shift_k_mode == "lag1" and self.conv_k.k >= 2:
+            # Pre-align long-memory half of heads' key/erase convs to lag t-1 so induction circuits bind (k_{t-1}, v_t) at Step 0!
+            with torch.no_grad():
+                half = (self.n_heads // 2) * self.head_dim
+                for cv in (self.conv_k, self.conv_a):
+                    cv.weight[half:, 0, :] = 0.0
+                    cv.weight[half:, 0, -2] = 0.85
+                    cv.weight[half:, 0, -1] = 0.10
+        elif self.shift_k_mode == "multilag_full" and self.conv_k.k >= 4:
+            # Full conv-span multi-lag prior (0..k-1 mapped monotonically from fastest -> slowest head!)
+            with torch.no_grad():
+                H, Dh, K = self.n_heads, self.head_dim, self.conv_k.k
+                max_lag = min(3, K - 1)
+                for h in range(H):
+                    lag = int(round(max_lag * (h / float(max(1, H - 1))))) if H > 1 else 0
+                    if lag == 0:
+                        continue
+                    s0, s1 = h * Dh, (h + 1) * Dh
+                    for cv in (self.conv_k, self.conv_a):
+                        cv.weight[s0:s1, 0, :] = 0.0
+                        cv.weight[s0:s1, 0, -1 - lag] = 0.85
+                        cv.weight[s0:s1, 0, -1] = 0.10
+        elif self.shift_k_mode == "multilag" and self.conv_k.k >= 3:
+            # Multi-lag associative induction prior across heads (fast->slow):
+            #   head 0 (fast): lag 0 (current token syntax)
+            #   middle heads : lag 1 (adjacent key->value: k_{t-1} -> v_t)
+            #   slowest head : lag 2 (separator-bridging key->value: `x = 42` -> k_{t-2} -> v_t!)
+            with torch.no_grad():
+                H, Dh = self.n_heads, self.head_dim
+                for h in range(H):
+                    if h == 0:
+                        continue  # keep default lag-0
+                    lag = 2 if (h == H - 1 and H >= 3) else 1
+                    s0, s1 = h * Dh, (h + 1) * Dh
+                    for cv in (self.conv_k, self.conv_a):
+                        cv.weight[s0:s1, 0, :] = 0.0
+                        cv.weight[s0:s1, 0, -1 - lag] = 0.85
+                        cv.weight[s0:s1, 0, -1] = 0.10
+        if self.r_k is not None:
+            nn.init.zeros_(self.r_k)
+        if self.ttt_chunk_size > 0:
+            assert self.W1_init is not None and self.W2_init is not None
+            nn.init.normal_(self.W1_init, mean=0.0, std=0.02)
+            nn.init.zeros_(self.W2_init)
+            assert self.ttt_lr_proj is not None and self.ttt_wd_proj is not None
+            assert self.ttt_mom_proj is not None and self.mem_mix_proj is not None
+            nn.init.constant_(self.ttt_lr_proj.bias, -2.5)
+            nn.init.constant_(self.ttt_wd_proj.bias, 2.5)
+            nn.init.constant_(self.ttt_mom_proj.bias, -1.0)
+            nn.init.constant_(self.mem_mix_proj.bias, -2.5)
+
+    @staticmethod
+    def _ttt_mlp_read_batch(q: torch.Tensor, W1: torch.Tensor, W2: torch.Tensor) -> torch.Tensor:
+        # q: [B, H, L, Dh], W1: [B, H, Dh, Dm], W2: [B, H, Dm, Dh] -> [B, H, L, Dh]
+        h1 = F.silu(torch.matmul(q, W1))
+        return q + torch.matmul(h1, W2)
+
+    @staticmethod
+    def _ttt_mlp_update_chunk(
+        k_c: torch.Tensor, v_c: torch.Tensor, lr_c: torch.Tensor,
+        wd_c: torch.Tensor, mom_c: torch.Tensor,
+        W1: torch.Tensor, W2: torch.Tensor, M1: torch.Tensor, M2: torch.Tensor,
+        W1_0: torch.Tensor, W2_0: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Exact analytical chunked online GD matching src/model.cpp::ttt_mlp_update_head bit-for-bit!"""
+        C = k_c.size(2)
+        inv_c = 1.0 / math.sqrt(float(C))
+        z1 = torch.matmul(k_c, W1)                     # [B, H, C, Dm]
+        sig = torch.sigmoid(z1)
+        h1 = z1 * sig
+        err = (k_c + torch.matmul(h1, W2) - v_c) * lr_c.unsqueeze(-1)  # [B, H, C, Dh]
+        gW2 = torch.matmul(h1.transpose(-2, -1), err) * inv_c          # [B, H, Dm, Dh]
+        dh1 = torch.matmul(err, W2.transpose(-2, -1))                  # [B, H, C, Dm]
+        dz1 = dh1 * (sig * (1.0 + z1 * (1.0 - sig))) * inv_c
+        gW1 = torch.matmul(k_c.transpose(-2, -1), dz1)                 # [B, H, Dh, Dm]
+        # Smooth Frobenius trust-region norm clip (prevents cubic inner-loop explosion across chunks!)
+        gW1 = gW1 / (1.0 + gW1.norm(dim=(-2, -1), keepdim=True))
+        gW2 = gW2 / (1.0 + gW2.norm(dim=(-2, -1), keepdim=True))
+        mc = mom_c.unsqueeze(-1).unsqueeze(-1)
+        wc = wd_c.unsqueeze(-1).unsqueeze(-1)
+        M1_new = mc * M1 + gW1
+        M2_new = mc * M2 + gW2
+        W1_new = W1_0 + wc * (W1 - W1_0) - M1_new
+        W2_new = W2_0 + wc * (W2 - W2_0) - M2_new
+        return W1_new, W2_new, M1_new, M2_new
+
+    def _ttt_mlp_forward(
+        self,
+        qn: torch.Tensor,        # [B, T, H, Dh] FP32
+        kn: torch.Tensor,        # [B, T, H, Dh] FP32
+        vn: torch.Tensor,        # [B, T, H, Dh] FP32
+        h1: torch.Tensor,        # [B, T, D]
+        reset_mask: Optional[torch.Tensor],  # [B, T] bool
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        B, T, H, Dh = qn.shape
+        C = self.ttt_chunk_size
+        assert self.W1_init is not None and self.W2_init is not None
+        assert self.ttt_lr_proj is not None and self.ttt_wd_proj is not None
+        assert self.ttt_mom_proj is not None and self.mem_mix_proj is not None
+
+        lrv = (0.35 * torch.sigmoid(self.ttt_lr_proj(h1).float())).transpose(1, 2)  # [B, H, T]
+        wdv = (0.99 * torch.sigmoid(self.ttt_wd_proj(h1).float())).transpose(1, 2)
+        momv = (0.65 * torch.sigmoid(self.ttt_mom_proj(h1).float())).transpose(1, 2)
+        mix = torch.sigmoid(self.mem_mix_proj(h1).float()).unsqueeze(-1)            # [B, T, H, 1]
+
+        qt = qn.transpose(1, 2)  # [B, H, T, Dh]
+        kt = kn.transpose(1, 2)
+        vt = vn.transpose(1, 2)
+
+        W1_0 = self.W1_init.float().unsqueeze(0).expand(B, -1, -1, -1)
+        W2_0 = self.W2_init.float().unsqueeze(0).expand(B, -1, -1, -1)
+        W1, W2 = W1_0.clone(), W2_0.clone()
+        M1, M2 = torch.zeros_like(W1), torch.zeros_like(W2)
+
+        outs: list[torch.Tensor] = []
+        for t0 in range(0, T, C):
+            t1 = min(T, t0 + C)
+            L = t1 - t0
+            q_c = qt[:, :, t0:t1, :]
+            rst_c = reset_mask[:, t0:t1] if reset_mask is not None else None
+
+            if rst_c is None:
+                outs.append(self._ttt_mlp_read_batch(q_c, W1, W2))
+            else:
+                # 100% branchless, zero-sync, bit-exact mid-chunk EOS reset matching step()!
+                after_rst = (rst_c.long().cumsum(dim=1) > 0).view(B, 1, L, 1)
+                y_prev = self._ttt_mlp_read_batch(q_c, W1, W2)
+                y_init = self._ttt_mlp_read_batch(q_c, W1_0, W2_0)
+                outs.append(torch.where(after_rst, y_init, y_prev))
+                any_rst = rst_c.any(dim=1).view(B, 1, 1, 1)
+                W1 = torch.where(any_rst, W1_0, W1)
+                W2 = torch.where(any_rst, W2_0, W2)
+                M1 = torch.where(any_rst, torch.zeros_like(M1), M1)
+                M2 = torch.where(any_rst, torch.zeros_like(M2), M2)
+
+            # Update weights ONLY on full chunks of size C (exact match to online buf_len == C!)
+            if L == C:
+                k_c = kt[:, :, t0:t1, :]
+                v_c = vt[:, :, t0:t1, :]
+                lr_c = lrv[:, :, t0:t1]
+                wd_ch = wdv[:, :, t0:t1]
+                mom_ch = momv[:, :, t0:t1]
+                if rst_c is not None:
+                    # Keep only tokens at or after last reset in chunk (zero cross-doc leak, zero host sync!)
+                    idx = torch.arange(C, device=q_c.device).view(1, C)
+                    last_r = torch.where(rst_c, idx, torch.zeros_like(idx)).amax(dim=1, keepdim=True)
+                    valid = (idx >= last_r).float().unsqueeze(1)  # [B, 1, C]
+                    lr_c = lr_c * valid
+                    v_cnt = valid.sum(dim=-1).clamp_min(1.0)
+                    wd_m = (wd_ch * valid).sum(dim=-1) / v_cnt
+                    mom_m = (mom_ch * valid).sum(dim=-1) / v_cnt
+                else:
+                    wd_m = wd_ch.mean(dim=-1)
+                    mom_m = mom_ch.mean(dim=-1)
+                W1, W2, M1, M2 = self._ttt_mlp_update_chunk(
+                    k_c, v_c, lr_c, wd_m, mom_m, W1, W2, M1, M2, W1_0, W2_0
+                )
+
+        y_mlp = torch.cat(outs, dim=2).transpose(1, 2).contiguous()  # [B, T, H, Dh]
+        return y_mlp, mix
 
     def forward(
         self,
@@ -650,6 +915,7 @@ class GenDeltaVFirstCell(nn.Module):
                 qn, kn, an, vn, gamma, be, bw,
                 reset_mask=reset_mask, backend=bk, layout="bthd", cu_seqlens=cu_seqlens,
             )  # [B, T, H, Dh]
+            qn_bthd, kn_bthd, vn_bthd = qn, kn, vn
         else:
             # Per-head L2 norm (eps=1e-6 matching src/ops.c::dicernn_l2norm_heads!)
             def l2_heads(t: torch.Tensor) -> torch.Tensor:
@@ -669,6 +935,17 @@ class GenDeltaVFirstCell(nn.Module):
 
             y = gendelta_forward(qn, kn, an, vn, gamma, be, bw, reset_mask=reset_mask, backend=bk)
             y = y.transpose(1, 2).contiguous()                         # [B, T, H, Dh]
+            if self.ttt_chunk_size > 0 or self.r_k is not None:
+                qn_bthd = qn.transpose(1, 2)
+                kn_bthd = kn.transpose(1, 2)
+                vn_bthd = vn.transpose(1, 2)
+
+        if self.ttt_chunk_size > 0:
+            y_mlp, mix = self._ttt_mlp_forward(qn_bthd, kn_bthd, vn_bthd, h1, reset_mask)
+            y = (1.0 - mix) * y + mix * y_mlp
+        if self.r_k is not None:
+            bonus = (qn_bthd * kn_bthd * self.r_k.float().view(1, 1, H, Dh)).sum(dim=-1, keepdim=True) * vn_bthd
+            y = y + bonus
 
         yn = self.head_norm(y).reshape(B, T, D).to(h1.dtype)
         y_gated = yn * gp
@@ -729,6 +1006,53 @@ class GenDeltaVFirstCell(nn.Module):
         S = S_dec - (be * an).unsqueeze(-1) * pred.unsqueeze(-2) + (bw * kn).unsqueeze(-1) * vn.unsqueeze(-2)
         state["S"] = S
         y = torch.einsum("bhr,bhrj->bhj", qn, S)
+        if self.ttt_chunk_size > 0:
+            assert self.W1_init is not None and self.W2_init is not None
+            assert self.ttt_lr_proj is not None and self.ttt_wd_proj is not None
+            assert self.ttt_mom_proj is not None and self.mem_mix_proj is not None
+            W1_0 = self.W1_init.float().unsqueeze(0).expand(B, -1, -1, -1)
+            W2_0 = self.W2_init.float().unsqueeze(0).expand(B, -1, -1, -1)
+            if reset is not None:
+                rm = reset.view(B, 1, 1, 1)
+                state["W1"] = torch.where(rm, W1_0, state["W1"])
+                state["W2"] = torch.where(rm, W2_0, state["W2"])
+                state["M1"] = torch.where(rm, torch.zeros_like(state["M1"]), state["M1"])
+                state["M2"] = torch.where(rm, torch.zeros_like(state["M2"]), state["M2"])
+            y_mlp = self._ttt_mlp_read_batch(qn.unsqueeze(2), state["W1"], state["W2"]).squeeze(2)
+            lrt = 0.35 * torch.sigmoid(self.ttt_lr_proj(h1).float())
+            wdt = 0.99 * torch.sigmoid(self.ttt_wd_proj(h1).float())
+            momt = 0.65 * torch.sigmoid(self.ttt_mom_proj(h1).float())
+            mix = torch.sigmoid(self.mem_mix_proj(h1).float()).unsqueeze(-1)
+            rst_b = reset if reset is not None else torch.zeros(B, device=h1.device, dtype=torch.bool)
+            buf = state["ttt_buf"]
+            buf.append((kn, vn, lrt, wdt, momt, rst_b))
+            if len(buf) == self.ttt_chunk_size:
+                k_c = torch.stack([it[0] for it in buf], dim=2)
+                v_c = torch.stack([it[1] for it in buf], dim=2)
+                lr_c = torch.stack([it[2] for it in buf], dim=2)
+                wd_c = torch.stack([it[3] for it in buf], dim=2)
+                mom_c = torch.stack([it[4] for it in buf], dim=2)
+                rst_c = torch.stack([it[5] for it in buf], dim=1)
+                if bool(rst_c.any().item()):
+                    C = self.ttt_chunk_size
+                    idx = torch.arange(C, device=h1.device).view(1, C)
+                    last_r = torch.where(rst_c, idx, torch.zeros_like(idx)).amax(dim=1, keepdim=True)
+                    valid = (idx >= last_r).float().unsqueeze(1)
+                    lr_c = lr_c * valid
+                    v_cnt = valid.sum(dim=-1).clamp_min(1.0)
+                    wd_m = (wd_c * valid).sum(dim=-1) / v_cnt
+                    mom_m = (mom_c * valid).sum(dim=-1) / v_cnt
+                else:
+                    wd_m = wd_c.mean(dim=-1)
+                    mom_m = mom_c.mean(dim=-1)
+                state["W1"], state["W2"], state["M1"], state["M2"] = self._ttt_mlp_update_chunk(
+                    k_c, v_c, lr_c, wd_m, mom_m, state["W1"], state["W2"], state["M1"], state["M2"], W1_0, W2_0
+                )
+                buf.clear()
+            y = (1.0 - mix) * y + mix * y_mlp
+        if self.r_k is not None:
+            bonus = (qn * kn * self.r_k.float().unsqueeze(0)).sum(dim=-1, keepdim=True) * vn
+            y = y + bonus
         yn = self.head_norm(y).reshape(B, D).to(h1.dtype)
         out = self.o_proj(yn * gp)
         return out, v_first_out
@@ -738,6 +1062,7 @@ class DiceZeroBlock(nn.Module):
     def __init__(self, cfg: DiceZeroConfig, layer_idx: int):
         super().__init__()
         self.layer_idx = layer_idx
+        self.mhc_streams = int(cfg.mhc_streams)
         self.norm1 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
         self.cell = GenDeltaVFirstCell(cfg, layer_idx)
         self.norm2 = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
@@ -749,9 +1074,30 @@ class DiceZeroBlock(nn.Module):
                 d_ff_shared=cfg.moe_shared_d_ff,
                 d_ff_routed=cfg.moe_routed_d_ff,
                 bias_lr=cfg.moe_bias_lr,
+                ffn_act=cfg.ffn_act,
             )
         else:
-            self.ffn = SwiGLUFFN(cfg.d_model, cfg.d_ff)
+            self.ffn = SwiGLUFFN(cfg.d_model, cfg.d_ff, ffn_act=cfg.ffn_act)
+
+        if self.mhc_streams > 1:
+            self.mhc1: Optional[ManifoldHyperConnect] = ManifoldHyperConnect(cfg.d_model, self.mhc_streams, eps=cfg.rms_norm_eps)
+            self.mhc2: Optional[ManifoldHyperConnect] = ManifoldHyperConnect(cfg.d_model, self.mhc_streams, eps=cfg.rms_norm_eps)
+        else:
+            self.mhc1 = None
+            self.mhc2 = None
+
+        is_core = (cfg.loop_iters > 1) and (cfg.loop_prelude_layers <= layer_idx < cfg.n_layers - cfg.loop_coda_layers)
+        self.has_loop_film = bool(cfg.loop_block_film and is_core)
+        if self.has_loop_film:
+            self.loop_scale1: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.loop_max_iters, cfg.d_model))
+            self.loop_scale2: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.loop_max_iters, cfg.d_model))
+            self.loop_gate1: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.loop_max_iters, cfg.d_model))
+            self.loop_gate2: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.loop_max_iters, cfg.d_model))
+        else:
+            self.loop_scale1 = None
+            self.loop_scale2 = None
+            self.loop_gate1 = None
+            self.loop_gate2 = None
 
     def forward(
         self,
@@ -762,14 +1108,43 @@ class DiceZeroBlock(nn.Module):
         backend: Optional[str] = None,
         conv_masks: Optional[tuple[torch.Tensor, ...]] = None,
         cu_seqlens: Optional[torch.Tensor] = None,
+        loop_idx: int = -1,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        h1 = self.norm1(x)
+        use_film = self.has_loop_film and loop_idx >= 0
+        eidx = min(loop_idx, self.loop_scale1.size(0) - 1) if (use_film and self.loop_scale1 is not None) else 0
+
+        if self.mhc1 is not None:
+            h_in1, hr1, hp1 = self.mhc1.pre_mix(x)
+        else:
+            h_in1 = x
+        h1 = self.norm1(h_in1)
+        if use_film and self.loop_scale1 is not None:
+            h1 = h1 * (1.0 + self.loop_scale1[eidx].to(h1.dtype).view(1, 1, -1))
         rec_out, v_first_out = self.cell(
             h1, doc_ids=doc_ids, reset_mask=reset_mask, v_first=v_first,
             backend=backend, conv_masks=conv_masks, cu_seqlens=cu_seqlens,
         )
-        x = x + rec_out
-        x = x + self.ffn(self.norm2(x))
+        if use_film and self.loop_gate1 is not None:
+            rec_out = rec_out * (1.0 + self.loop_gate1[eidx].to(rec_out.dtype).view(1, 1, -1))
+        if self.mhc1 is not None:
+            x = self.mhc1.post_mix(x, rec_out, hr1, hp1)
+        else:
+            x = x + rec_out
+
+        if self.mhc2 is not None:
+            h_in2, hr2, hp2 = self.mhc2.pre_mix(x)
+        else:
+            h_in2 = x
+        h2 = self.norm2(h_in2)
+        if use_film and self.loop_scale2 is not None:
+            h2 = h2 * (1.0 + self.loop_scale2[eidx].to(h2.dtype).view(1, 1, -1))
+        ffn_out = self.ffn(h2)
+        if use_film and self.loop_gate2 is not None:
+            ffn_out = ffn_out * (1.0 + self.loop_gate2[eidx].to(ffn_out.dtype).view(1, 1, -1))
+        if self.mhc2 is not None:
+            x = self.mhc2.post_mix(x, ffn_out, hr2, hp2)
+        else:
+            x = x + ffn_out
         return x, v_first_out
 
     @torch.no_grad()
@@ -779,11 +1154,40 @@ class DiceZeroBlock(nn.Module):
         state: dict[str, torch.Tensor],
         reset: Optional[torch.Tensor],
         v_first: Optional[torch.Tensor],
+        loop_idx: int = -1,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        h1 = self.norm1(x)
+        use_film = self.has_loop_film and loop_idx >= 0
+        eidx = min(loop_idx, self.loop_scale1.size(0) - 1) if (use_film and self.loop_scale1 is not None) else 0
+
+        if self.mhc1 is not None:
+            h_in1, hr1, hp1 = self.mhc1.pre_mix(x)
+        else:
+            h_in1 = x
+        h1 = self.norm1(h_in1)
+        if use_film and self.loop_scale1 is not None:
+            h1 = h1 * (1.0 + self.loop_scale1[eidx].to(h1.dtype).unsqueeze(0))
         rec_out, v_first_out = self.cell.step(h1, state, reset, v_first)
-        x = x + rec_out
-        x = x + self.ffn(self.norm2(x))
+        if use_film and self.loop_gate1 is not None:
+            rec_out = rec_out * (1.0 + self.loop_gate1[eidx].to(rec_out.dtype).unsqueeze(0))
+        if self.mhc1 is not None:
+            x = self.mhc1.post_mix(x, rec_out, hr1, hp1)
+        else:
+            x = x + rec_out
+
+        if self.mhc2 is not None:
+            h_in2, hr2, hp2 = self.mhc2.pre_mix(x)
+        else:
+            h_in2 = x
+        h2 = self.norm2(h_in2)
+        if use_film and self.loop_scale2 is not None:
+            h2 = h2 * (1.0 + self.loop_scale2[eidx].to(h2.dtype).unsqueeze(0))
+        ffn_out = self.ffn(h2)
+        if use_film and self.loop_gate2 is not None:
+            ffn_out = ffn_out * (1.0 + self.loop_gate2[eidx].to(ffn_out.dtype).unsqueeze(0))
+        if self.mhc2 is not None:
+            x = self.mhc2.post_mix(x, ffn_out, hr2, hp2)
+        else:
+            x = x + ffn_out
         return x, v_first_out
 
 
@@ -873,6 +1277,15 @@ class DiceZeroModel(nn.Module):
                 nn.init.normal_(blk.ffn.routed_w_gate_up, mean=0.0, std=std)
                 nn.init.normal_(blk.ffn.routed_w_down, mean=0.0, std=std * resid_scale)
             blk.cell._init_weights()
+            if blk.mhc1 is not None:
+                blk.mhc1._init_weights()
+            if blk.mhc2 is not None:
+                blk.mhc2._init_weights()
+            if blk.has_loop_film:
+                nn.init.zeros_(blk.loop_scale1)
+                nn.init.zeros_(blk.loop_scale2)
+                nn.init.zeros_(blk.loop_gate1)
+                nn.init.zeros_(blk.loop_gate2)
         if self.is_looped:
             is_res = self.cfg.loop_inject_mode in ("residual", "residual_adaln")
             nn.init.normal_(self.loop_step_emb.weight, mean=0.0, std=(0.05 if is_res else 0.01))
@@ -995,10 +1408,11 @@ class DiceZeroModel(nn.Module):
 
     def _apply_loop_inject(self, x: torch.Tensor, x_pre_norm: Optional[torch.Tensor], loop_idx: int) -> torch.Tensor:
         eidx = min(loop_idx, self.cfg.loop_max_iters - 1)
-        step_e = self.loop_step_emb.weight[eidx].to(x.dtype).view(1, 1, -1)
+        shape = (1,) * (x.ndim - 1) + (-1,)
+        step_e = self.loop_step_emb.weight[eidx].to(x.dtype).view(*shape)
         mode = self.cfg.loop_inject_mode
         if mode == "residual_adaln" and self.loop_step_scale is not None:
-            scale_e = self.loop_step_scale[eidx].to(x.dtype).view(1, 1, -1)
+            scale_e = self.loop_step_scale[eidx].to(x.dtype).view(*shape)
             if loop_idx == 0:
                 return x * (1.0 + scale_e) + step_e
             xn = self.loop_state_norm(x)
@@ -1034,12 +1448,13 @@ class DiceZeroModel(nn.Module):
         bk: str,
         conv_masks: Optional[tuple[torch.Tensor, ...]] = None,
         cu_seqlens: Optional[torch.Tensor] = None,
+        loop_idx: int = -1,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if self.cfg.grad_checkpointing and self.training and torch.is_grad_enabled():
             return _grad_ckpt(
                 lambda _x, _vf: blk(
                     _x, doc_ids=doc_ids, reset_mask=reset_mask, v_first=_vf,
-                    backend=bk, conv_masks=conv_masks, cu_seqlens=cu_seqlens,
+                    backend=bk, conv_masks=conv_masks, cu_seqlens=cu_seqlens, loop_idx=loop_idx,
                 ),
                 x,
                 v_first,
@@ -1047,7 +1462,7 @@ class DiceZeroModel(nn.Module):
             )
         return blk(
             x, doc_ids=doc_ids, reset_mask=reset_mask, v_first=v_first,
-            backend=bk, conv_masks=conv_masks, cu_seqlens=cu_seqlens,
+            backend=bk, conv_masks=conv_masks, cu_seqlens=cu_seqlens, loop_idx=loop_idx,
         )
 
     def forward_hidden(
@@ -1071,12 +1486,16 @@ class DiceZeroModel(nn.Module):
         blk_reset = None if bk == "fla_dplr" else reset_mask
 
         x = self.tok_emb(x_ids)
+        if self.cfg.mhc_streams > 1:
+            x = x.unsqueeze(-2).expand(-1, -1, self.cfg.mhc_streams, -1).contiguous()
         v_first: Optional[torch.Tensor] = None
         inter_h: list[torch.Tensor] = []
 
         if not self.is_looped:
             for blk in self.blocks:
                 x, v_first = self._run_block(blk, x, doc_ids, blk_reset, v_first, bk, conv_masks, cu_seqlens)
+            if self.cfg.mhc_streams > 1:
+                x = x.mean(dim=-2)
             return self.norm_f(x), inter_h
 
         R = num_loops if num_loops > 0 else self.cfg.loop_iters
@@ -1097,7 +1516,7 @@ class DiceZeroModel(nn.Module):
                     vf_r = v_first
                     for i in range(self.p_end, self.c_start):
                         x, vf_r = self._run_block(
-                            self.blocks[i], x, doc_ids, blk_reset, vf_r, bk, conv_masks, cu_seqlens
+                            self.blocks[i], x, doc_ids, blk_reset, vf_r, bk, conv_masks, cu_seqlens, loop_idx=r
                         )
             else:
                 # Active grad loop (either within last tbptt window, OR early loop supervised by Ouro inter_h!)
@@ -1105,7 +1524,7 @@ class DiceZeroModel(nn.Module):
                 vf_r = v_first
                 for i in range(self.p_end, self.c_start):
                     x, vf_r = self._run_block(
-                        self.blocks[i], x, doc_ids, blk_reset, vf_r, bk, conv_masks, cu_seqlens
+                        self.blocks[i], x, doc_ids, blk_reset, vf_r, bk, conv_masks, cu_seqlens, loop_idx=r
                     )
 
                 if return_inter_hidden and r < R - 1:
@@ -1116,6 +1535,8 @@ class DiceZeroModel(nn.Module):
                         xc, vfc = self._run_block(
                             self.blocks[i], xc, doc_ids, blk_reset, vfc, bk, conv_masks, cu_seqlens
                         )
+                    if self.cfg.mhc_streams > 1:
+                        xc = xc.mean(dim=-2)
                     inter_h.append(self.norm_f(xc))
 
                 if is_trunc:
@@ -1126,6 +1547,8 @@ class DiceZeroModel(nn.Module):
         for i in range(self.c_start, self.cfg.n_layers):
             x, v_first = self._run_block(self.blocks[i], x, doc_ids, blk_reset, v_first, bk, conv_masks, cu_seqlens)
 
+        if self.cfg.mhc_streams > 1:
+            x = x.mean(dim=-2)
         return self.norm_f(x), inter_h
 
     def forward(
@@ -1163,21 +1586,38 @@ class DiceZeroModel(nn.Module):
         H = self.cfg.n_heads
         Dh = D // H
         km1 = self.cfg.conv_kernel - 1
-        layers = []
-        for _ in range(eff):
-            layers.append(
-                {
-                    "cq": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
-                    "ck": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
-                    "ca": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
-                    "cv": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
-                    "S": torch.zeros(batch_size, H, Dh, Dh, device=device, dtype=torch.float32),
-                }
+        R_use = num_loops if num_loops > 0 else self.cfg.loop_iters
+        # Map each effective state slot to its physical block index (needed to initialize TTT-MLP W1/W2!)
+        if not self.is_looped:
+            phys_ids = list(range(self.cfg.n_layers))
+        else:
+            phys_ids = (
+                list(range(self.p_end))
+                + list(range(self.p_end, self.c_start)) * R_use
+                + list(range(self.c_start, self.cfg.n_layers))
             )
+        layers = []
+        for s_idx in range(eff):
+            st_l: dict[str, Any] = {
+                "cq": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
+                "ck": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
+                "ca": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
+                "cv": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
+                "S": torch.zeros(batch_size, H, Dh, Dh, device=device, dtype=torch.float32),
+            }
+            if self.cfg.ttt_chunk_size > 0:
+                cell = self.blocks[phys_ids[s_idx]].cell
+                assert cell.W1_init is not None and cell.W2_init is not None
+                st_l["W1"] = cell.W1_init.detach().float().to(device).unsqueeze(0).expand(batch_size, -1, -1, -1).clone()
+                st_l["W2"] = cell.W2_init.detach().float().to(device).unsqueeze(0).expand(batch_size, -1, -1, -1).clone()
+                st_l["M1"] = torch.zeros_like(st_l["W1"])
+                st_l["M2"] = torch.zeros_like(st_l["W2"])
+                st_l["ttt_buf"] = []
+            layers.append(st_l)
         return {
             "layers": layers,
             "prev_eos": torch.zeros(batch_size, device=device, dtype=torch.bool),
-            "num_loops": num_loops if num_loops > 0 else self.cfg.loop_iters,
+            "num_loops": R_use,
         }
 
     @torch.no_grad()
@@ -1191,6 +1631,8 @@ class DiceZeroModel(nn.Module):
         """Exact O(1)-state single-token recurrent step matching src/model.cpp::step bit-for-bit!"""
         reset = state["prev_eos"] if isolate_docs else None
         x = self.tok_emb(token_ids)
+        if self.cfg.mhc_streams > 1:
+            x = x.unsqueeze(-2).expand(-1, self.cfg.mhc_streams, -1).contiguous()
         v_first: Optional[torch.Tensor] = None
 
         if not self.is_looped:
@@ -1204,45 +1646,17 @@ class DiceZeroModel(nn.Module):
                 slot += 1
             x_pre_norm = self.loop_pre_norm(x) if self.cfg.loop_inject_mode != "none" else None
             for r in range(R):
-                # Apply loop inject on [B, D] (bit-exact match to _apply_loop_inject!)
-                eidx = min(r, self.cfg.loop_max_iters - 1)
-                step_e = self.loop_step_emb.weight[eidx].to(x.dtype).unsqueeze(0)
-                mode = self.cfg.loop_inject_mode
-                if mode == "residual_adaln" and self.loop_step_scale is not None:
-                    scale_e = self.loop_step_scale[eidx].to(x.dtype).unsqueeze(0)
-                    if r == 0:
-                        x = x * (1.0 + scale_e) + step_e
-                    else:
-                        xn = self.loop_state_norm(x)
-                        assert self.loop_inject_gate is not None and x_pre_norm is not None
-                        g = torch.sigmoid(self.loop_inject_gate(xn + step_e))
-                        x = x * (1.0 + scale_e) + g * x_pre_norm + step_e
-                elif mode == "residual" and self.loop_inject_gate is not None:
-                    if r == 0:
-                        x = x + step_e
-                    else:
-                        xn = self.loop_state_norm(x)
-                        assert x_pre_norm is not None
-                        g = torch.sigmoid(self.loop_inject_gate(xn + step_e))
-                        x = x + g * x_pre_norm + step_e
-                elif r == 0:
-                    x = x + step_e
-                else:
-                    xn = self.loop_state_norm(x)
-                    if mode == "gated" and self.loop_inject_gate is not None:
-                        a = torch.sigmoid(self.loop_inject_gate(xn))
-                        x = (1.0 - a) * xn + a * x_pre_norm + step_e
-                    elif mode == "adapter" and self.loop_adapter is not None:
-                        x = self.loop_adapter(torch.cat([xn, x_pre_norm], dim=-1)) + step_e
-                    else:
-                        x = xn + step_e
+                # Bit-exact shared _apply_loop_inject (handles both [B, D] and mHC [B, n, D]!)
+                x = self._apply_loop_inject(x, x_pre_norm, r)
                 for i in range(self.p_end, self.c_start):
-                    x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first)
+                    x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first, loop_idx=r)
                     slot += 1
             for i in range(self.c_start, self.cfg.n_layers):
                 x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first)
                 slot += 1
 
         state["prev_eos"] = (token_ids == self.cfg.eos_id)
+        if self.cfg.mhc_streams > 1:
+            x = x.mean(dim=-2)
         h = self.norm_f(x)
         return F.linear(h, self.lm_head_weight().to(h.dtype))

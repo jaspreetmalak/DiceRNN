@@ -83,6 +83,7 @@ class HybridMuonAdamW(torch.optim.Optimizer):
         adam_eps: float = 1e-8,
         weight_decay: float = 0.1,
         muon_mup_scale: bool = False,
+        cautious_wd: bool = False,
     ):
         muon_params: list[nn.Parameter] = []
         adam_decay: list[nn.Parameter] = []
@@ -94,7 +95,11 @@ class HybridMuonAdamW(torch.optim.Optimizer):
             is_emb_or_head = ("tok_emb" in name) or ("lm_head" in name) or ("loop_step_emb" in name)
             is_conv = ".conv_" in name
             is_router = ".router." in name
-            is_small_gate = ("beta_" in name) or ("gamma_" in name) or ("loop_inject" in name)
+            is_small_gate = (
+                ("beta_" in name) or ("gamma_" in name) or ("loop_inject" in name)
+                or ("mhc" in name) or ("ttt_" in name) or ("mem_mix" in name)
+                or ("W1_init" in name) or ("W2_init" in name) or ("loop_scale" in name) or ("loop_gate" in name)
+            )
             # 2D hidden linears OR 3D stacked SparseMoE expert weights [E, O, I] get Muon NS5!
             is_muon = (
                 ((p.ndim == 2) or (p.ndim == 3 and "routed_w_" in name))
@@ -124,6 +129,7 @@ class HybridMuonAdamW(torch.optim.Optimizer):
             eps=adam_eps,
             weight_decay=weight_decay,
             muon_mup_scale=muon_mup_scale,
+            cautious_wd=cautious_wd,
         )
         super().__init__(groups, defaults)
 
@@ -176,6 +182,7 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                 # Cap stacked buffer per NS5 call to <=40M floats (~160 MB) so 280-expert L_2.1B peaks <500 MB (was 12.8 GB!)
                 max_chunk_elems = 40_000_000
                 mup_mode = bool(pg.get("muon_mup_scale", False))
+                cwd_mode = bool(pg.get("cautious_wd", False))
                 for (rows, cols, _dev, _dt), items in buckets.items():
                     if mup_mode:
                         # True Spectral MuP scaling: exact width- & aspect-ratio-invariant ||dW x||_rms!
@@ -213,7 +220,12 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                             upd = orth[s0:s1] if is_3d else orth[s0]
                             upd_list.append(upd if upd.dtype == p.dtype else upd.to(p.dtype))
                         if wd > 0.0:
-                            torch._foreach_mul_(p_list, 1.0 - lr * wd)
+                            if cwd_mode:
+                                # Cautious Weight Decay: only decay coordinates aligned with optimizer update!
+                                for p, u in zip(p_list, upd_list):
+                                    p.addcmul_(p, (u * p > 0).to(p.dtype), value=-lr * wd)
+                            else:
+                                torch._foreach_mul_(p_list, 1.0 - lr * wd)
                         torch._foreach_add_(p_list, upd_list, alpha=-step_lr)
                         del orth, upd_list
                         cur_items = []
@@ -250,11 +262,10 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                     ms.append(st["exp_avg"])
                     vs.append(st["exp_avg_sq"])
 
+                cwd_mode = bool(pg.get("cautious_wd", False))
                 for (_dev, _dt, step_num), (ps, gs, ms, vs) in adam_buckets.items():
                     if not ps:
                         continue
-                    if wd > 0.0:
-                        torch._foreach_mul_(ps, 1.0 - lr * wd)
                     torch._foreach_mul_(ms, b1)
                     torch._foreach_add_(ms, gs, alpha=1.0 - b1)
                     torch._foreach_mul_(vs, b2)
@@ -265,6 +276,15 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                     denom = torch._foreach_sqrt(vs)
                     torch._foreach_div_(denom, bc2_sqrt)
                     torch._foreach_add_(denom, eps)
+                    if wd > 0.0:
+                        if cwd_mode:
+                            u_list = torch._foreach_div(ms, denom)
+                            for p, u in zip(ps, u_list):
+                                p.addcmul_(p, (u * p > 0).to(p.dtype), value=-lr * wd)
+                            torch._foreach_add_(ps, u_list, alpha=-step_size)
+                            continue
+                        else:
+                            torch._foreach_mul_(ps, 1.0 - lr * wd)
                     torch._foreach_addcdiv_(ps, ms, denom, value=-step_size)
 
         return loss

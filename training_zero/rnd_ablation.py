@@ -375,6 +375,7 @@ def run_lm_ablation(
     lr: float = 8e-4,
     muon_lr_mult: float = 3.0,
     muon_mup_scale: bool = False,
+    cautious_wd: bool = False,
     warmup_steps: int = 40,
     weight_decay: float = 0.05,
     seed: int = 42,
@@ -419,6 +420,7 @@ def run_lm_ablation(
         muon_lr_mult=muon_lr_mult,
         weight_decay=weight_decay,
         muon_mup_scale=muon_mup_scale,
+        cautious_wd=cautious_wd,
     )
 
     # Deterministic slice over cached train_arr
@@ -698,6 +700,7 @@ def main() -> None:
         lr_use = args.lr
         muon_mult_use = args.muon_lr_mult
         muon_mup_use = False
+        cwd_use = False
         r_probs = (0.25, 0.35, 0.40)
 
         if exp_name == "v1_baseline":
@@ -790,6 +793,92 @@ def main() -> None:
             muon_mup_use = True
             lr_use = 1.4e-3
             stage_use = "dense_v2" if exp_name.endswith("dense_v2") else "foundation"
+        elif exp_name.startswith("v3_"):
+            # All v3 frontier ablations sit on top of the verified v2_4e chassis (78.3M, 5.9K tok/s)
+            # so every delta is 100% isolated against v3_base_v2_4e!
+            n_h = (512 if args.scale == "rnd_small" else 768) // 128
+            cfg_ov = dict(
+                n_heads=n_h,
+                multiscale_gamma_init=True,
+                loop_inject_mode="residual",
+                loop_bptt=0,
+                loop_deep_sup=0.0,
+                mtp_depth=1,
+                mtp_weight=0.25,
+            )
+            if args.scale == "rnd_small":
+                cfg_ov.update(moe_num_experts=4, moe_top_k=1, moe_shared_d_ff=1024, moe_routed_d_ff=512)
+            else:
+                cfg_ov.update(moe_num_experts=4, moe_top_k=1, moe_shared_d_ff=1536, moe_routed_d_ff=512)
+            r_probs = (0.10, 0.20, 0.70)
+            muon_mup_use = True
+            lr_use = 1.4e-3
+            stage_use = args.stage
+
+            if exp_name == "v3_base_v2_4e":
+                pass
+            elif exp_name == "v3_h1_mhc2":
+                cfg_ov.update(mhc_streams=2)
+            elif exp_name == "v3_h1_mhc4":
+                cfg_ov.update(mhc_streams=4)
+            elif exp_name == "v3_h2_loop_film":
+                cfg_ov.update(loop_block_film=True)
+            elif exp_name == "v3_h3_ttt_mlp":
+                cfg_ov.update(ttt_chunk_size=32, ttt_mlp_mult=1)
+            elif exp_name == "v3_h4_shiftk_only":
+                cfg_ov.update(shift_k_init=True)
+            elif exp_name == "v3_h4_multilag":
+                cfg_ov.update(shift_k_mode="multilag")
+            elif exp_name == "v3_h4_conv8_shiftk":
+                cfg_ov.update(conv_kernel=8, shift_k_init=True)
+            elif exp_name == "v3_h5_relu2_qkb":
+                cfg_ov.update(ffn_act="relu2", use_qk_bonus=True)
+            elif exp_name == "v3_h6_lr20_cwd":
+                lr_use = 2.0e-3
+                cwd_use = True
+            elif exp_name == "v3_h6_lr26_cwd":
+                lr_use = 2.6e-3
+                cwd_use = True
+            elif exp_name == "v3_fast_ttt64":
+                cfg_ov.update(ttt_chunk_size=64, ttt_mlp_mult=1)
+            elif exp_name == "v3_win_combo":
+                cfg_ov.update(shift_k_mode="multilag")
+                lr_use = 2.2e-3
+                cwd_use = True
+            elif exp_name == "v3_win_combo_ttt64":
+                cfg_ov.update(shift_k_mode="multilag", ttt_chunk_size=64, ttt_mlp_mult=1)
+                lr_use = 2.2e-3
+                cwd_use = True
+            elif exp_name == "v3_x1_multilag0123":
+                cfg_ov.update(shift_k_mode="multilag_full")
+                lr_use = 2.2e-3
+                cwd_use = True
+            elif exp_name == "v3_x2_multilag_qkb":
+                cfg_ov.update(shift_k_mode="multilag", use_qk_bonus=True)
+                lr_use = 2.2e-3
+                cwd_use = True
+            elif exp_name == "v3_x3_multilag_lr26":
+                cfg_ov.update(shift_k_mode="multilag")
+                lr_use = 2.6e-3
+                cwd_use = True
+            elif exp_name in (
+                "v3_final_4e_found", "v3_final_4e_noqkb_found",
+                "v3_final_16e_found", "v3_final_4e_dense_v2", "v3_final_16e_dense_v2",
+            ):
+                cfg_ov.update(
+                    shift_k_mode="multilag",
+                    use_qk_bonus=("noqkb" not in exp_name),
+                )
+                if "_16e_" in exp_name:
+                    if args.scale == "rnd_small":
+                        cfg_ov.update(moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=768, moe_routed_d_ff=384)
+                    else:
+                        cfg_ov.update(moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=1024, moe_routed_d_ff=512)
+                lr_use = 2.6e-3
+                cwd_use = True
+                stage_use = "dense_v2" if exp_name.endswith("dense_v2") else "foundation"
+            else:
+                raise ValueError(f"Unknown v3 experiment: {exp_name}")
         else:
             raise ValueError(f"Unknown experiment: {exp_name}")
 
@@ -822,6 +911,7 @@ def main() -> None:
             lr=lr_use,
             muon_lr_mult=muon_mult_use,
             muon_mup_scale=muon_mup_use,
+            cautious_wd=cwd_use,
             warmup_steps=args.warmup_steps,
             seed=args.seed,
             r_probs=r_probs,

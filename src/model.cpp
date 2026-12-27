@@ -448,6 +448,7 @@ bool PureRnnModel::load(const std::string& path, int n_threads) {
             blk.a_proj      = get_linear(cp + ".a_proj");
             blk.conv_a      = get_conv(cp + ".conv_a");
             blk.a_scale     = get_f32(cp + ".a_scale");
+            blk.r_k         = get_f32(cp + ".r_k", false);
             blk.gamma_down  = get_linear(cp + ".gamma_down");
             blk.gamma_up    = get_linear(cp + ".gamma_up");
             blk.beta_e_proj = get_linear(cp + ".beta_e_proj");
@@ -1397,6 +1398,16 @@ void PureRnnModel::block_step(
                 v_flat.data() + h * Dh, gamma.data() + h * Dh,
                 be[h], bw[h], y.data() + h * Dh, Dh
             );
+            if (blk.r_k) {
+                const float* qh  = qc.data() + h * Dh;
+                const float* kh  = kc.data() + h * Dh;
+                const float* vh  = v_flat.data() + h * Dh;
+                const float* rkh = blk.r_k + h * Dh;
+                float* yh        = y.data() + h * Dh;
+                float dot = 0.0f;
+                for (int j = 0; j < Dh; ++j) dot += qh[j] * kh[j] * rkh[j];
+                for (int j = 0; j < Dh; ++j) yh[j] += dot * vh[j];
+            }
         }
     } else if (hdr_.cell_kind == DICERNN_CELL_KDA) {
         dicernn_l2norm_heads(qc.data(), H, Dh, 1e-6f);
