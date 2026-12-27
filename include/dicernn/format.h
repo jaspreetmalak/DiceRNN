@@ -63,6 +63,7 @@ enum DiceRnnDType {
 #define DICERNN_FLAG_PER_CHANNEL   (1u << 3)
 #define DICERNN_FLAG_QARC_CALIB    (1u << 4)
 #define DICERNN_FLAG_MODEL_WSP     (1u << 5) /* Baked retention bases + auto Model-Level Live WSP */
+#define DICERNN_FLAG_SIGMOID_GATE  (1u << 6) /* Pure-RNN v4 bounded sigmoid output gate: yn * sigmoid(g) */
 
 #define DICERNN_WSP_SIDECAR_MAGIC  0x50535744u /* "DWSP" */
 

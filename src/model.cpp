@@ -1346,7 +1346,11 @@ void PureRnnModel::block_step(
     dicernn_silu_inplace(qc.data(), D);
     dicernn_silu_inplace(kc.data(), D);
     dicernn_silu_inplace(vc.data(), D);
-    dicernn_silu_inplace(gp.data(), D);
+    if (hdr_.flags & DICERNN_FLAG_SIGMOID_GATE) {
+        for (int i = 0; i < D; ++i) gp[i] = sigmoidf(gp[i]);
+    } else {
+        dicernn_silu_inplace(gp.data(), D);
+    }
 
     /* Cross-layer value residual (v_first) for all non-KDA frontier cells */
     std::vector<float> v_flat((size_t)D);

@@ -376,6 +376,9 @@ def run_lm_ablation(
     muon_lr_mult: float = 3.0,
     muon_mup_scale: bool = False,
     cautious_wd: bool = False,
+    polar_express: bool = False,
+    normuon: bool = False,
+    emb_lr_mult: float = 1.0,
     warmup_steps: int = 40,
     weight_decay: float = 0.05,
     seed: int = 42,
@@ -421,6 +424,9 @@ def run_lm_ablation(
         weight_decay=weight_decay,
         muon_mup_scale=muon_mup_scale,
         cautious_wd=cautious_wd,
+        polar_express=polar_express,
+        normuon=normuon,
+        emb_lr_mult=emb_lr_mult,
     )
 
     # Deterministic slice over cached train_arr
@@ -701,6 +707,9 @@ def main() -> None:
         muon_mult_use = args.muon_lr_mult
         muon_mup_use = False
         cwd_use = False
+        pe_use = False
+        normuon_use = False
+        emb_mult_use = 1.0
         r_probs = (0.25, 0.35, 0.40)
 
         if exp_name == "v1_baseline":
@@ -879,6 +888,116 @@ def main() -> None:
                 stage_use = "dense_v2" if exp_name.endswith("dense_v2") else "foundation"
             else:
                 raise ValueError(f"Unknown v3 experiment: {exp_name}")
+        elif exp_name.startswith("v4_"):
+            # All v4 frontier ablations sit on top of the verified v3_final_4e chassis (78.3M, 5.75K tok/s)
+            # so every single delta is 100% isolated against v4_base_v3_4e!
+            n_h = (512 if args.scale == "rnd_small" else 768) // 128
+            cfg_ov = dict(
+                n_heads=n_h,
+                multiscale_gamma_init=True,
+                shift_k_mode="multilag",
+                use_qk_bonus=True,
+                loop_inject_mode="residual",
+                loop_bptt=0,
+                loop_deep_sup=0.0,
+                mtp_depth=1,
+                mtp_weight=0.25,
+            )
+            if args.scale == "rnd_small":
+                cfg_ov.update(moe_num_experts=4, moe_top_k=1, moe_shared_d_ff=1024, moe_routed_d_ff=512)
+            else:
+                cfg_ov.update(moe_num_experts=4, moe_top_k=1, moe_shared_d_ff=1536, moe_routed_d_ff=512)
+            r_probs = (0.10, 0.20, 0.70)
+            muon_mup_use = True
+            cwd_use = True
+            lr_use = 2.6e-3
+            stage_use = args.stage
+
+            if exp_name == "v4_base_v3_4e":
+                pass
+            elif exp_name == "v4_h1_linear_qka":
+                cfg_ov.update(conv_act="linear_qka")
+            elif exp_name == "v4_h1_linear_all":
+                cfg_ov.update(conv_act="linear_all")
+            elif exp_name == "v4_h1_sig_gate":
+                cfg_ov.update(out_gate="sigmoid")
+            elif exp_name == "v4_h1_per_head_norm":
+                cfg_ov.update(per_head_norm=True)
+            elif exp_name == "v4_h2_rope_state":
+                cfg_ov.update(use_rope_state=True, rope_state_mode="interleaved")
+            elif exp_name == "v4_h2_rope_all":
+                cfg_ov.update(use_rope_state=True, rope_state_mode="all")
+            elif exp_name == "v4_h3_depth_loop":
+                cfg_ov.update(depth_attn_res="loop")
+            elif exp_name == "v4_h3_depth_kimi":
+                cfg_ov.update(depth_attn_res="kimi")
+            elif exp_name == "v4_h4_polar_express":
+                pe_use = True
+            elif exp_name == "v4_h4_normuon":
+                normuon_use = True
+            elif exp_name == "v4_h4_normuon_pe":
+                pe_use = True
+                normuon_use = True
+            elif exp_name == "v4_h4_emb2x":
+                emb_mult_use = 2.0
+            elif exp_name == "v4_h4_emb3x":
+                emb_mult_use = 3.0
+            elif exp_name == "v4_h5_lact64":
+                cfg_ov.update(ttt_mode="lact_core", ttt_chunk_size=64, ttt_mlp_mult=1)
+            elif exp_name == "v4_h5_lact128":
+                cfg_ov.update(ttt_mode="lact_core", ttt_chunk_size=128, ttt_mlp_mult=1)
+            elif exp_name == "v4_c1_sig_phn":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True)
+            elif exp_name == "v4_c2_sig_phn_dloop":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True, depth_attn_res="loop")
+            elif exp_name == "v4_c3_sig_phn_nm_emb2":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True)
+                normuon_use = True
+                emb_mult_use = 2.0
+            elif exp_name == "v4_c4_all5_emb2":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True, depth_attn_res="loop")
+                normuon_use = True
+                emb_mult_use = 2.0
+            elif exp_name == "v4_c5_all5_emb3":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True, depth_attn_res="loop")
+                normuon_use = True
+                emb_mult_use = 3.0
+            elif exp_name == "v4_c6_sig_phn_nm_emb3_lr32":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True)
+                normuon_use = True
+                emb_mult_use = 3.0
+                lr_use = 3.2e-3
+            elif exp_name == "v4_t1_sig_nm_emb2":
+                cfg_ov.update(out_gate="sigmoid")
+                normuon_use = True
+                emb_mult_use = 2.0
+            elif exp_name == "v4_t2_sig_phn_nowd_nm_emb2":
+                cfg_ov.update(out_gate="sigmoid", per_head_norm=True)
+                normuon_use = True
+                emb_mult_use = 2.0
+            elif exp_name == "v4_t3_sig_nm_emb16":
+                cfg_ov.update(out_gate="sigmoid")
+                normuon_use = True
+                emb_mult_use = 1.6
+            elif exp_name in (
+                "v4_final_4e_found", "v4_final_4e_nophn_found",
+                "v4_final_16e_found", "v4_final_4e_dense_v2", "v4_final_16e_dense_v2",
+            ):
+                cfg_ov.update(
+                    out_gate="sigmoid",
+                    per_head_norm=("_nophn_" not in exp_name),
+                )
+                if "_16e_" in exp_name:
+                    if args.scale == "rnd_small":
+                        cfg_ov.update(moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=768, moe_routed_d_ff=384)
+                    else:
+                        cfg_ov.update(moe_num_experts=16, moe_top_k=2, moe_shared_d_ff=1024, moe_routed_d_ff=512)
+                normuon_use = True
+                emb_mult_use = 2.0
+                lr_use = 2.6e-3
+                stage_use = "dense_v2" if exp_name.endswith("dense_v2") else "foundation"
+            else:
+                raise ValueError(f"Unknown v4 experiment: {exp_name}")
         else:
             raise ValueError(f"Unknown experiment: {exp_name}")
 
@@ -912,6 +1031,9 @@ def main() -> None:
             muon_lr_mult=muon_mult_use,
             muon_mup_scale=muon_mup_use,
             cautious_wd=cwd_use,
+            polar_express=pe_use,
+            normuon=normuon_use,
+            emb_lr_mult=emb_mult_use,
             warmup_steps=args.warmup_steps,
             seed=args.seed,
             r_probs=r_probs,

@@ -76,6 +76,16 @@ class DiceZeroConfig:
     ffn_act: str = "silu"          # "silu" (SwiGLU) | "relu2" (Gated Squared-ReLU sparse FFN)
     use_qk_bonus: bool = False     # RWKV-7 direct diagonal (q*k*r_k)*v bonus before head_norm
 
+    # Pure-RNN v4 Frontier R&D Toggles (all default to exact v1/v2/v3 behavior!)
+    conv_act: str = "silu"         # "silu" | "linear_qka" (full-sphere signed Q/K/A!) | "linear_all"
+    out_gate: str = "silu"         # "silu" | "sigmoid" (bounded NeurIPS'25 / Qwen3-Next output gate!)
+    per_head_norm: bool = False    # Independent [H, Dh] RMSNorm per head (fast syntax vs slow memory scales!)
+    use_rope_state: bool = False   # Mamba-3 / Complex-DeltaNet 2x2 data-dependent Givens rotary state transition!
+    rope_state_mode: str = "interleaved"  # "interleaved" (even=complex, odd=real assoc!) | "half" | "all"
+    rope_state_rank: int = 0       # 0 -> auto max(16, d_model // 16) low-rank theta(h1) projection
+    depth_attn_res: str = "none"   # "none" | "loop" (anchored Loop+Coda AttnRes) | "kimi" (Kimi Block-AttnRes)
+    ttt_mode: str = "none"         # "none" | "lact_core" (BF16 Tensor-Core Core-only LaCT-Muon fast-weight MLP!)
+
     # Runtime kernel selection
     kernel_backend: str = "auto"   # "auto" | "fla_dplr" | "cuda_sram" | "ref_fp32"
     grad_checkpointing: bool = False
@@ -91,6 +101,21 @@ class RMSNorm(nn.Module):
         self.weight = nn.Parameter(torch.ones(dim))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        xf = x.float()
+        y = xf * torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (y * self.weight.float()).to(x.dtype)
+
+
+class PerHeadRMSNorm(nn.Module):
+    """Independent per-head RMSNorm [H, Dh] so fast syntax heads and slow memory heads learn distinct scales."""
+
+    def __init__(self, n_heads: int, head_dim: int, eps: float = 1e-6):
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(n_heads, head_dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: [..., H, Dh]
         xf = x.float()
         y = xf * torch.rsqrt(xf.pow(2).mean(dim=-1, keepdim=True) + self.eps)
         return (y * self.weight.float()).to(x.dtype)
@@ -262,8 +287,9 @@ def _fused_doc_isolated_conv_silu(
     convs: tuple[DocIsolatedCausalConv1d, ...],
     doc_ids: Optional[torch.Tensor] = None,
     conv_masks: Optional[tuple[torch.Tensor, ...]] = None,
+    conv_act: str = "silu",
 ) -> torch.Tensor:
-    """Single fused depthwise causal Conv1d + SiLU over [B, T, 4*D] (4x fewer launches, 100% bit-exact!)."""
+    """Single fused depthwise causal Conv1d (+ optional SiLU) over [B, T, 4*D] (4x fewer launches, 100% bit-exact!)."""
     B, T, D4 = qkav.shape
     k = convs[0].k
     dtype = qkav.dtype
@@ -274,19 +300,24 @@ def _fused_doc_isolated_conv_silu(
         xt = qkav.transpose(1, 2)  # [B, 4*D, T]
         xp = F.pad(xt, (k - 1, 0))
         out = F.conv1d(xp, w_all, b_all, groups=D4).transpose(1, 2)
-        return F.silu(out)
+    else:
+        masks = conv_masks if conv_masks is not None else _precompute_conv_masks(doc_ids, k)
+        w = w_all.squeeze(1)  # [4*D, K]
+        out = qkav * w[:, -1].view(1, 1, D4) + b_all.view(1, 1, D4)
+        if k > 1 and masks is not None:
+            xp = F.pad(qkav, (0, 0, k - 1, 0))
+            for lag in range(1, k):
+                start = k - 1 - lag
+                x_lag = xp[:, start : start + T, :]
+                same = masks[lag - 1].to(dtype)
+                tap_w = w[:, k - 1 - lag].view(1, 1, D4)
+                out = out + (x_lag * same) * tap_w
 
-    masks = conv_masks if conv_masks is not None else _precompute_conv_masks(doc_ids, k)
-    w = w_all.squeeze(1)  # [4*D, K]
-    out = qkav * w[:, -1].view(1, 1, D4) + b_all.view(1, 1, D4)
-    if k > 1 and masks is not None:
-        xp = F.pad(qkav, (0, 0, k - 1, 0))
-        for lag in range(1, k):
-            start = k - 1 - lag
-            x_lag = xp[:, start : start + T, :]
-            same = masks[lag - 1].to(dtype)
-            tap_w = w[:, k - 1 - lag].view(1, 1, D4)
-            out = out + (x_lag * same) * tap_w
+    if conv_act == "linear_all":
+        return out
+    if conv_act == "linear_qka":
+        D = D4 // 4
+        return torch.cat([out[..., : 3 * D], F.silu(out[..., 3 * D :])], dim=-1)
     return F.silu(out)
 
 
@@ -613,7 +644,22 @@ class GenDeltaVFirstCell(nn.Module):
         self.shift_k_init = cfg.shift_k_init
         self.shift_k_mode = cfg.shift_k_mode if cfg.shift_k_mode != "none" else ("lag1" if cfg.shift_k_init else "none")
         self.use_qk_bonus = cfg.use_qk_bonus
-        self.ttt_chunk_size = int(cfg.ttt_chunk_size)
+        self.conv_act = cfg.conv_act
+        self.out_gate = cfg.out_gate
+        self.per_head_norm = bool(cfg.per_head_norm)
+        self.use_rope_state = bool(cfg.use_rope_state)
+        self.rope_state_mode = cfg.rope_state_mode
+        if self.use_rope_state and cfg.rope_state_mode in ("half", "interleaved") and self.n_heads >= 2:
+            self.rope_rot_heads = self.n_heads // 2
+        else:
+            self.rope_rot_heads = self.n_heads if self.use_rope_state else 0
+        self.rope_state_rank = cfg.rope_state_rank if cfg.rope_state_rank > 0 else max(16, cfg.d_model // 16)
+        is_core_layer = (cfg.loop_iters > 1) and (cfg.loop_prelude_layers <= layer_idx < cfg.n_layers - cfg.loop_coda_layers)
+        self.ttt_mode = cfg.ttt_mode
+        if cfg.ttt_mode == "lact_core":
+            self.ttt_chunk_size = int(cfg.ttt_chunk_size) if (is_core_layer and cfg.ttt_chunk_size > 0) else 0
+        else:
+            self.ttt_chunk_size = int(cfg.ttt_chunk_size)
         self.ttt_mlp_dim = self.head_dim * max(1, int(cfg.ttt_mlp_mult))
 
         bias = cfg.qkv_bias
@@ -638,7 +684,19 @@ class GenDeltaVFirstCell(nn.Module):
         self.gamma_up = nn.Linear(self.gamma_rank, D, bias=True)
         self.beta_e_proj = nn.Linear(D, H, bias=True)
         self.beta_w_proj = nn.Linear(D, H, bias=True)
-        self.head_norm = RMSNorm(self.head_dim, eps=1e-6)
+        if self.per_head_norm:
+            self.head_norm: nn.Module = PerHeadRMSNorm(H, self.head_dim, eps=1e-6)
+        else:
+            self.head_norm = RMSNorm(self.head_dim, eps=1e-6)
+
+        if self.use_rope_state:
+            self.theta_base: Optional[nn.Parameter] = nn.Parameter(torch.zeros(self.rope_rot_heads, self.head_dim // 2))
+            self.theta_down: Optional[nn.Linear] = nn.Linear(D, self.rope_state_rank, bias=False)
+            self.theta_up: Optional[nn.Linear] = nn.Linear(self.rope_state_rank, self.rope_rot_heads * (self.head_dim // 2), bias=False)
+        else:
+            self.theta_base = None
+            self.theta_down = None
+            self.theta_up = None
 
         if self.use_qk_bonus:
             self.r_k: Optional[nn.Parameter] = nn.Parameter(torch.zeros(H, self.head_dim))
@@ -726,6 +784,11 @@ class GenDeltaVFirstCell(nn.Module):
                         cv.weight[s0:s1, 0, -1] = 0.10
         if self.r_k is not None:
             nn.init.zeros_(self.r_k)
+        if self.use_rope_state and self.theta_base is not None and self.theta_up is not None:
+            # Zero base drift + tiny std=0.005 data-dependent phase projection (smooth Step-0 + sharp state-tracking!)
+            with torch.no_grad():
+                self.theta_base.zero_()
+                nn.init.normal_(self.theta_up.weight, mean=0.0, std=0.005)
         if self.ttt_chunk_size > 0:
             assert self.W1_init is not None and self.W2_init is not None
             nn.init.normal_(self.W1_init, mean=0.0, std=0.02)
@@ -738,10 +801,23 @@ class GenDeltaVFirstCell(nn.Module):
             nn.init.constant_(self.mem_mix_proj.bias, -2.5)
 
     @staticmethod
-    def _ttt_mlp_read_batch(q: torch.Tensor, W1: torch.Tensor, W2: torch.Tensor) -> torch.Tensor:
-        # q: [B, H, L, Dh], W1: [B, H, Dh, Dm], W2: [B, H, Dm, Dh] -> [B, H, L, Dh]
+    def _ttt_mlp_read_batch(q: torch.Tensor, W1: torch.Tensor, W2: torch.Tensor, use_bf16_mm: bool = False) -> torch.Tensor:
+        # q: [B, H, L, Dh], W1: [B, H, Dh, Dm], W2: [B, H, Dm, Dh] -> [B, H, L, Dh] FP32
+        if use_bf16_mm and q.is_cuda:
+            h1 = F.silu(torch.matmul(q.to(torch.bfloat16), W1.to(torch.bfloat16)))
+            return q + torch.matmul(h1, W2.to(torch.bfloat16)).float()
         h1 = F.silu(torch.matmul(q, W1))
         return q + torch.matmul(h1, W2)
+
+    @staticmethod
+    def _ns1_orth(G: torch.Tensor) -> torch.Tensor:
+        # 1-step Newton-Schulz Muon preconditioner on normalized fast-weight gradient (LaCT-Muon!)
+        norm = G.norm(dim=(-2, -1), keepdim=True).clamp_min(1e-6)
+        X = G / norm
+        # 2-step gentle polar iteration (2.0*X - X@X^T@X) -> keeps spectral norm <= 1 smoothly!
+        A = torch.matmul(X, X.transpose(-2, -1))
+        X = 1.5 * X - 0.5 * torch.matmul(A, X)
+        return X
 
     @staticmethod
     def _ttt_mlp_update_chunk(
@@ -749,21 +825,40 @@ class GenDeltaVFirstCell(nn.Module):
         wd_c: torch.Tensor, mom_c: torch.Tensor,
         W1: torch.Tensor, W2: torch.Tensor, M1: torch.Tensor, M2: torch.Tensor,
         W1_0: torch.Tensor, W2_0: torch.Tensor,
+        lact_muon: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Exact analytical chunked online GD matching src/model.cpp::ttt_mlp_update_head bit-for-bit!"""
+        """Exact analytical chunked online GD (or BF16 Tensor-Core LaCT-Muon) matching step() bit-for-bit!"""
         C = k_c.size(2)
         inv_c = 1.0 / math.sqrt(float(C))
-        z1 = torch.matmul(k_c, W1)                     # [B, H, C, Dm]
+        use_bf16 = bool(lact_muon and k_c.is_cuda)
+        if use_bf16:
+            z1 = torch.matmul(k_c.to(torch.bfloat16), W1.to(torch.bfloat16)).float()
+        else:
+            z1 = torch.matmul(k_c, W1)                 # [B, H, C, Dm]
         sig = torch.sigmoid(z1)
         h1 = z1 * sig
-        err = (k_c + torch.matmul(h1, W2) - v_c) * lr_c.unsqueeze(-1)  # [B, H, C, Dh]
-        gW2 = torch.matmul(h1.transpose(-2, -1), err) * inv_c          # [B, H, Dm, Dh]
-        dh1 = torch.matmul(err, W2.transpose(-2, -1))                  # [B, H, C, Dm]
-        dz1 = dh1 * (sig * (1.0 + z1 * (1.0 - sig))) * inv_c
-        gW1 = torch.matmul(k_c.transpose(-2, -1), dz1)                 # [B, H, Dh, Dm]
-        # Smooth Frobenius trust-region norm clip (prevents cubic inner-loop explosion across chunks!)
-        gW1 = gW1 / (1.0 + gW1.norm(dim=(-2, -1), keepdim=True))
-        gW2 = gW2 / (1.0 + gW2.norm(dim=(-2, -1), keepdim=True))
+        if use_bf16:
+            pred = k_c + torch.matmul(h1.to(torch.bfloat16), W2.to(torch.bfloat16)).float()
+            err = (pred - v_c) * lr_c.unsqueeze(-1)
+            gW2 = torch.matmul(h1.to(torch.bfloat16).transpose(-2, -1), err.to(torch.bfloat16)).float() * inv_c
+            dh1 = torch.matmul(err.to(torch.bfloat16), W2.to(torch.bfloat16).transpose(-2, -1)).float()
+            dz1 = dh1 * (sig * (1.0 + z1 * (1.0 - sig))) * inv_c
+            gW1 = torch.matmul(k_c.to(torch.bfloat16).transpose(-2, -1), dz1.to(torch.bfloat16)).float()
+        else:
+            err = (k_c + torch.matmul(h1, W2) - v_c) * lr_c.unsqueeze(-1)  # [B, H, C, Dh]
+            gW2 = torch.matmul(h1.transpose(-2, -1), err) * inv_c          # [B, H, Dm, Dh]
+            dh1 = torch.matmul(err, W2.transpose(-2, -1))                  # [B, H, C, Dm]
+            dz1 = dh1 * (sig * (1.0 + z1 * (1.0 - sig))) * inv_c
+            gW1 = torch.matmul(k_c.transpose(-2, -1), dz1)                 # [B, H, Dh, Dm]
+        if lact_muon:
+            # LaCT-Muon: orthogonalize inner gradient so all key directions get equal fast-weight step!
+            lr_scale = lr_c.mean(dim=-1, keepdim=True).unsqueeze(-1)
+            gW1 = GenDeltaVFirstCell._ns1_orth(gW1) * lr_scale
+            gW2 = GenDeltaVFirstCell._ns1_orth(gW2) * lr_scale
+        else:
+            # Smooth Frobenius trust-region norm clip (prevents cubic inner-loop explosion across chunks!)
+            gW1 = gW1 / (1.0 + gW1.norm(dim=(-2, -1), keepdim=True))
+            gW2 = gW2 / (1.0 + gW2.norm(dim=(-2, -1), keepdim=True))
         mc = mom_c.unsqueeze(-1).unsqueeze(-1)
         wc = wd_c.unsqueeze(-1).unsqueeze(-1)
         M1_new = mc * M1 + gW1
@@ -800,6 +895,7 @@ class GenDeltaVFirstCell(nn.Module):
         W1, W2 = W1_0.clone(), W2_0.clone()
         M1, M2 = torch.zeros_like(W1), torch.zeros_like(W2)
 
+        lact_muon = (self.ttt_mode == "lact_core")
         outs: list[torch.Tensor] = []
         for t0 in range(0, T, C):
             t1 = min(T, t0 + C)
@@ -808,12 +904,12 @@ class GenDeltaVFirstCell(nn.Module):
             rst_c = reset_mask[:, t0:t1] if reset_mask is not None else None
 
             if rst_c is None:
-                outs.append(self._ttt_mlp_read_batch(q_c, W1, W2))
+                outs.append(self._ttt_mlp_read_batch(q_c, W1, W2, use_bf16_mm=lact_muon))
             else:
                 # 100% branchless, zero-sync, bit-exact mid-chunk EOS reset matching step()!
                 after_rst = (rst_c.long().cumsum(dim=1) > 0).view(B, 1, L, 1)
-                y_prev = self._ttt_mlp_read_batch(q_c, W1, W2)
-                y_init = self._ttt_mlp_read_batch(q_c, W1_0, W2_0)
+                y_prev = self._ttt_mlp_read_batch(q_c, W1, W2, use_bf16_mm=lact_muon)
+                y_init = self._ttt_mlp_read_batch(q_c, W1_0, W2_0, use_bf16_mm=lact_muon)
                 outs.append(torch.where(after_rst, y_init, y_prev))
                 any_rst = rst_c.any(dim=1).view(B, 1, 1, 1)
                 W1 = torch.where(any_rst, W1_0, W1)
@@ -841,7 +937,7 @@ class GenDeltaVFirstCell(nn.Module):
                     wd_m = wd_ch.mean(dim=-1)
                     mom_m = mom_ch.mean(dim=-1)
                 W1, W2, M1, M2 = self._ttt_mlp_update_chunk(
-                    k_c, v_c, lr_c, wd_m, mom_m, W1, W2, M1, M2, W1_0, W2_0
+                    k_c, v_c, lr_c, wd_m, mom_m, W1, W2, M1, M2, W1_0, W2_0, lact_muon=lact_muon
                 )
 
         y_mlp = torch.cat(outs, dim=2).transpose(1, 2).contiguous()  # [B, T, H, Dh]
@@ -875,14 +971,17 @@ class GenDeltaVFirstCell(nn.Module):
             )
             qkavg = F.linear(h1, w_all)
             qkav = qkavg[..., : 4 * D]
-            gp = F.silu(qkavg[..., 4 * D :])
+            g_raw = qkavg[..., 4 * D :]
+            gp = torch.sigmoid(g_raw) if self.out_gate == "sigmoid" else F.silu(g_raw)
         else:
             qkav = torch.cat([self.q_proj(h1), self.k_proj(h1), self.a_proj(h1), self.v_proj(h1)], dim=-1)
-            gp = F.silu(self.g_proj(h1))
+            g_raw = self.g_proj(h1)
+            gp = torch.sigmoid(g_raw) if self.out_gate == "sigmoid" else F.silu(g_raw)
 
-        # Single fused doc-isolated Conv1d(k=4) + SiLU across Q, K, A, V (4x fewer kernel launches!)
+        # Single fused doc-isolated Conv1d(k=4) (+ configurable activation) across Q, K, A, V
         qkav_c = _fused_doc_isolated_conv_silu(
-            qkav, (self.conv_q, self.conv_k, self.conv_a, self.conv_v), doc_ids=doc_ids, conv_masks=conv_masks
+            qkav, (self.conv_q, self.conv_k, self.conv_a, self.conv_v),
+            doc_ids=doc_ids, conv_masks=conv_masks, conv_act=self.conv_act,
         )
         qc, kc, ac, vc = qkav_c.chunk(4, dim=-1)
 
@@ -896,8 +995,24 @@ class GenDeltaVFirstCell(nn.Module):
 
         avec = kc + self.a_scale.to(kc.dtype).view(1, 1, D) * ac
 
+        theta_bthd: Optional[torch.Tensor] = None
+        if self.use_rope_state and self.theta_base is not None and self.theta_down is not None and self.theta_up is not None:
+            Hr = self.rope_rot_heads
+            raw_th = self.theta_base.float().view(1, 1, Hr, Dh // 2) + self.theta_up(F.silu(self.theta_down(h1))).float().view(B, T, Hr, Dh // 2)
+            th_rot = math.pi * torch.tanh(raw_th / math.pi)
+            if Hr < H:
+                if self.rope_state_mode == "interleaved":
+                    z = torch.zeros_like(th_rot)
+                    theta_bthd = torch.stack([th_rot, z], dim=3).reshape(B, T, 2 * Hr, Dh // 2)
+                    if 2 * Hr < H:
+                        theta_bthd = torch.cat([theta_bthd, torch.zeros(B, T, H - 2 * Hr, Dh // 2, device=h1.device, dtype=torch.float32)], dim=2)
+                else:
+                    theta_bthd = torch.cat([th_rot, torch.zeros(B, T, H - Hr, Dh // 2, device=h1.device, dtype=torch.float32)], dim=2)
+            else:
+                theta_bthd = th_rot
+
         bk = backend or self.backend
-        if bk == "fla_dplr":
+        if bk == "fla_dplr" and theta_bthd is None:
             # Native [B, T, H, Dh] layout -> ZERO transpose+contiguous ping-pong!
             def l2_heads_bthd(t: torch.Tensor) -> torch.Tensor:
                 th = t.float().view(B, T, H, Dh)
@@ -932,8 +1047,9 @@ class GenDeltaVFirstCell(nn.Module):
             gamma = gamma.view(B, T, H, Dh).transpose(1, 2).contiguous()
             be = (2.0 * torch.sigmoid(self.beta_e_proj(h1).float())).transpose(1, 2).contiguous()
             bw = (2.0 * torch.sigmoid(self.beta_w_proj(h1).float())).transpose(1, 2).contiguous()
+            th_bhtd = theta_bthd.transpose(1, 2).contiguous() if theta_bthd is not None else None
 
-            y = gendelta_forward(qn, kn, an, vn, gamma, be, bw, reset_mask=reset_mask, backend=bk)
+            y = gendelta_forward(qn, kn, an, vn, gamma, be, bw, reset_mask=reset_mask, backend=bk, theta=th_bhtd)
             y = y.transpose(1, 2).contiguous()                         # [B, T, H, Dh]
             if self.ttt_chunk_size > 0 or self.r_k is not None:
                 qn_bthd = qn.transpose(1, 2)
@@ -967,13 +1083,17 @@ class GenDeltaVFirstCell(nn.Module):
         kp = self.k_proj(h1)
         ap = self.a_proj(h1)
         vp = self.v_proj(h1)
-        gp = F.silu(self.g_proj(h1))
+        g_raw = self.g_proj(h1)
+        gp = torch.sigmoid(g_raw) if self.out_gate == "sigmoid" else F.silu(g_raw)
 
         qc, state["cq"] = self.conv_q.step(qp, state["cq"], reset)
         kc, state["ck"] = self.conv_k.step(kp, state["ck"], reset)
         ac, state["ca"] = self.conv_a.step(ap, state["ca"], reset)
         vc, state["cv"] = self.conv_v.step(vp, state["cv"], reset)
-        qc, kc, ac, vc = F.silu(qc), F.silu(kc), F.silu(ac), F.silu(vc)
+        if self.conv_act == "silu":
+            qc, kc, ac, vc = F.silu(qc), F.silu(kc), F.silu(ac), F.silu(vc)
+        elif self.conv_act == "linear_qka":
+            vc = F.silu(vc)
 
         if not self.has_vres or v_first is None or self.vres_gate is None:
             v_first_out = vc
@@ -1001,7 +1121,28 @@ class GenDeltaVFirstCell(nn.Module):
         S = state["S"]  # [B, H, Dh, Dh] FP32
         if reset is not None:
             S = torch.where(reset.view(B, 1, 1, 1), torch.zeros_like(S), S)
-        S_dec = S * gamma.unsqueeze(-1)
+        if self.use_rope_state and self.theta_base is not None and self.theta_down is not None and self.theta_up is not None:
+            Hr = self.rope_rot_heads
+            raw_th = self.theta_base.float().unsqueeze(0) + self.theta_up(F.silu(self.theta_down(h1))).float().view(B, Hr, Dh // 2)
+            th_rot = math.pi * torch.tanh(raw_th / math.pi)
+            if Hr < H:
+                if self.rope_state_mode == "interleaved":
+                    z = torch.zeros_like(th_rot)
+                    tht = torch.stack([th_rot, z], dim=2).reshape(B, 2 * Hr, Dh // 2)
+                    if 2 * Hr < H:
+                        tht = torch.cat([tht, torch.zeros(B, H - 2 * Hr, Dh // 2, device=h1.device, dtype=torch.float32)], dim=1)
+                else:
+                    tht = torch.cat([th_rot, torch.zeros(B, H - Hr, Dh // 2, device=h1.device, dtype=torch.float32)], dim=1)
+            else:
+                tht = th_rot
+            ct = torch.cos(tht).unsqueeze(-1)
+            st = torch.sin(tht).unsqueeze(-1)
+            s_even = S[:, :, 0::2, :]
+            s_odd = S[:, :, 1::2, :]
+            S_rot = torch.stack([ct * s_even - st * s_odd, st * s_even + ct * s_odd], dim=-2).reshape(B, H, Dh, Dh)
+            S_dec = S_rot * gamma.unsqueeze(-1)
+        else:
+            S_dec = S * gamma.unsqueeze(-1)
         pred = torch.einsum("bhr,bhrj->bhj", an, S_dec)
         S = S_dec - (be * an).unsqueeze(-1) * pred.unsqueeze(-2) + (bw * kn).unsqueeze(-1) * vn.unsqueeze(-2)
         state["S"] = S
@@ -1010,6 +1151,7 @@ class GenDeltaVFirstCell(nn.Module):
             assert self.W1_init is not None and self.W2_init is not None
             assert self.ttt_lr_proj is not None and self.ttt_wd_proj is not None
             assert self.ttt_mom_proj is not None and self.mem_mix_proj is not None
+            lact_muon = (self.ttt_mode == "lact_core")
             W1_0 = self.W1_init.float().unsqueeze(0).expand(B, -1, -1, -1)
             W2_0 = self.W2_init.float().unsqueeze(0).expand(B, -1, -1, -1)
             if reset is not None:
@@ -1018,7 +1160,7 @@ class GenDeltaVFirstCell(nn.Module):
                 state["W2"] = torch.where(rm, W2_0, state["W2"])
                 state["M1"] = torch.where(rm, torch.zeros_like(state["M1"]), state["M1"])
                 state["M2"] = torch.where(rm, torch.zeros_like(state["M2"]), state["M2"])
-            y_mlp = self._ttt_mlp_read_batch(qn.unsqueeze(2), state["W1"], state["W2"]).squeeze(2)
+            y_mlp = self._ttt_mlp_read_batch(qn.unsqueeze(2), state["W1"], state["W2"], use_bf16_mm=lact_muon).squeeze(2)
             lrt = 0.35 * torch.sigmoid(self.ttt_lr_proj(h1).float())
             wdt = 0.99 * torch.sigmoid(self.ttt_wd_proj(h1).float())
             momt = 0.65 * torch.sigmoid(self.ttt_mom_proj(h1).float())
@@ -1046,7 +1188,7 @@ class GenDeltaVFirstCell(nn.Module):
                     wd_m = wd_c.mean(dim=-1)
                     mom_m = mom_c.mean(dim=-1)
                 state["W1"], state["W2"], state["M1"], state["M2"] = self._ttt_mlp_update_chunk(
-                    k_c, v_c, lr_c, wd_m, mom_m, state["W1"], state["W2"], state["M1"], state["M2"], W1_0, W2_0
+                    k_c, v_c, lr_c, wd_m, mom_m, state["W1"], state["W2"], state["M1"], state["M2"], W1_0, W2_0, lact_muon=lact_muon
                 )
                 buf.clear()
             y = (1.0 - mix) * y + mix * y_mlp
@@ -1248,8 +1390,22 @@ class DiceZeroModel(nn.Module):
                 )
             else:
                 self.loop_step_scale = None
+            if cfg.depth_attn_res in ("loop", "kimi"):
+                self.depth_norm: Optional[RMSNorm] = RMSNorm(cfg.d_model, eps=cfg.rms_norm_eps)
+                self.depth_loop_q: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.loop_max_iters, cfg.d_model))
+                self.depth_coda_q: Optional[nn.Parameter] = nn.Parameter(torch.zeros(cfg.d_model))
+                self.depth_coda_latest_bias: Optional[nn.Parameter] = nn.Parameter(torch.tensor(2.0))
+            else:
+                self.depth_norm = None
+                self.depth_loop_q = None
+                self.depth_coda_q = None
+                self.depth_coda_latest_bias = None
         else:
             self.loop_step_scale = None
+            self.depth_norm = None
+            self.depth_loop_q = None
+            self.depth_coda_q = None
+            self.depth_coda_latest_bias = None
 
         self.mtp_head = MTPHead(cfg.d_model, eps=cfg.rms_norm_eps) if cfg.use_mtp else None
         extra_mtp = max(0, cfg.mtp_depth - 1) if cfg.use_mtp else 0
@@ -1296,6 +1452,12 @@ class DiceZeroModel(nn.Module):
                 nn.init.constant_(self.loop_inject_gate.bias, -2.0 if is_res else -1.0)
             if self.loop_adapter is not None:
                 nn.init.normal_(self.loop_adapter.weight, mean=0.0, std=std)
+            if self.depth_loop_q is not None:
+                nn.init.zeros_(self.depth_loop_q)
+            if self.depth_coda_q is not None:
+                nn.init.zeros_(self.depth_coda_q)
+            if self.depth_coda_latest_bias is not None:
+                self.depth_coda_latest_bias.data.fill_(2.0 if self.cfg.depth_attn_res == "loop" else 0.0)
         for mh in ([self.mtp_head] if self.mtp_head is not None else []) + list(self.mtp_extra_heads):
             nn.init.normal_(mh.proj.weight, mean=0.0, std=std)
             nn.init.normal_(mh.ffn.w_gate_up.weight, mean=0.0, std=std)
@@ -1406,10 +1568,51 @@ class DiceZeroModel(nn.Module):
                 tot_loss = (wk * lk) if tot_loss is None else (tot_loss + wk * lk)
         return tot_loss
 
-    def _apply_loop_inject(self, x: torch.Tensor, x_pre_norm: Optional[torch.Tensor], loop_idx: int) -> torch.Tensor:
+    def _depth_attn_pool(
+        self,
+        bank: list[torch.Tensor],
+        q_vec: torch.Tensor,
+        latest_bias: Optional[torch.Tensor] = None,
+        return_normed: bool = False,
+    ) -> torch.Tensor:
+        """100% Pure-RNN Depth-Only Attention Residual (Kimi AttnRes across M<=8 depth checkpoints of SAME token!)."""
+        assert self.depth_norm is not None
+        V = torch.stack(bank, dim=-2)               # [..., M, D]
+        K = self.depth_norm(V).float()              # [..., M, D] FP32
+        logits = torch.einsum("...md,d->...m", K, q_vec.float())  # [..., M]
+        if latest_bias is not None:
+            M = len(bank)
+            b_mask = torch.zeros(M, device=logits.device, dtype=torch.float32)
+            b_mask[-1] = 1.0
+            logits = logits + latest_bias.float() * b_mask
+        alpha = torch.softmax(logits, dim=-1)       # [..., M] FP32
+        src = K if return_normed else V.float()
+        return torch.einsum("...m,...md->...d", alpha, src).to(V.dtype)
+
+    def _apply_loop_inject(
+        self,
+        x: torch.Tensor,
+        x_pre_norm: Optional[torch.Tensor],
+        loop_idx: int,
+        depth_bank: Optional[list[torch.Tensor]] = None,
+    ) -> torch.Tensor:
         eidx = min(loop_idx, self.cfg.loop_max_iters - 1)
         shape = (1,) * (x.ndim - 1) + (-1,)
         step_e = self.loop_step_emb.weight[eidx].to(x.dtype).view(*shape)
+        if self.cfg.depth_attn_res == "kimi" and depth_bank is not None and self.depth_loop_q is not None:
+            if loop_idx == 0:
+                return x + step_e
+            # Exact Kimi Block-AttnRes over all prior depth checkpoints + step embedding!
+            h_in = self._depth_attn_pool(depth_bank, self.depth_loop_q[eidx], latest_bias=None, return_normed=False)
+            return h_in + step_e
+        if self.cfg.depth_attn_res == "loop" and depth_bank is not None and self.depth_loop_q is not None and self.loop_inject_gate is not None:
+            if loop_idx == 0:
+                return x + step_e
+            # Residual-anchored Loop-Depth AttnRes: replaces static x_pre_norm with dynamic depth-routed context!
+            xn = self.loop_state_norm(x)
+            h_ctx = self._depth_attn_pool(depth_bank, self.depth_loop_q[eidx], latest_bias=None, return_normed=True)
+            g = torch.sigmoid(self.loop_inject_gate(xn + step_e))
+            return x + g * h_ctx + step_e
         mode = self.cfg.loop_inject_mode
         if mode == "residual_adaln" and self.loop_step_scale is not None:
             scale_e = self.loop_step_scale[eidx].to(x.dtype).view(*shape)
@@ -1501,10 +1704,14 @@ class DiceZeroModel(nn.Module):
         R = num_loops if num_loops > 0 else self.cfg.loop_iters
         tbptt = self.cfg.loop_bptt if loop_bptt is None else loop_bptt
         cutoff = (R - tbptt) if (self.training and tbptt > 0 and R > tbptt) else 0
+        use_dres = self.cfg.depth_attn_res in ("loop", "kimi")
+        depth_bank: Optional[list[torch.Tensor]] = [x] if use_dres else None
 
         for i in range(self.p_end):
             x, v_first = self._run_block(self.blocks[i], x, doc_ids, blk_reset, v_first, bk, conv_masks, cu_seqlens)
 
+        if depth_bank is not None:
+            depth_bank.append(x)
         x_pre_norm = self.loop_pre_norm(x) if self.cfg.loop_inject_mode != "none" else None
 
         for r in range(R):
@@ -1512,7 +1719,7 @@ class DiceZeroModel(nn.Module):
             if is_trunc and not return_inter_hidden:
                 # True Huginn TBPTT: early non-supervised loops run under no_grad (saves fwd VRAM + bwd FLOPs!)
                 with torch.no_grad():
-                    x = self._apply_loop_inject(x, x_pre_norm, r)
+                    x = self._apply_loop_inject(x, x_pre_norm, r, depth_bank=depth_bank)
                     vf_r = v_first
                     for i in range(self.p_end, self.c_start):
                         x, vf_r = self._run_block(
@@ -1520,7 +1727,7 @@ class DiceZeroModel(nn.Module):
                         )
             else:
                 # Active grad loop (either within last tbptt window, OR early loop supervised by Ouro inter_h!)
-                x = self._apply_loop_inject(x, x_pre_norm, r)
+                x = self._apply_loop_inject(x, x_pre_norm, r, depth_bank=depth_bank)
                 vf_r = v_first
                 for i in range(self.p_end, self.c_start):
                     x, vf_r = self._run_block(
@@ -1543,6 +1750,11 @@ class DiceZeroModel(nn.Module):
                     # Detach state exiting early loop so main loss backprops strictly through last tbptt loops,
                     # while Ouro inter_h[r] retains full Prelude -> Core(r) -> Coda gradient!
                     x = x.detach()
+            if depth_bank is not None:
+                depth_bank.append(x)
+
+        if depth_bank is not None and self.depth_coda_q is not None:
+            x = self._depth_attn_pool(depth_bank, self.depth_coda_q, latest_bias=self.depth_coda_latest_bias, return_normed=False)
 
         for i in range(self.c_start, self.cfg.n_layers):
             x, v_first = self._run_block(self.blocks[i], x, doc_ids, blk_reset, v_first, bk, conv_masks, cu_seqlens)
@@ -1605,7 +1817,7 @@ class DiceZeroModel(nn.Module):
                 "cv": torch.zeros(batch_size, D, km1, device=device, dtype=torch.float32),
                 "S": torch.zeros(batch_size, H, Dh, Dh, device=device, dtype=torch.float32),
             }
-            if self.cfg.ttt_chunk_size > 0:
+            if self.blocks[phys_ids[s_idx]].cell.ttt_chunk_size > 0:
                 cell = self.blocks[phys_ids[s_idx]].cell
                 assert cell.W1_init is not None and cell.W2_init is not None
                 st_l["W1"] = cell.W1_init.detach().float().to(device).unsqueeze(0).expand(batch_size, -1, -1, -1).clone()
@@ -1640,17 +1852,25 @@ class DiceZeroModel(nn.Module):
                 x, v_first = blk.step(x, state["layers"][i], reset, v_first)
         else:
             R = num_loops if num_loops > 0 else state["num_loops"]
+            use_dres = self.cfg.depth_attn_res in ("loop", "kimi")
+            depth_bank: Optional[list[torch.Tensor]] = [x] if use_dres else None
             slot = 0
             for i in range(self.p_end):
                 x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first)
                 slot += 1
+            if depth_bank is not None:
+                depth_bank.append(x)
             x_pre_norm = self.loop_pre_norm(x) if self.cfg.loop_inject_mode != "none" else None
             for r in range(R):
-                # Bit-exact shared _apply_loop_inject (handles both [B, D] and mHC [B, n, D]!)
-                x = self._apply_loop_inject(x, x_pre_norm, r)
+                # Bit-exact shared _apply_loop_inject (handles [B, D], mHC, and Depth-AttnRes!)
+                x = self._apply_loop_inject(x, x_pre_norm, r, depth_bank=depth_bank)
                 for i in range(self.p_end, self.c_start):
                     x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first, loop_idx=r)
                     slot += 1
+                if depth_bank is not None:
+                    depth_bank.append(x)
+            if depth_bank is not None and self.depth_coda_q is not None:
+                x = self._depth_attn_pool(depth_bank, self.depth_coda_q, latest_bias=self.depth_coda_latest_bias, return_normed=False)
             for i in range(self.c_start, self.cfg.n_layers):
                 x, v_first = self.blocks[i].step(x, state["layers"][slot], reset, v_first)
                 slot += 1

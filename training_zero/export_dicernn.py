@@ -45,6 +45,7 @@ DICERNN_FLAG_STABLE_GATES = 1 << 2
 DICERNN_FLAG_PER_CHANNEL = 1 << 3
 DICERNN_FLAG_QARC_CALIB = 1 << 4
 DICERNN_FLAG_MODEL_WSP = 1 << 5
+DICERNN_FLAG_SIGMOID_GATE = 1 << 6
 
 
 def _align64(x: int) -> int:
@@ -235,6 +236,8 @@ def export_dice_zero_to_dicernn(
         flags |= DICERNN_FLAG_QKV_BIAS
     if quantize_int8:
         flags |= DICERNN_FLAG_PER_CHANNEL
+    if getattr(cfg, "out_gate", "silu") == "sigmoid":
+        flags |= DICERNN_FLAG_SIGMOID_GATE
 
     loop_mode_map = {
         "none": DICERNN_LOOP_NONE,

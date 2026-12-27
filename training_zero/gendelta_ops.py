@@ -56,6 +56,7 @@ def gendelta_ref_fp32(
     beta_e: torch.Tensor,    # [B, H, T] in (0, 2)
     beta_w: torch.Tensor,    # [B, H, T] in (0, 2)
     reset_mask: Optional[torch.Tensor] = None,  # [B, T] bool/uint8
+    theta: Optional[torch.Tensor] = None,       # [B, H, T, Dh//2] optional complex Givens angles
 ) -> torch.Tensor:
     """Exact sequential FP32 reference matching src/ops.c::dicernn_gendelta_head_step."""
     B, H, T, Dh = q.shape
@@ -66,6 +67,7 @@ def gendelta_ref_fp32(
     gf = gamma.float()
     bef = beta_e.float()
     bwf = beta_w.float()
+    thf = theta.float() if theta is not None else None
     rst = reset_mask.bool() if reset_mask is not None else None
 
     S = torch.zeros(B, H, Dh, Dh, device=q.device, dtype=torch.float32)
@@ -82,7 +84,18 @@ def gendelta_ref_fp32(
         be = bef[:, :, t].unsqueeze(-1)  # [B, H, 1]
         bw = bwf[:, :, t].unsqueeze(-1)  # [B, H, 1]
 
-        S_dec = S * gt.unsqueeze(-1)   # diag(gamma) @ S
+        if thf is not None:
+            tht = thf[:, :, t, :]      # [B, H, Dh//2]
+            ct = torch.cos(tht).unsqueeze(-1)
+            st = torch.sin(tht).unsqueeze(-1)
+            s_even = S[:, :, 0::2, :]
+            s_odd = S[:, :, 1::2, :]
+            sr_even = ct * s_even - st * s_odd
+            sr_odd = st * s_even + ct * s_odd
+            S_rot = torch.stack([sr_even, sr_odd], dim=-2).reshape(B, H, Dh, Dh)
+            S_dec = S_rot * gt.unsqueeze(-1)
+        else:
+            S_dec = S * gt.unsqueeze(-1)   # diag(gamma) @ S
         pred = torch.einsum("bhr,bhrj->bhj", at, S_dec)
         erase = -(be * at).unsqueeze(-1) * pred.unsqueeze(-2)
         write = (bw * kt).unsqueeze(-1) * vt.unsqueeze(-2)
@@ -316,8 +329,8 @@ class _RtcSramRuntime:
         self.cache_dir = Path(tempfile.gettempdir()) / "dicernn_rtc_cache"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._cu_ctx = ctypes.c_void_p()
-        self._mods: dict[int, ctypes.c_void_p] = {}
-        self._fns: dict[int, tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
+        self._mods: dict[tuple[int, bool], ctypes.c_void_p] = {}
+        self._fns: dict[tuple[int, bool], tuple[ctypes.c_void_p, ctypes.c_void_p]] = {}
         if self.is_rocm:
             self._init_rocm()
         else:
@@ -449,19 +462,21 @@ class _RtcSramRuntime:
         maj, min_ = torch.cuda.get_device_capability(0)
         self.arch = f"compute_{maj}{min_}"
 
-    def compile_gendelta_sram(self, source: str, dh: int = 64) -> tuple[ctypes.c_void_p, ctypes.c_void_p]:
+    def compile_gendelta_sram(self, source: str, dh: int = 64, rotary: bool = False) -> tuple[ctypes.c_void_p, ctypes.c_void_p]:
         _ = torch.empty(1, device="cuda")
         if dh not in self._DH_CFG:
             raise ValueError(f"Unsupported DH={dh}; supported={tuple(self._DH_CFG.keys())}")
         ty, rpt, num_waves, ckpt_stride = self._DH_CFG[dh]
+        rot_int = 1 if rotary else 0
         defs = [
             f"-DDH={dh}",
             f"-DTY={ty}",
             f"-DRPT={rpt}",
             f"-DNUM_WAVES={num_waves}",
             f"-DCKPT_STRIDE={ckpt_stride}",
+            f"-DUSE_ROTARY_STATE={rot_int}",
         ]
-        cfg_tag = f"dh{dh}_ty{ty}_r{rpt}_w{num_waves}_cs{ckpt_stride}"
+        cfg_tag = f"dh{dh}_ty{ty}_r{rpt}_w{num_waves}_cs{ckpt_stride}_rot{rot_int}"
         if self.is_rocm:
             opts = [f"--offload-arch={self.arch}", "-O3", "-ffast-math", *defs]
             key = hashlib.sha256(f"rocm|{self.arch}|{cfg_tag}|{source}".encode()).hexdigest()[:16]
@@ -480,7 +495,7 @@ class _RtcSramRuntime:
                     buf = ctypes.create_string_buffer(max(1, lsz.value))
                     self.hiprtc.hiprtcGetProgramLog(prog, buf)
                     self.hiprtc.hiprtcDestroyProgram(ctypes.byref(prog))
-                    raise RuntimeError(f"HIPRTC compile (dh={dh}) failed ({rc}):\n{buf.value.decode('utf-8', 'replace')}")
+                    raise RuntimeError(f"HIPRTC compile (dh={dh}, rot={rot_int}) failed ({rc}):\n{buf.value.decode('utf-8', 'replace')}")
                 csz = ctypes.c_size_t(0)
                 self.hiprtc.hiprtcGetCodeSize(prog, ctypes.byref(csz))
                 cbuf = ctypes.create_string_buffer(csz.value)
@@ -492,14 +507,14 @@ class _RtcSramRuntime:
                 os.replace(tmp_p, bin_p)
             mod = ctypes.c_void_p()
             if self.hip.hipModuleLoadData(ctypes.byref(mod), code) != 0:
-                raise RuntimeError(f"hipModuleLoadData (dh={dh}) failed")
+                raise RuntimeError(f"hipModuleLoadData (dh={dh}, rot={rot_int}) failed")
             fwd_fn, bwd_fn = ctypes.c_void_p(), ctypes.c_void_p()
             if self.hip.hipModuleGetFunction(ctypes.byref(fwd_fn), mod, b"gendelta_fwd_sram_kernel") != 0:
-                raise RuntimeError(f"hipModuleGetFunction(fwd, dh={dh}) failed")
+                raise RuntimeError(f"hipModuleGetFunction(fwd, dh={dh}, rot={rot_int}) failed")
             if self.hip.hipModuleGetFunction(ctypes.byref(bwd_fn), mod, b"gendelta_bwd_sram_kernel") != 0:
-                raise RuntimeError(f"hipModuleGetFunction(bwd, dh={dh}) failed")
-            self._mods[dh] = mod
-            self._fns[dh] = (fwd_fn, bwd_fn)
+                raise RuntimeError(f"hipModuleGetFunction(bwd, dh={dh}, rot={rot_int}) failed")
+            self._mods[(dh, rotary)] = mod
+            self._fns[(dh, rotary)] = (fwd_fn, bwd_fn)
             return fwd_fn, bwd_fn
 
         cuda_src = "#define __shfl_xor(v, m, w) __shfl_xor_sync(0xffffffffu, (v), (m), (w))\n" + source
@@ -520,7 +535,7 @@ class _RtcSramRuntime:
                 buf = ctypes.create_string_buffer(max(1, lsz.value))
                 self.nvrtc.nvrtcGetProgramLog(prog, buf)
                 self.nvrtc.nvrtcDestroyProgram(ctypes.byref(prog))
-                raise RuntimeError(f"NVRTC compile (dh={dh}) failed ({rc}):\n{buf.value.decode('utf-8', 'replace')}")
+                raise RuntimeError(f"NVRTC compile (dh={dh}, rot={rot_int}) failed ({rc}):\n{buf.value.decode('utf-8', 'replace')}")
             psz = ctypes.c_size_t(0)
             self.nvrtc.nvrtcGetPTXSize(prog, ctypes.byref(psz))
             pbuf = ctypes.create_string_buffer(psz.value)
@@ -537,14 +552,14 @@ class _RtcSramRuntime:
         mod = ctypes.c_void_p()
         buf = ctypes.create_string_buffer(ptx)
         if self.cu.cuModuleLoadData(ctypes.byref(mod), ctypes.cast(buf, ctypes.c_void_p)) != 0:
-            raise RuntimeError(f"cuModuleLoadData (dh={dh}) failed")
+            raise RuntimeError(f"cuModuleLoadData (dh={dh}, rot={rot_int}) failed")
         fwd_fn, bwd_fn = ctypes.c_void_p(), ctypes.c_void_p()
         if self.cu.cuModuleGetFunction(ctypes.byref(fwd_fn), mod, b"gendelta_fwd_sram_kernel") != 0:
-            raise RuntimeError(f"cuModuleGetFunction(fwd, dh={dh}) failed")
+            raise RuntimeError(f"cuModuleGetFunction(fwd, dh={dh}, rot={rot_int}) failed")
         if self.cu.cuModuleGetFunction(ctypes.byref(bwd_fn), mod, b"gendelta_bwd_sram_kernel") != 0:
-            raise RuntimeError(f"cuModuleGetFunction(bwd, dh={dh}) failed")
-        self._mods[dh] = mod
-        self._fns[dh] = (fwd_fn, bwd_fn)
+            raise RuntimeError(f"cuModuleGetFunction(bwd, dh={dh}, rot={rot_int}) failed")
+        self._mods[(dh, rotary)] = mod
+        self._fns[(dh, rotary)] = (fwd_fn, bwd_fn)
         return fwd_fn, bwd_fn
 
     def launch(self, fn: ctypes.c_void_p, grid: tuple[int, int, int], block: tuple[int, int, int], args: list[Any], smem: int = 0) -> None:
@@ -564,49 +579,58 @@ class _RtcSramRuntime:
             if rc != 0:
                 raise RuntimeError(f"cuLaunchKernel failed ({rc})")
 
-    def fwd(self, q, k, a, v, gamma, be, bw, rst):
+    def fwd(self, q, k, a, v, gamma, be, bw, rst, theta=None):
         B, H, T, DH = q.shape
         ty, _, _, ckpt_stride = self._DH_CFG[DH]
-        fwd_fn, _ = self._fns[DH]
+        rotary = theta is not None
+        fwd_fn, _ = self._fns[(DH, rotary)]
         num_chunks = (T + ckpt_stride - 1) // ckpt_stride
         y = torch.empty_like(q)
         s_ckpt = torch.empty((B, H, num_chunks, DH, DH), device=q.device, dtype=torch.int16)
-        self.launch(
-            fwd_fn, (B * H, 1, 1), (DH, ty, 1),
-            [
-                ctypes.c_void_p(q.data_ptr()), ctypes.c_void_p(k.data_ptr()), ctypes.c_void_p(a.data_ptr()),
-                ctypes.c_void_p(v.data_ptr()), ctypes.c_void_p(gamma.data_ptr()), ctypes.c_void_p(be.data_ptr()),
-                ctypes.c_void_p(bw.data_ptr()), ctypes.c_void_p(rst.data_ptr()),
-                ctypes.c_void_p(y.data_ptr()), ctypes.c_void_p(s_ckpt.data_ptr()),
-                ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
-            ],
-            smem=0,
-        )
+        kargs = [
+            ctypes.c_void_p(q.data_ptr()), ctypes.c_void_p(k.data_ptr()), ctypes.c_void_p(a.data_ptr()),
+            ctypes.c_void_p(v.data_ptr()), ctypes.c_void_p(gamma.data_ptr()), ctypes.c_void_p(be.data_ptr()),
+            ctypes.c_void_p(bw.data_ptr()),
+        ]
+        if rotary:
+            kargs.append(ctypes.c_void_p(theta.data_ptr()))
+        kargs.extend([
+            ctypes.c_void_p(rst.data_ptr()),
+            ctypes.c_void_p(y.data_ptr()), ctypes.c_void_p(s_ckpt.data_ptr()),
+            ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
+        ])
+        self.launch(fwd_fn, (B * H, 1, 1), (DH, ty, 1), kargs, smem=0)
         return y, s_ckpt
 
-    def bwd(self, q, k, a, v, gamma, be, bw, rst, dy, s_ckpt):
+    def bwd(self, q, k, a, v, gamma, be, bw, rst, dy, s_ckpt, theta=None):
         B, H, T, DH = q.shape
         ty, _, _, ckpt_stride = self._DH_CFG[DH]
-        _, bwd_fn = self._fns[DH]
+        rotary = theta is not None
+        _, bwd_fn = self._fns[(DH, rotary)]
         num_chunks = s_ckpt.size(2)
         dq, dk, da, dv, dg = [torch.empty_like(q) for _ in range(5)]
         dbe, dbw = torch.empty_like(be), torch.empty_like(bw)
+        dth = torch.empty_like(theta) if rotary else None
         smem = max(0, ckpt_stride - 2) * DH * DH * 2
-        self.launch(
-            bwd_fn, (B * H, 1, 1), (DH, ty, 1),
-            [
-                ctypes.c_void_p(q.data_ptr()), ctypes.c_void_p(k.data_ptr()), ctypes.c_void_p(a.data_ptr()),
-                ctypes.c_void_p(v.data_ptr()), ctypes.c_void_p(gamma.data_ptr()), ctypes.c_void_p(be.data_ptr()),
-                ctypes.c_void_p(bw.data_ptr()), ctypes.c_void_p(rst.data_ptr()),
-                ctypes.c_void_p(dy.data_ptr()), ctypes.c_void_p(s_ckpt.data_ptr()),
-                ctypes.c_void_p(dq.data_ptr()), ctypes.c_void_p(dk.data_ptr()), ctypes.c_void_p(da.data_ptr()),
-                ctypes.c_void_p(dv.data_ptr()), ctypes.c_void_p(dg.data_ptr()),
-                ctypes.c_void_p(dbe.data_ptr()), ctypes.c_void_p(dbw.data_ptr()),
-                ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks),
-            ],
-            smem=smem,
-        )
-        return dq, dk, da, dv, dg, dbe, dbw
+        kargs = [
+            ctypes.c_void_p(q.data_ptr()), ctypes.c_void_p(k.data_ptr()), ctypes.c_void_p(a.data_ptr()),
+            ctypes.c_void_p(v.data_ptr()), ctypes.c_void_p(gamma.data_ptr()), ctypes.c_void_p(be.data_ptr()),
+            ctypes.c_void_p(bw.data_ptr()),
+        ]
+        if rotary:
+            kargs.append(ctypes.c_void_p(theta.data_ptr()))
+        kargs.extend([
+            ctypes.c_void_p(rst.data_ptr()),
+            ctypes.c_void_p(dy.data_ptr()), ctypes.c_void_p(s_ckpt.data_ptr()),
+            ctypes.c_void_p(dq.data_ptr()), ctypes.c_void_p(dk.data_ptr()), ctypes.c_void_p(da.data_ptr()),
+            ctypes.c_void_p(dv.data_ptr()), ctypes.c_void_p(dg.data_ptr()),
+            ctypes.c_void_p(dbe.data_ptr()), ctypes.c_void_p(dbw.data_ptr()),
+        ])
+        if rotary:
+            kargs.append(ctypes.c_void_p(dth.data_ptr()))
+        kargs.extend([ctypes.c_int(H), ctypes.c_int(T), ctypes.c_int(num_chunks)])
+        self.launch(bwd_fn, (B * H, 1, 1), (DH, ty, 1), kargs, smem=smem)
+        return (dq, dk, da, dv, dg, dbe, dbw, dth) if rotary else (dq, dk, da, dv, dg, dbe, dbw)
 
 
 def _try_init_cuda_sram() -> bool:
@@ -632,48 +656,58 @@ def _try_init_cuda_sram() -> bool:
 
         verified_dhs: list[str] = []
         for dh in (64, 128):
-            try:
-                rt.compile_gendelta_sram(sram_src, dh=dh)
-                with torch.inference_mode(False), torch.enable_grad(), torch.amp.autocast(device_type="cuda", enabled=False):
-                    dev = torch.device("cuda")
-                    torch.manual_seed(1234 + dh)
-                    B, H, T = 2, 2, 32
-                    q = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
-                    k = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
-                    a = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
-                    v = torch.randn(B, H, T, dh, device=dev) * 0.5
-                    gm = torch.sigmoid(torch.randn(B, H, T, dh, device=dev) + 1.5).clamp(1e-4, 1.0 - 1e-4)
-                    be = 2.0 * torch.sigmoid(torch.randn(B, H, T, device=dev) - 0.5)
-                    bw = 2.0 * torch.sigmoid(torch.randn(B, H, T, device=dev) - 0.5)
-                    rst = torch.zeros(B, T, device=dev, dtype=torch.bool)
-                    rst[0, 11] = True
-                    rst[0, 12] = True
-                    rst[1, 19] = True
-                    dy = torch.randn(B, H, T, dh, device=dev)
+            for rotary in (False, True):
+                tag = f"DH={dh}{'+Rot' if rotary else ''}"
+                try:
+                    rt.compile_gendelta_sram(sram_src, dh=dh, rotary=rotary)
+                    with torch.inference_mode(False), torch.enable_grad(), torch.amp.autocast(device_type="cuda", enabled=False):
+                        dev = torch.device("cuda")
+                        torch.manual_seed(1234 + dh + (1000 if rotary else 0))
+                        B, H, T = 2, 2, 32
+                        q = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
+                        k = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
+                        a = F.normalize(torch.randn(B, H, T, dh, device=dev), dim=-1)
+                        v = torch.randn(B, H, T, dh, device=dev) * 0.5
+                        gm = torch.sigmoid(torch.randn(B, H, T, dh, device=dev) + 1.5).clamp(1e-4, 1.0 - 1e-4)
+                        be = 2.0 * torch.sigmoid(torch.randn(B, H, T, device=dev) - 0.5)
+                        bw = 2.0 * torch.sigmoid(torch.randn(B, H, T, device=dev) - 0.5)
+                        th = (torch.randn(B, H, T, dh // 2, device=dev) * 0.6) if rotary else None
+                        rst = torch.zeros(B, T, device=dev, dtype=torch.bool)
+                        rst[0, 11] = True
+                        rst[0, 12] = True
+                        rst[1, 19] = True
+                        dy = torch.randn(B, H, T, dh, device=dev)
 
-                    ref_in = [t.detach().clone().requires_grad_(True) for t in (q, k, a, v, gm, be, bw)]
-                    y_ref = gendelta_ref_fp32(*ref_in, rst)
-                    y_ref.backward(dy)
+                        base_tensors = (q, k, a, v, gm, be, bw, th) if rotary else (q, k, a, v, gm, be, bw)
+                        ref_in = [t.detach().clone().requires_grad_(True) for t in base_tensors]
+                        if rotary:
+                            y_ref = gendelta_ref_fp32(*ref_in[:7], rst, theta=ref_in[7])
+                        else:
+                            y_ref = gendelta_ref_fp32(*ref_in, rst)
+                        y_ref.backward(dy)
 
-                    sram_in = [t.detach().clone().requires_grad_(True) for t in (q, k, a, v, gm, be, bw)]
-                    y_sram = _GenDeltaSRAMFn.apply(*sram_in, rst)
-                    y_sram.backward(dy)
+                        sram_in = [t.detach().clone().requires_grad_(True) for t in base_tensors]
+                        if rotary:
+                            y_sram = _GenDeltaRotarySRAMFn.apply(*sram_in[:7], sram_in[7], rst)
+                        else:
+                            y_sram = _GenDeltaSRAMFn.apply(*sram_in, rst)
+                        y_sram.backward(dy)
 
-                    fwd_err = (y_sram.float() - y_ref.float()).abs().max().item()
-                    grad_rels = []
-                    for rt_t, st_t in zip(ref_in, sram_in):
-                        if st_t.grad is None or not torch.isfinite(st_t.grad).all():
-                            raise RuntimeError(f"Non-finite SRAM RTC gradient (dh={dh})")
-                        grad_rels.append((st_t.grad.float() - rt_t.grad.float()).norm().item() / max(1e-6, rt_t.grad.float().norm().item()))
-                    max_grel = max(grad_rels)
-                if fwd_err < 2e-2 and max_grel < 5e-2:
-                    verified_dhs.append(f"DH={dh}(fwd={fwd_err:.2e},grad={max_grel:.2e})")
-                else:
-                    rt._fns.pop(dh, None)
-                    print(f"[gendelta_ops] RTC SRAM DH={dh} parity failed (fwd={fwd_err:.3e}, grad_rel={max_grel:.3e})", flush=True)
-            except Exception as dh_exc:
-                rt._fns.pop(dh, None)
-                print(f"[gendelta_ops] RTC SRAM DH={dh} compile/verify skipped ({dh_exc})", flush=True)
+                        fwd_err = (y_sram.float() - y_ref.float()).abs().max().item()
+                        grad_rels = []
+                        for rt_t, st_t in zip(ref_in, sram_in):
+                            if st_t.grad is None or not torch.isfinite(st_t.grad).all():
+                                raise RuntimeError(f"Non-finite SRAM RTC gradient ({tag})")
+                            grad_rels.append((st_t.grad.float() - rt_t.grad.float()).norm().item() / max(1e-6, rt_t.grad.float().norm().item()))
+                        max_grel = max(grad_rels)
+                    if fwd_err < 2e-2 and max_grel < 5e-2:
+                        verified_dhs.append(f"{tag}(fwd={fwd_err:.2e},grad={max_grel:.2e})")
+                    else:
+                        rt._fns.pop((dh, rotary), None)
+                        print(f"[gendelta_ops] RTC SRAM {tag} parity failed (fwd={fwd_err:.3e}, grad_rel={max_grel:.3e})", flush=True)
+                except Exception as dh_exc:
+                    rt._fns.pop((dh, rotary), None)
+                    print(f"[gendelta_ops] RTC SRAM {tag} compile/verify skipped ({dh_exc})", flush=True)
 
         if verified_dhs:
             bk_name = "HIPRTC" if rt.is_rocm else "NVRTC"
@@ -812,6 +846,34 @@ class _GenDeltaSRAMFn(torch.autograd.Function):
         return dq.to(dt), dk.to(dt), da.to(dt), dv.to(dt), dg.to(dt), dbe.to(dt), dbw.to(dt), None
 
 
+class _GenDeltaRotarySRAMFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, q, k, a, v, gamma, be, bw, theta, rst):
+        qf = q.float().contiguous()
+        kf = k.float().contiguous()
+        af = a.float().contiguous()
+        vf = v.float().contiguous()
+        gf = gamma.float().contiguous()
+        bef = be.float().contiguous()
+        bwf = bw.float().contiguous()
+        thf = theta.float().contiguous()
+        rst_u8 = rst.to(torch.uint8).contiguous()
+        y, s_ckpt = _CUDA_SRAM_RTC.fwd(qf, kf, af, vf, gf, bef, bwf, rst_u8, theta=thf)
+        ctx.save_for_backward(qf, kf, af, vf, gf, bef, bwf, thf, rst_u8, s_ckpt)
+        ctx.orig_dtype = q.dtype
+        return y.to(q.dtype)
+
+    @staticmethod
+    def backward(ctx, dy):
+        qf, kf, af, vf, gf, bef, bwf, thf, rst_u8, s_ckpt = ctx.saved_tensors
+        dyf = dy.float().contiguous()
+        dq, dk, da, dv, dg, dbe, dbw, dth = _CUDA_SRAM_RTC.bwd(
+            qf, kf, af, vf, gf, bef, bwf, rst_u8, dyf, s_ckpt, theta=thf
+        )
+        dt = ctx.orig_dtype
+        return dq.to(dt), dk.to(dt), da.to(dt), dv.to(dt), dg.to(dt), dbe.to(dt), dbw.to(dt), dth.to(dt), None
+
+
 @torch.compiler.disable
 def gendelta_cuda_sram(
     q: torch.Tensor,
@@ -822,11 +884,14 @@ def gendelta_cuda_sram(
     beta_e: torch.Tensor,
     beta_w: torch.Tensor,
     reset_mask: Optional[torch.Tensor] = None,
+    theta: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     if _CUDA_SRAM_RTC is None and _CUDA_SRAM_MOD is None:
         resolve_backend("cuda_sram")
     B, _, T, _ = q.shape
     rst = reset_mask if reset_mask is not None else torch.zeros(B, T, device=q.device, dtype=torch.uint8)
+    if theta is not None:
+        return _GenDeltaRotarySRAMFn.apply(q, k, a, v, gamma, beta_e, beta_w, theta, rst)
     return _GenDeltaSRAMFn.apply(q, k, a, v, gamma, beta_e, beta_w, rst)
 
 
@@ -862,7 +927,10 @@ def gendelta_forward(
     backend: str = "auto",
     layout: str = "bhtd",
     cu_seqlens: Optional[torch.Tensor] = None,
+    theta: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
+    if theta is not None and backend == "fla_dplr":
+        backend = "cuda_sram" if q.is_cuda else "ref_fp32"
     if backend == "fla_dplr":
         if _FLA_CHUNK_DPLR is None:
             resolve_backend("fla_dplr")
@@ -875,6 +943,8 @@ def gendelta_forward(
         bk = "ref_fp32"
     else:
         bk = resolve_backend(backend)
+        if theta is not None and bk == "fla_dplr":
+            bk = "cuda_sram" if _try_init_cuda_sram() else "ref_fp32"
 
     if bk == "fla_dplr":
         return gendelta_fla_dplr(
@@ -890,20 +960,23 @@ def gendelta_forward(
         gamma = gamma.transpose(1, 2).contiguous()
         beta_e = beta_e.transpose(1, 2).contiguous()
         beta_w = beta_w.transpose(1, 2).contiguous()
+        if theta is not None:
+            theta = theta.transpose(1, 2).contiguous()
 
     dh = q.size(-1)
+    rotary = theta is not None
     sram_ok = (
         bk == "cuda_sram"
         and q.is_cuda
         and (
-            (_CUDA_SRAM_RTC is not None and dh in _CUDA_SRAM_RTC._fns)
-            or (_CUDA_SRAM_MOD is not None and dh == 64)
+            (_CUDA_SRAM_RTC is not None and (dh, rotary) in _CUDA_SRAM_RTC._fns)
+            or (_CUDA_SRAM_MOD is not None and dh == 64 and not rotary)
         )
     )
     if sram_ok:
-        out = gendelta_cuda_sram(q, k, a, v, gamma, beta_e, beta_w, reset_mask)
+        out = gendelta_cuda_sram(q, k, a, v, gamma, beta_e, beta_w, reset_mask, theta=theta)
     else:
-        out = gendelta_ref_fp32(q, k, a, v, gamma, beta_e, beta_w, reset_mask)
+        out = gendelta_ref_fp32(q, k, a, v, gamma, beta_e, beta_w, reset_mask, theta=theta)
 
     if layout == "bthd":
         return out.transpose(1, 2).contiguous()

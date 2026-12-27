@@ -32,13 +32,28 @@ def _is_native_bf16() -> bool:
     return _NATIVE_BF16
 
 
-def _newton_schulz_5_batched(G: torch.Tensor, steps: int = 5, max_chunk_elems: int = 64_000_000) -> torch.Tensor:
-    """Memory-capped, FP32-normalized Tensor-Core Newton-Schulz-5 orthogonalization.
-    Uses native BF16 on Hopper/Blackwell/Ampere/Ada, and FP16 Tensor Cores on Turing T4 (sm_75)
-    (safe & 8x more accurate than BF16 since ||X||_F == 1 -> all iterates stay strictly in [-10, 10]!).
+_POLAR_EXPRESS_5: tuple[tuple[float, float, float], ...] = (
+    # Minimax Remez odd-quintic Polar Express coefficients (l0=0.002, safety=1.01, BF16-verified!)
+    (8.343354, -24.202766, 17.594972),
+    (4.072647,  -2.970841,  0.547382),
+    (3.687972,  -2.705460,  0.518168),
+    (2.780396,  -2.039159,  0.445697),
+    (2.010546,  -1.399989,  0.394876),
+)
+
+
+def _newton_schulz_5_batched(
+    G: torch.Tensor,
+    steps: int = 5,
+    max_chunk_elems: int = 64_000_000,
+    polar_express: bool = False,
+) -> torch.Tensor:
+    """Memory-capped, FP32-normalized Tensor-Core Newton-Schulz-5 / Polar Express orthogonalization.
+    Uses native BF16 on Hopper/Blackwell/Ampere/Ada/RDNA4, and FP16 Tensor Cores on Turing T4 (sm_75).
     G: [N_mats, R, C] -> returns orthogonalized [N_mats, R, C] with bounded peak VRAM (<500 MB).
     """
-    a, b, c = 3.4445, -4.7750, 2.0315
+    use_pe = bool(polar_express and steps == 5)
+    norm_cushion = 1.02 if use_pe else 1.0
     N, R, C = G.shape
     if G.is_cuda:
         work_dtype = torch.bfloat16 if _is_native_bf16() else torch.float16
@@ -50,12 +65,19 @@ def _newton_schulz_5_batched(G: torch.Tensor, steps: int = 5, max_chunk_elems: i
         transposed = chunk.size(-2) > chunk.size(-1)
         X = chunk.transpose(-2, -1).contiguous() if transposed else chunk.contiguous()
         Xf = X.float()
-        norms = Xf.norm(dim=(-2, -1), keepdim=True).clamp_min(1e-7)
+        norms = (Xf.norm(dim=(-2, -1), keepdim=True) * norm_cushion).clamp_min(1e-7)
         X = (Xf / norms).to(work_dtype)
-        for _ in range(steps):
-            A = torch.bmm(X, X.transpose(-2, -1))
-            B = b * A + c * torch.bmm(A, A)
-            X = a * X + torch.bmm(B, X)
+        if use_pe:
+            for a, b, c in _POLAR_EXPRESS_5:
+                A = torch.bmm(X, X.transpose(-2, -1))
+                B = b * A + c * torch.bmm(A, A)
+                X = a * X + torch.bmm(B, X)
+        else:
+            a, b, c = 3.4445, -4.7750, 2.0315
+            for _ in range(steps):
+                A = torch.bmm(X, X.transpose(-2, -1))
+                B = b * A + c * torch.bmm(A, A)
+                X = a * X + torch.bmm(B, X)
         if transposed:
             X = X.transpose(-2, -1).contiguous()
         return X.to(chunk.dtype)
@@ -84,26 +106,34 @@ class HybridMuonAdamW(torch.optim.Optimizer):
         weight_decay: float = 0.1,
         muon_mup_scale: bool = False,
         cautious_wd: bool = False,
+        polar_express: bool = False,
+        normuon: bool = False,
+        normuon_beta2: float = 0.95,
+        emb_lr_mult: float = 1.0,
     ):
         muon_params: list[nn.Parameter] = []
         adam_decay: list[nn.Parameter] = []
         adam_nodecay: list[nn.Parameter] = []
+        adam_emb: list[nn.Parameter] = []
 
         for name, p in named_parameters:
             if not p.requires_grad:
                 continue
             is_emb_or_head = ("tok_emb" in name) or ("lm_head" in name) or ("loop_step_emb" in name)
+            is_norm = ("norm" in name)
             is_conv = ".conv_" in name
             is_router = ".router." in name
             is_small_gate = (
-                ("beta_" in name) or ("gamma_" in name) or ("loop_inject" in name)
+                ("beta_" in name) or ("gamma_" in name) or ("theta_" in name) or ("loop_inject" in name)
                 or ("mhc" in name) or ("ttt_" in name) or ("mem_mix" in name)
-                or ("W1_init" in name) or ("W2_init" in name) or ("loop_scale" in name) or ("loop_gate" in name)
+                or ("W1_init" in name) or ("W2_init" in name) or ("W3_init" in name)
+                or ("loop_scale" in name) or ("loop_gate" in name) or ("depth_" in name)
             )
             # 2D hidden linears OR 3D stacked SparseMoE expert weights [E, O, I] get Muon NS5!
             is_muon = (
                 ((p.ndim == 2) or (p.ndim == 3 and "routed_w_" in name))
                 and not is_emb_or_head
+                and not is_norm
                 and not is_conv
                 and not is_router
                 and not is_small_gate
@@ -111,7 +141,9 @@ class HybridMuonAdamW(torch.optim.Optimizer):
             )
             if is_muon:
                 muon_params.append(p)
-            elif p.ndim >= 2 and not is_emb_or_head:
+            elif is_emb_or_head and emb_lr_mult != 1.0:
+                adam_emb.append(p)
+            elif p.ndim >= 2 and not is_emb_or_head and not is_norm:
                 adam_decay.append(p)
             else:
                 adam_nodecay.append(p)
@@ -121,6 +153,8 @@ class HybridMuonAdamW(torch.optim.Optimizer):
             {"params": adam_decay, "kind": "adamw", "lr": lr, "lr_mult": 1.0, "weight_decay": weight_decay},
             {"params": adam_nodecay, "kind": "adamw", "lr": lr, "lr_mult": 1.0, "weight_decay": 0.0},
         ]
+        if adam_emb:
+            groups.append({"params": adam_emb, "kind": "adamw", "lr": lr * emb_lr_mult, "lr_mult": emb_lr_mult, "weight_decay": 0.0})
         defaults = dict(
             lr=lr,
             muon_momentum=muon_momentum,
@@ -130,6 +164,9 @@ class HybridMuonAdamW(torch.optim.Optimizer):
             weight_decay=weight_decay,
             muon_mup_scale=muon_mup_scale,
             cautious_wd=cautious_wd,
+            polar_express=polar_express,
+            normuon=normuon,
+            normuon_beta2=normuon_beta2,
         )
         super().__init__(groups, defaults)
 
@@ -183,6 +220,9 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                 max_chunk_elems = 40_000_000
                 mup_mode = bool(pg.get("muon_mup_scale", False))
                 cwd_mode = bool(pg.get("cautious_wd", False))
+                pe_mode = bool(pg.get("polar_express", False))
+                nm_mode = bool(pg.get("normuon", False))
+                nm_b2 = float(pg.get("normuon_beta2", 0.95))
                 for (rows, cols, _dev, _dt), items in buckets.items():
                     if mup_mode:
                         # True Spectral MuP scaling: exact width- & aspect-ratio-invariant ||dW x||_rms!
@@ -213,11 +253,28 @@ class HybridMuonAdamW(torch.optim.Optimizer):
                                 [u.unsqueeze(0) if u.ndim == 2 else u for u in u_list], dim=0
                             )
                         del u_list
-                        orth = _newton_schulz_5_batched(stacked, steps=ns_steps, max_chunk_elems=max_chunk_elems)
+                        orth = _newton_schulz_5_batched(
+                            stacked, steps=ns_steps, max_chunk_elems=max_chunk_elems, polar_express=pe_mode
+                        )
                         del stacked
                         upd_list: list[torch.Tensor] = []
                         for p, _g, _m, s0, s1, is_3d in cur_items:
                             upd = orth[s0:s1] if is_3d else orth[s0]
+                            if nm_mode:
+                                # NorMuon: neuron-wise (row-wise) adaptive variance norm + exact Frobenius preservation!
+                                st = self.state[p]
+                                uf = upd.float()
+                                # Reduce along the smaller axis (Adafactor/NorMuon convention) or output rows
+                                r_dim = -1 if uf.size(-2) >= uf.size(-1) else -2
+                                v_cur = uf.pow(2).mean(dim=r_dim, keepdim=True)
+                                if "v_row" not in st:
+                                    st["v_row"] = v_cur.clone()
+                                else:
+                                    st["v_row"].mul_(nm_b2).add_(v_cur, alpha=1.0 - nm_b2)
+                                orig_norm = uf.norm(dim=(-2, -1), keepdim=True).clamp_min(1e-7)
+                                uf_n = uf * torch.rsqrt(st["v_row"].clamp_min(1e-10))
+                                new_norm = uf_n.norm(dim=(-2, -1), keepdim=True).clamp_min(1e-7)
+                                upd = (uf_n * (orig_norm / new_norm)).to(p.dtype)
                             upd_list.append(upd if upd.dtype == p.dtype else upd.to(p.dtype))
                         if wd > 0.0:
                             if cwd_mode:

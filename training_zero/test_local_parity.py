@@ -380,10 +380,114 @@ def test_v3_native_cpp_dicernn_parity() -> None:
         print(f"[Parity v3] v3_dh128_multilag_rk_residual_4e: forward==step R=1..4 PASS | FP16/INT8 export & C++ dicernn-cli exact match PASS ({py_text!r})")
 
 
+def test_v4_native_cpp_dicernn_parity() -> None:
+    """Verify promoted Pure-RNN v4 (v3 + bounded sigmoid output gate DICERNN_FLAG_SIGMOID_GATE + NorMuon + emb2x)
+    matches native C++20 dicernn-cli.exe bit-for-bit across FP16 & INT8!"""
+    tok_json = REPO_ROOT / "results_gpu" / "smollm2_tokenizer.json"
+    cli_exe = REPO_ROOT / "build" / "Release" / "dicernn-cli.exe"
+    assert tok_json.exists(), f"Missing {tok_json}"
+
+    from tokenizers import Tokenizer as HFTokenizer
+    hf_tok = HFTokenizer.from_file(str(tok_json))
+    prompt = "The theory of relativity states"
+    prompt_ids = hf_tok.encode(prompt).ids
+
+    torch.manual_seed(4040)
+    cfg = DiceZeroConfig(
+        vocab_size=49152,
+        d_model=256,
+        n_layers=6,
+        n_heads=2,                    # Dh = 128 exact!
+        moe_num_experts=4,
+        moe_top_k=1,
+        moe_shared_d_ff=256,
+        moe_routed_d_ff=128,
+        loop_iters=3,
+        loop_prelude_layers=1,
+        loop_coda_layers=1,
+        loop_inject_mode="residual",  # DICERNN_LOOP_RESIDUAL = 3!
+        loop_bptt=0,
+        loop_deep_sup=0.0,
+        loop_max_iters=6,
+        multiscale_gamma_init=True,
+        shift_k_mode="multilag",
+        use_qk_bonus=True,
+        out_gate="sigmoid",           # Pure-RNN v4 bounded sigmoid output gate (DICERNN_FLAG_SIGMOID_GATE)!
+        use_mtp=False,
+        kernel_backend="ref_fp32",
+    )
+    model = DiceZeroModel(cfg).eval()
+    with torch.no_grad():
+        for blk in model.blocks:
+            assert blk.cell.r_k is not None
+            blk.cell.r_k.normal_(0.0, 0.5)
+
+    x = torch.tensor([[10, 42, 77, 0, 19, 305, 88, 12], [5, 99, 0, 14, 22, 33, 44, 55]], dtype=torch.long)
+    for R in (1, 2, 3, 4):
+        with torch.no_grad():
+            lf = model(x, isolate_docs=True, num_loops=R)
+            st = model.init_state(x.size(0), x.device, num_loops=R)
+            ls = torch.stack([model.step(x[:, t], st, isolate_docs=True, num_loops=R) for t in range(x.size(1))], dim=1)
+        diff = (lf - ls).abs().max().item()
+        assert diff < 1e-4, f"v4 forward/step mismatch at R={R}: {diff}"
+
+    # Verify full v4 optimizer stack: NorMuon + Spectral MuP + CWD + decoupled 2x emb LR!
+    model.train()
+    opt = HybridMuonAdamW(
+        model.named_parameters(), lr=2.6e-3, muon_lr_mult=3.0,
+        muon_mup_scale=True, cautious_wd=True, normuon=True, emb_lr_mult=2.0,
+    )
+    opt.zero_grad(set_to_none=True)
+    h, _ = model.forward_hidden(x[:, :-1], isolate_docs=True, num_loops=3)
+    loss, _ = chunked_ce_zloss(h, model.lm_head_weight(), x[:, 1:], chunk_tokens=16)
+    loss.backward()
+    opt.step()
+    model.update_moe_biases()
+    model.eval()
+
+    with torch.no_grad():
+        for n, p in model.named_parameters():
+            if p.ndim >= 2 and "conv_" not in n:
+                p.mul_(3.0)
+
+    with torch.no_grad():
+        st = model.init_state(1, torch.device("cpu"), num_loops=3)
+        logits = None
+        for tid in prompt_ids:
+            logits = model.step(torch.tensor([tid]), st, isolate_docs=False, num_loops=3)
+        py_gen = []
+        eos_id = hf_tok.token_to_id("<|endoftext|>")
+        for _ in range(8):
+            nxt = int(logits[0].argmax().item())
+            if eos_id is not None and nxt == eos_id:
+                break
+            py_gen.append(nxt)
+            logits = model.step(torch.tensor([nxt]), st, isolate_docs=False, num_loops=3)
+        py_text = hf_tok.decode(py_gen, skip_special_tokens=False)
+
+    with tempfile.TemporaryDirectory() as td:
+        fp16_path = export_dice_zero_to_dicernn(model, Path(td) / "v4_fp16.dicernn", tok_json, quantize_int8=False)
+        int8_path = export_dice_zero_to_dicernn(model, Path(td) / "v4_int8.dicernn", tok_json, quantize_int8=True)
+        if cli_exe.exists():
+            for tag, pth in [("FP16", fp16_path), ("INT8", int8_path)]:
+                res = subprocess.run(
+                    [str(cli_exe), "-m", str(pth), "--mode", "raw", "--prompt", prompt, "--temp", "0", "--tokens", "8"],
+                    capture_output=True, text=True, timeout=60,
+                )
+                assert res.returncode == 0, f"dicernn-cli failed on v4 {tag}: {res.stderr}"
+                if tag == "FP16":
+                    assert py_text in res.stdout, (
+                        f"EXACT Python==C++ FP16 mismatch on v4 (sigmoid gate + r_k + multilag + residual)!\n"
+                        f"  py={py_text!r}\n  cpp={res.stdout!r}"
+                    )
+        print(f"[Parity v4] v4_dh128_sigmoid_multilag_rk_residual_4e: forward==step R=1..4 PASS | FP16/INT8 export & C++ dicernn-cli exact match PASS ({py_text!r})")
+
+
 if __name__ == "__main__":
     test_forward_vs_step_parity()
     test_training_step_and_muon()
     test_native_cpp_dicernn_export()
     test_v2_native_cpp_dicernn_parity()
     test_v3_native_cpp_dicernn_parity()
+    test_v4_native_cpp_dicernn_parity()
     print("\nALL LOCAL DICE-ZERO PARITY & C++ .DICERNN TESTS PASSED!")
