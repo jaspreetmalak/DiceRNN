@@ -396,7 +396,6 @@ CalcExpert::CalcExpert(int d_model, int n_digits, const CalcExpertWeights& w)
 
 CalcState CalcExpert::init_state() const {
     CalcState st{};
-    memset(&st, 0, sizeof(st));
     for (int i = 0; i < CALC_NUM_SLOTS; ++i) st.mem[i] = init_mem_[i];
     st.word_hi  = alu_.zero_reg();
     st.word_lo  = alu_.zero_reg();

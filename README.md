@@ -1,15 +1,19 @@
-# DiceRNN — 100% Native C/C++ (+ CUDA/HIP) Pure-RNN Engine (`0` Attention · `0` KV Cache · `0` Python)
+# DiceRNN — 100% Native C/C++ (+ CUDA/HIP) Pure-RNN Engine (`0` Attention · `0` KV Cache)
 
-A zero-dependency **C11 / C++20 + CUDA/HIP** implementation of the **Dice Pure-RNN** architecture family — **zero Python, zero PyTorch, zero Transformer self-attention layers, zero KV cache, constant $O(1)$ recurrent state**, embedded **weight-compiled 24-digit `CalcExpert` & `VMExpert`**, **AVX-512 / AVX2 SIMD Per-Channel INT8 + FP16 CPU kernels**, **zero-copy `mmap` `.dicernn` binary weights**, a native **HTTP/SSE Web Chat UI + OpenAI API server**, and a **full native CPU & CUDA/HIP GPU training engine (`dicernn-train`)** with analytical BPTT, **Hybrid Muon NS5 + AdamW**, **WSD** (`1-sqrt` cooldown), and direct FP16 / Per-Channel INT8 `.dicernn` export.
+[![Linux C++20 CI](https://github.com/jaspreetmalak/DiceRNN/actions/workflows/ci.yml/badge.svg)](https://github.com/jaspreetmalak/DiceRNN/actions/workflows/ci.yml)
+
+A zero-dependency **C11 / C++20 + CUDA/HIP** runtime and training engine for the **Dice Pure-RNN** architecture family — **zero Transformer self-attention layers, zero KV cache, constant $O(1)$ recurrent state**, embedded **weight-compiled 24-digit `CalcExpert` & bytecode `VMExpert`** driven by an autonomous learned Layer-$k$ router, **AVX-512 / AVX2 SIMD Per-Channel INT8 + FP16 CPU kernels**, **zero-copy `mmap` `.dicernn` binary weights**, a native **HTTP/SSE Web Chat UI + OpenAI API server**, a **native CPU & CUDA/HIP training engine (`dicernn-train`)**, and a companion **from-scratch Pure-RNN R&D suite (`training_zero/`)**.
 
 ## Native C/C++ GPU Training Benchmarks (NVIDIA Tesla T4 `sm_75` · `T=512` · `16,384 tok/step` · Full BPTT)
 
-| Training Stack (`8L d=512 H=8 Dh=64 d_ff=1344 V=8192`, `~36M` active) | Optimizer | Throughput | Step Time | Peak VRAM | Speedup vs PyTorch |
+> **Benchmark scope:** The table below compares native C++/CUDA `dicernn-train` strictly against **our own PyTorch / `torch.compile` implementations running the same custom SRAM kernel** (isolating Python/PyTorch framework overhead and VRAM savings). It is **not** a comparison against external Triton libraries such as `fla-org/flash-linear-attention` (`chunk_dplr_delta_rule`). For longer sequences (`T = 2048–4096`) on Hopper/Blackwell Tensor Cores, `training_zero/gendelta_ops.py` integrates `flash-linear-attention`'s Chunked-WY kernel (`--kernel-backend fla_dplr`) alongside our portable HIPRTC/NVRTC SRAM kernel (`--kernel-backend cuda_sram`).
+
+| Training Stack (`8L d=512 H=8 Dh=64 d_ff=1344 V=8192`, `~36M` active) | Optimizer | Throughput | Step Time | Peak VRAM | Speedup vs. Our PyTorch Stack |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| PyTorch 2.14 Eager (pure Python recurrence, `B=16×2`) | AdamW | **OOM** | OOM | `>14.56 GB` | — |
-| Old PyTorch Eager + custom CUDA GenDelta kernel (`Phase-1`) | Hybrid Muon | `5,412 tok/s` | `3,027 ms` | `12.29 GB` | `1.00×` |
-| Old PyTorch 8L Dense Pure-RNN + custom CUDA kernel | Hybrid Muon | `8,770 tok/s` | `1,868 ms` | `3.72 GB`* | `1.62×` |
-| Old PyTorch `torch.compile` + SRAM BF16 + TC Muon (`Phase-3B`) | Hybrid Muon | `9,415 tok/s` | `1,740 ms` | `10.37 GB` | `1.74×` |
+| Our PyTorch 2.14 Eager (pure Python recurrence, `B=16×2`) | AdamW | **OOM** | OOM | `>14.56 GB` | — |
+| Our PyTorch Eager + custom CUDA GenDelta kernel (`Phase-1`) | Hybrid Muon | `5,412 tok/s` | `3,027 ms` | `12.29 GB` | `1.00×` |
+| Our PyTorch 8L Dense Pure-RNN + custom CUDA kernel | Hybrid Muon | `8,770 tok/s` | `1,868 ms` | `3.72 GB`* | `1.62×` |
+| Our PyTorch `torch.compile` + SRAM BF16 + TC Muon (`Phase-3B`) | Hybrid Muon | `9,415 tok/s` | `1,740 ms` | `10.37 GB` | `1.74×` |
 | **Native C++/CUDA `dicernn-train` (FP16-TC + SRAM BF16, `B=16×2`)** | **Hybrid Muon NS5** | **`18,738 tok/s`** | **`874 ms`** | **`6.31 GB`** | **`3.46×` vs Eager · `2.14×` vs 8L Dense · `1.99×` vs Compiled** |
 | **Native C++/CUDA `dicernn-train` (FP16-TC + SRAM BF16, `B=16×2`)** | **AdamW** | **`19,206 tok/s`** | **`853 ms`** | **`6.41 GB`** | **`3.55×` vs Eager · `2.19×` vs 8L Dense · `2.04×` vs Compiled** |
 
@@ -25,6 +29,21 @@ A zero-dependency **C11 / C++20 + CUDA/HIP** implementation of the **Dice Pure-R
 | **Dice v2 (`595.2M`)** | 24L `GenDeltaVFirst` + `qkv_bias` + Layer-22 `CalcExpert` (Per-Channel INT8 + QARC v2) | `6.23 MB` | `706.9 MB` | **`0.027s`** *(was `12.56s`)* | **`41.26 tok/s`** (`24.2 ms/tok`) | **`5×–7×` decode · `465×` load** |
 | **Dice v1 (`183.5M`)** | 30L `GenDeltaVFirst` + Layer-28 `CalcExpert` + `VMExpert` (INT8) | `5.01 MB` | `207.5 MB` | **`0.012s`** | **`66.50 tok/s`** (`15.0 ms/tok`) | **`8×–10×` decode** |
 | **Titans-TTT-MLP (`30.7M`)** | 8L `TitansTTTMLP` (2nd-order momentum + chunked nonlinear 2-layer SiLU MLP) + Layer-5 `CalcExpert` + `VMExpert` | `6.14 MB` | `34.5 MB` | **`0.001s`** | **`324.81 tok/s`** (`3.1 ms/tok`) | **`5.3×` decode** |
+
+## From-Scratch Pure-RNN Architecture & Pretraining R&D (`v1 → v4`, `training_zero/`)
+
+Controlled 400-step (`6.55M`-token) ablations on an immutable 5-domain held-out benchmark (`FineWeb-Edu`, `Cosmopedia`, `FineMath`, `OpenCoder`, and pre-AI human code from `codeparrot/github-code-clean`) on a local AMD RX 9060 XT (`BF16`, native `DH=64/128` HIPRTC SRAM kernels), with 100% Python ↔ C++20 `.dicernn` parity verified across `v1..v4` in [training_zero/test_local_parity.py](training_zero/test_local_parity.py):
+
+| Configuration (`400` steps / `6.55M` tok) | Params | Data Mix | 5-Domain Val NLL ↓ | Val PPL ↓ | FineMath PPL ↓ | Pre-AI Code PPL ↓ | Speed |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`v1` Baseline** (`Dh=64`, 16E, legacy gated loop) | `125.5M` | `foundation` | `5.6022` | `271.0` | `115.8` | `1144.2` *(0-shot)* | `4,678 tok/s` |
+| **`v2` Arch+Opt** (`Dh=128`, residual deep-$R$ loop, multiscale $\gamma$, Spectral MuP) | `78.3M` | `foundation` | `5.4735` | `238.3` | `103.0` | `1023.3` *(0-shot)* | `5,936 tok/s` |
+| **`v3` Arch+Opt** (`+multilag` induction init `[0,1,1,2]`, `+r_k` bonus, `+CWD`) | `78.3M` | `foundation` | `5.2556` | `191.6` | `74.0` | `638.2` *(0-shot)* | `5,756 tok/s` |
+| **`v4` Arch+Opt** (`+sigmoid` output gate `DICERNN_FLAG_SIGMOID_GATE`, `+NorMuon`, `+emb2x`) | **`78.3M`** | `foundation` | **`4.9683`** | **`143.8`** | **`56.0`** | **`351.0`** *(0-shot)* | **`5,761 tok/s`** |
+| **`v4` Full Stack** (`4E` heavy-shared MoE + Step-0 `dense_v2` mix) | **`78.3M`** | `dense_v2` | **`4.6888`** | **`108.7`** | **`45.0`** | **`74.6`** | **`5,754 tok/s`** |
+
+- **Associative Recall (`MQAR`, `kv=64`, `T=384`):** `v4` reaches **`100.0%` (`loss = 0.001`)** with `0` extra parameters over `v3`.
+- **State-Tracking Kernel (`use_rope_state` R&D toggle):** Native `DH=64/128+Rot` 2×2 Givens rotary state transition in [kernels/gendelta_sram.hip](kernels/gendelta_sram.hip) (verified `2.09e-7` fwd / `1.91e-3` grad) lifts non-abelian $D_8$ group state-tracking **`26.3% → 79.0%`** (`OOD T=128`: `19.8% → 67.6%`), kept off by default after testing flat (`+0.006` NLL) on natural language.
 
 ## Self-WSP+ — Plateau-Fixed Forward-Only Weight-Space Programming (`0` Backprop)
 
@@ -144,11 +163,18 @@ DiceRNN/
 │   └── train_main.cpp               # `dicernn-train` (CPU & CUDA/HIP training + grad/parity checks)
 ├── kernels/                         # Native CUDA/HIP GPU training engine + 6 standalone kernel suites
 ├── tests/
-│   └── test_dicernn.cpp             # Unit, ALU, VM, tokenizer, live 3-model & finite-diff BPTT tests
+│   └── test_dicernn.cpp             # Unit, ALU, VM, tokenizer, live 3-model & O(h^4) Richardson BPTT tests
+├── training_zero/                   # From-scratch Pure-RNN v1->v4 R&D, HIPRTC/NVRTC/FLA ops, parity & SFT/RLVR
 ├── docs/                            # Pretraining ablations & architecture design guide
 ├── paper/                           # Overleaf / arXiv-ready LaTeX research paper
-└── results_pure_frontier/           # Saved JSON benchmark & live audit metrics
+└── results_pure_frontier/           # Saved JSON benchmark & diagnostic audit logs
 ```
+
+## Known Limitations & Honest Engineering Notes
+
+- **Weight-Space Expert ALU vs. Learned Router Boundary:** `Base10LinearALU` executes exact 24-digit decimal arithmetic (`0.00e+00` error, 13/13 checks including `-25000 * 25000 = -625000000` in [tests/test_dicernn.cpp](tests/test_dicernn.cpp)), and post-QARC v2 C++20 `Dice v2` (`595.2M` INT8) passes all 8/8 canonical math & NOP probes (`784219*306 = 239971014`, `15% of 400 = 60`, `sqrt(17) ≈ 4.123`). However, the learned Layer-22 router on a `595M` backbone still has semantic-to-symbolic edge cases on slang or repeated-operand prompts (for example, the legacy pre-QARC PyTorch diagnostic log [results_pure_frontier/dice_v2_live_cpu_audit.json](results_pure_frontier/dice_v2_live_cpu_audit.json) records `"25k times 25k"` hallucinating `"250000 * 250000 = 250000000"`, and even post-QARC C++20 expands `"25k is 25000"` accurately but drops a zero to `62500000` during multi-digit stack routing). Improving base-model representations for stronger autonomous routing is what motivated the `v1 → v4` pretraining R&D in `training_zero/`.
+- **Single-Node Kernel & Engine Focus:** `dicernn-train` targets single-GPU CUDA/HIP and single-node AVX-512 CPU execution. Multi-worker scripts in `training_zero/` use lightweight async DiLoCo weight sync rather than multi-node NCCL FSDP/TP/PP.
+- **GPU Benchmark Scope:** The T4 `1.99×`–`3.46×` native C++/CUDA speedups measure framework/dispatch overhead removal against our own PyTorch/`torch.compile` implementations using the same SRAM kernel; long-context Hopper/Blackwell runs should use the `fla_dplr` (`flash-linear-attention`) backend wired into `training_zero/gendelta_ops.py`.
 
 ## Build & Quickstart
 

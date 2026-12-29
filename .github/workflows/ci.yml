@@ -1,0 +1,22 @@
+name: Linux C++20 Build & Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  linux-gcc-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (Release)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build native C11/C++20 binaries
+        run: cmake --build build -j
+
+      - name: Run dicernn-tests
+        run: ./build/dicernn-tests

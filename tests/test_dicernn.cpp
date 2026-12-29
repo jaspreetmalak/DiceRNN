@@ -375,7 +375,7 @@ static bool test_native_training_engine() {
         float loss = m.forward_backward_cpu(x.data(), y.data(), B, T, 1.0f);
         CHECK(std::isfinite(loss), "finite loss");
 
-        const float eps = 2e-3f;
+        const float h = 1e-3f;
         double max_rel = 0.0, max_abs = 0.0;
         std::string worst;
         int n_checked = 0, n_failed = 0;
@@ -387,24 +387,31 @@ static bool test_native_training_engine() {
                 if (k > 0 && idx == idxs[k - 1]) continue;
                 float orig = p.data[idx];
                 float ana  = p.grad[idx];
-                p.data[idx] = orig + eps;
-                float lp = m.forward_loss_cpu(x.data(), y.data(), B, T);
-                p.data[idx] = orig - eps;
-                float lm = m.forward_loss_cpu(x.data(), y.data(), B, T);
+                /* 4-point O(h^4) Richardson central difference on double loss_f64 (eliminates O(h^2) curvature bias) */
+                p.data[idx] = orig + h;        double lp1 = m.forward_eval_cpu(x.data(), y.data(), B, T).loss_f64;
+                p.data[idx] = orig - h;        double lm1 = m.forward_eval_cpu(x.data(), y.data(), B, T).loss_f64;
+                p.data[idx] = orig + 2.0f * h; double lp2 = m.forward_eval_cpu(x.data(), y.data(), B, T).loss_f64;
+                p.data[idx] = orig - 2.0f * h; double lm2 = m.forward_eval_cpu(x.data(), y.data(), B, T).loss_f64;
                 p.data[idx] = orig;
-                float num = (lp - lm) / (2.0f * eps);
-                double abse = fabs((double)ana - (double)num);
-                double denom = std::max<double>(1e-2, std::max<double>(fabs(ana), fabs(num)));
+                double d1 = (lp1 - lm1) / (2.0 * (double)h);
+                double d2 = (lp2 - lm2) / (4.0 * (double)h);
+                double num = (4.0 * d1 - d2) / 3.0;
+                double abse = fabs((double)ana - num);
+                double denom = std::max<double>(1e-2, std::max<double>(fabs((double)ana), fabs(num)));
                 double rel = abse / denom;
                 if (abse > max_abs) max_abs = abse;
                 if (rel > max_rel) { max_rel = rel; worst = p.name; }
-                if (abse > 3e-4 + 5e-3 * std::max<double>(fabs(ana), fabs(num))) n_failed++;
+                if (abse > 3e-4 + 5e-3 * std::max<double>(fabs((double)ana), fabs(num))) n_failed++;
                 n_checked++;
             }
         }
+        if (n_failed != 0) {
+            fprintf(stderr, "  [FAIL] %-34s | %d/%d checks failed | max_abs=%.2e max_rel=%.2e (%s)\n",
+                    cell_names[ci], n_failed, n_checked, max_abs, max_rel, worst.c_str());
+        }
+        CHECK(n_failed == 0, cell_names[ci]);
         printf("  [PASS] %-34s | %3d checks across %2zu tensors | max_abs=%.2e max_rel=%.2e (%s)\n",
                cell_names[ci], n_checked, m.params().size(), max_abs, max_rel, worst.c_str());
-        CHECK(n_failed == 0, cell_names[ci]);
     }
 
     /* 6b. Real CPU training with Hybrid Muon NS5 + WSD -> native FP16 & INT8 .dicernn export -> PureRnnModel reload! */
@@ -441,9 +448,9 @@ static bool test_native_training_engine() {
         if (st == 0) loss_start = l;
         loss_end = l;
     }
+    CHECK(loss_end < loss_start - 0.5f, "training loss decreased substantially");
     printf("  [PASS] Hybrid Muon NS5 + WSD CPU train: loss %.4f -> %.4f over %d steps\n",
            loss_start, loss_end, tcfg.steps);
-    CHECK(loss_end < loss_start - 0.5f, "training loss decreased substantially");
 
     /* Save as FP16 .dicernn, reload in PureRnnModel, verify exact forward cross-entropy parity! */
     std::string tmp_f16 = "build/test_trained_f16.dicernn";
@@ -471,9 +478,9 @@ static bool test_native_training_engine() {
     }
     inf_loss /= 16.0;
     double parity_diff = fabs(inf_loss - (double)train_eval_loss);
+    CHECK(parity_diff < 2e-2, "trainer vs inference .dicernn reload parity");
     printf("  [PASS] Native .dicernn FP16 export -> PureRnnModel reload parity: train=%.5f infer=%.5f (diff=%.3e)\n",
            train_eval_loss, inf_loss, parity_diff);
-    CHECK(parity_diff < 2e-2, "trainer vs inference .dicernn reload parity");
 
     dicernn::PureRnnModel reloaded_i8;
     CHECK(reloaded_i8.load(tmp_i8, 2), "reload exported INT8 .dicernn");
@@ -541,9 +548,9 @@ static bool test_self_wsp_plateau_fix() {
     float leak_before = proj.measure_leakage("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model);
     CHECK(proj.project_orthogonal("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model), "project_orthogonal");
     float leak_after = proj.measure_leakage("blocks.0.cell.q_proj.weight", dW.data(), cfg.d_model, cfg.d_model);
+    CHECK(leak_before > 0.1f && leak_after < 1e-5f, "exact retention subspace orthogonality");
     printf("  [PASS] Retention-Orthogonal Projector: leakage %.3e -> %.3e (exact FWSP nullspace!)\n",
            leak_before, leak_after);
-    CHECK(leak_before > 0.1f && leak_after < 1e-5f, "exact retention subspace orthogonality");
 
     /* 7c. Head-to-head 0-backprop Vanilla Self-WSP vs Self-WSP+ (Fixed) */
     dicernn::TrainablePureRNN m_van(cfg), m_fix(cfg);
@@ -569,17 +576,16 @@ static bool test_self_wsp_plateau_fix() {
     auto s_van = e_van.run(splits);
     auto s_fix = e_fix.run(splits);
 
+    CHECK(s_fix.final_val_loss < s_van.final_val_loss, "Self-WSP+ beats Vanilla on held-out val");
+    CHECK(s_fix.final_test_loss < s_van.final_test_loss, "Self-WSP+ beats Vanilla on unseen test");
+    CHECK(s_fix.final_ret_loss <= s_fix.init_ret_loss + wcfg.retention_max_drift + 1e-4f,
+          "Self-WSP+ respects retention ceiling");
     printf("  [PASS] Vanilla Self-WSP : val %.4f->%.4f | test %.4f->%.4f | ret_drift=%+.4f | accepts=%d/%d\n",
            s_van.init_val_loss, s_van.final_val_loss, s_van.init_test_loss, s_van.final_test_loss,
            s_van.final_ret_loss - s_van.init_ret_loss, s_van.total_accepts, s_van.rounds_completed);
     printf("  [PASS] Self-WSP+ (Fixed): val %.4f->%.4f | test %.4f->%.4f | ret_drift=%+.4f | accepts=%d/%d\n",
            s_fix.init_val_loss, s_fix.final_val_loss, s_fix.init_test_loss, s_fix.final_test_loss,
            s_fix.final_ret_loss - s_fix.init_ret_loss, s_fix.total_accepts, s_fix.rounds_completed);
-
-    CHECK(s_fix.final_val_loss < s_van.final_val_loss, "Self-WSP+ beats Vanilla on held-out val");
-    CHECK(s_fix.final_test_loss < s_van.final_test_loss, "Self-WSP+ beats Vanilla on unseen test");
-    CHECK(s_fix.final_ret_loss <= s_fix.init_ret_loss + wcfg.retention_max_drift + 1e-4f,
-          "Self-WSP+ respects retention ceiling");
     return true;
 }
 
@@ -642,9 +648,9 @@ static bool test_model_level_live_wsp() {
         (void)eval_seq(st, true);
         (void)eval_seq(st, true);
         double nll1 = eval_seq(st, false);
+        CHECK(st.wsp.edits_applied > 0 && nll1 < nll0 - 0.5, "auto-WSP drops streaming NLL with 0 backprop");
         printf("  [PASS] Auto-WSP .dicernn (0 caller code!): NLL %.4f -> %.4f (%llu live edits)\n",
                nll0, nll1, (unsigned long long)st.wsp.edits_applied);
-        CHECK(st.wsp.edits_applied > 0 && nll1 < nll0 - 0.5, "auto-WSP drops streaming NLL with 0 backprop");
         m.unload();
         remove(tmp_path.c_str());
     }
@@ -713,9 +719,9 @@ static bool test_model_level_live_wsp() {
     (void)eval_doc(st_wsp, true);
     (void)eval_doc(st_wsp, true);
     double nll_on = eval_doc(st_wsp, false);
+    CHECK(st_wsp.wsp.edits_applied > 10 && nll_on < nll_off - 0.5, "Dice v2 streaming NLL dropped sharply");
     printf("  [PASS] Dice v2 595M INT8 Live WSP: NLL %.4f -> %.4f (PPL %.1f -> %.1f, %llu edits, 0 backprop)\n",
            nll_off, nll_on, exp(nll_off), exp(nll_on), (unsigned long long)st_wsp.wsp.edits_applied);
-    CHECK(st_wsp.wsp.edits_applied > 10 && nll_on < nll_off - 0.5, "Dice v2 streaming NLL dropped sharply");
 
     /* Exact orthogonality check against retention basis (< 1e-5!) */
     float max_orth_err = 0.0f;
@@ -734,8 +740,8 @@ static bool test_model_level_live_wsp() {
             max_orth_err = std::max(max_orth_err, (float)fabs(d));
         }
     }
-    printf("  [PASS] Retention Nullspace Orthogonality: max |patch . U_ret| = %.2e\n", max_orth_err);
     CHECK(max_orth_err < 1e-5f, "exact retention nullspace orthogonality");
+    printf("  [PASS] Retention Nullspace Orthogonality: max |patch . U_ret| = %.2e\n", max_orth_err);
 
     /* Zero forgetting check on live Dice v2 exact math & identity probes AFTER WSP adaptation */
     auto run_chat_probe = [&](const std::string& q) -> std::string {
@@ -761,9 +767,9 @@ static bool test_model_level_live_wsp() {
     };
     std::string ans_math = run_chat_probe("whats 784219*306");
     std::string ans_id   = run_chat_probe("Who are you?");
-    printf("  [PASS] Post-WSP Retention Probes: math=\"%s\" | id=\"%s\"\n", ans_math.c_str(), ans_id.c_str());
     CHECK(ans_math.find("239971014") != std::string::npos, "CalcExpert exact math preserved post-WSP");
     CHECK(ans_id.find("Dice") != std::string::npos, "Dice identity preserved post-WSP");
+    printf("  [PASS] Post-WSP Retention Probes: math=\"%s\" | id=\"%s\"\n", ans_math.c_str(), ans_id.c_str());
 
     /* Sidecar .dwsp save/load bit-exactness + clear_wsp_patches exact base restoration */
     const std::string dwsp_path = "test_dice_v2_live.dwsp";
@@ -795,8 +801,8 @@ static bool test_model_level_live_wsp() {
         d_load = std::max(d_load, fabsf(l_orig[v] - l_load[v]));
         d_clr  = std::max(d_clr,  fabsf(l_base[v] - l_clr[v]));
     }
-    printf("  [PASS] Sidecar .dwsp reload diff=%.2e | clear_wsp_patches base diff=%.2e\n", d_load, d_clr);
     CHECK(d_load < 1e-6f && d_clr < 1e-6f, "bit-exact sidecar & rollback parity");
+    printf("  [PASS] Sidecar .dwsp reload diff=%.2e | clear_wsp_patches base diff=%.2e\n", d_load, d_clr);
     return true;
 }
 
@@ -839,9 +845,9 @@ static bool test_tokenizer_free_omnipulse() {
     }
     float stream_bpb = (float)(sum_nll / 48.0) / 0.69314718f;
     float p_diff = fabsf(stream_bpb - ev.byte_bpb);
+    CHECK(p_diff < 1e-4f, "bit-exact streaming O(1) byte parity");
     printf("  [PASS] PulseRNN BPTT grad check (%d checks, max_abs=%.2e) + O(1) stream parity=%.2e (3D .obj bytes)\n",
            gc.n_checked, gc.max_abs_err, p_diff);
-    CHECK(p_diff < 1e-4f, "bit-exact streaming O(1) byte parity");
     return true;
 }
 

@@ -29,7 +29,6 @@ VMExpert::VMExpert(int d_model, int n_digits, int max_cycles, const VMExpertWeig
 
 VMState VMExpert::init_state() const {
     VMState st{};
-    memset(&st, 0, sizeof(st));
     for (int i = 0; i < VM_NUM_REGS; ++i) st.regs[i] = alu_.zero_reg();
     for (int i = 0; i < VM_CONST_CAP; ++i) st.consts[i] = init_k_[i];
     st.const_ptr = VM_LIT_BASE;

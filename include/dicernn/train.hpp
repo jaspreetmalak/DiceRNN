@@ -185,6 +185,7 @@ public:
     /* Forward-only evaluation metrics & optional activation snapshot (for Self-WSP / FWSP) */
     struct ForwardEvalResult {
         float  loss          = 0.0f; /* Mean cross-entropy loss over scored tokens */
+        double loss_f64      = 0.0;  /* Full double-precision cross-entropy sum / n_scored */
         float  accuracy      = 0.0f; /* Exact top-1 next-token accuracy over scored tokens */
         float  mean_margin   = 0.0f; /* Mean (logit[target] - max_{v!=target} logit[v]) */
         int    n_scored      = 0;

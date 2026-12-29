@@ -1153,7 +1153,8 @@ TrainablePureRNN::ForwardEvalResult TrainablePureRNN::forward_eval_cpu(
     ForwardEvalResult res{};
     res.n_scored = n_scored;
     if (n_scored > 0) {
-        res.loss        = (float)(total_loss / (double)n_scored);
+        res.loss_f64    = total_loss / (double)n_scored;
+        res.loss        = (float)res.loss_f64;
         res.accuracy    = (float)((double)correct / (double)n_scored);
         res.mean_margin = (float)(total_margin / (double)n_scored);
     }
